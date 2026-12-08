@@ -198,7 +198,7 @@ theorem T11_type22_impossible :
         | 4, 3 => v3 | 3, 4 => !v3
         | _, _ => false
       isT11Fn adj = false := by
-  decide
+  decide +kernel
 
 /-- **Type `3-1` structure**: A 5-vertex tournament on `{u₀, u₁, u₂, z, v}` with all 3 arcs
 between `{u₀, u₁, u₂}` and `z` directed as `dir` (`true` = `u_i → z`, `false` = `z → u_i`)
@@ -224,7 +224,7 @@ theorem T11_type31_structure :
         vz = !dir ∧
         ((if v0 then 1 else 0) + (if v1 then 1 else 0) + (if v2 then 1 else 0) =
           if dir then 2 else 1) := by
-  decide
+  decide +kernel
 
 /-- **Type `4-0` structure**: In any tournament isomorphic to `T₁₁`, vertex `4` cannot beat all 4
 other vertices and cannot lose to all 4 other vertices (since `T₁₁` is strongly connected). -/
@@ -256,7 +256,7 @@ theorem T11_type1111_iff_d4Specs :
           else false
       isT11Fn adj = true ↔
         ∃ g0 g1 g2 : Nat, (a, b, c, d, g0, g1, g2) ∈ d4Specs ∧ (m.val = g0 ∨ m.val = g1 ∨ m.val = g2) := by
-  decide
+  decide +kernel
 
 /-- **Type `2-1-1` exact match**: For every `r : Fin 7`, `a < b` distinct from `r`, `u₁ → u₂`,
 `v → u₁`, `u₂ → v` (`isA = true`) or `u₁ → v`, `v → u₂` (`isA = false`), and `ba, bb : Bool`,
@@ -278,7 +278,7 @@ theorem T11_type211_iff_specs :
         | _, _ => false
       isT11Fn adj = true ↔
         (if isA then (r, a, b, ba, bb) ∈ t211ASpecs else (r, a, b, ba, bb) ∈ t211BSpecs) := by
-  decide
+  decide +kernel
 
 /-- Shared helper: look up the bit for `(x, y)` inside bitmask `mask` indexed by `slots`. -/
 def lookupSlotBitGo (mask : Nat) (x y : Fin 5) : List (Fin 5 × Fin 5) → Nat → Bool
@@ -370,7 +370,7 @@ theorem badArcWeight_sum_le_32 :
           (List.finRange 7).foldl (fun acc c =>
             acc + (List.finRange 7).foldl (fun acc2 d => acc2 + badArcWeightAt a b c d true) 0) 0
         decide (s1 ≤ 32 ∧ s2 ≤ 28))) = true := by
-  decide
+  decide +kernel
 
 /-! ### Exact Simultaneous-Flip Combinatorial Tables (`k = 1` & `27/49` 2-Path Lemma) -/
 
@@ -386,7 +386,7 @@ theorem simFlip_rainbow_all_lost :
         else if x == 1 && y == 0 then true
         else P7.adj (parts x) (parts y)
       isT11Fn adj = false := by
-  decide
+  decide +kernel
 
 /-- Exact non-rainbow classification for a single flipped crossing arc `(0, 1)` (`w → u`):
 for ANY ordered triple `(c, d, f) ∈ Fin 7³` that is NOT rainbow (`{0, 1, c, d, f}` has `< 5`
@@ -418,7 +418,7 @@ theorem simFlip_nonrainbow_2111 :
        isT11Fn adj = true →
          (((d = 3 ∧ f = 4) ∨ (d = 4 ∧ f = 3)) ∧ eBit = true) ∨
          (((d = 2 ∧ f = 4) ∨ (d = 4 ∧ f = 2) ∨ (d = 5 ∧ f = 6) ∨ (d = 6 ∧ f = 5)) ∧ eBit = false)) := by
-  decide
+  decide +kernel
 
 theorem simFlip_nonrainbow_221 :
     ∀ (f : Fin 7) (e0 e1 : Bool),
@@ -432,7 +432,7 @@ theorem simFlip_nonrainbow_221 :
         | 1, 3 => e1 | 3, 1 => !e1
         | _, _ => P7.adj (parts x) (parts y)
       isT11Fn adj = true → (f = 3 ∨ f = 5) ∧ e0 = e1 := by
-  decide
+  decide +kernel
 
 theorem simFlip_nonrainbow_311 :
     ∀ (f : Fin 7) (e02 e03 e23 : Bool),
@@ -459,7 +459,7 @@ theorem simFlip_nonrainbow_311 :
          | 2, 3 => e23 | 3, 2 => !e23
          | _, _ => P7.adj (parts x) (parts y)
        isT11Fn adj = true → (f = 3 ∨ f = 5) ∧ e02 ≠ e03) := by
-  decide
+  decide +kernel
 
 /-- All remaining non-rainbow patterns `(c, d, f)` with a twin/module outside `{0, 1}` are IMPOSSIBLE! -/
 theorem simFlip_nonrainbow_other_impossible :
@@ -482,7 +482,7 @@ theorem simFlip_nonrainbow_other_impossible :
         | 4, 1 => if f == 1 then !e24 else P7.adj f 1
         | _, _ => P7.adj (parts x) (parts y)
       isT11Fn adj = false := by
-  decide
+  decide +kernel
 
 /-- Pattern `(3, 2)` (`{0, 0, 0, 1, 1}` or `{0, 0, 1, 1, 1}`) is ALSO impossible for a flipped `(0, 1)` arc! -/
 theorem simFlip_nonrainbow_32_impossible :
@@ -511,7 +511,7 @@ theorem simFlip_nonrainbow_32_impossible :
         | 2, 0 | 3, 0 | 1, 4 | 2, 4 | 3, 4 => false
         | _, _ => false
        isT11Fn adj = false) := by
-  decide
+  decide +kernel
 
 /-- **Exact `27/49` 2-path non-rainbow pair bound**:
 For every 2-path of bad crossing arcs `(a, b)` and `(a, c)` (`a ≠ b`, `a ≠ c`), at most `27`
@@ -557,7 +557,7 @@ theorem twoPathCanT11_count_le_27 :
             acc + (List.finRange 7).foldl (fun acc2 f =>
               acc2 + if twoPathCanT11 a b c d f then 1 else 0) 0) 0
           decide (cnt ≤ 27)))) = true := by
-  decide
+  decide +kernel
 
 /-! ### Clean Unpacking & Soundness Bridge Lemmas for `badArcWeightAt` and `twoPathCanT11` -/
 
@@ -997,7 +997,7 @@ theorem p7_arc_transitive :
         (∀ x y : Fin 7, σ x = σ y → x = y) ∧
         (∀ x y : Fin 7, P7.adj (σ x) (σ y) = P7.adj x y) ∧
         σ 0 = i ∧ σ 1 = j := by
-  decide
+  decide +kernel
 
 /-- Pattern `(4, 1)` (`{0, 0, 0, 0, 1}` or `{0, 1, 1, 1, 1}`) for a flipped `(0, 1)` arc:
 can induce `T₁₁` ONLY IF vertex `0` beats exact count `2` of `{2, 3, 4}` (for `{0, 0, 0, 0, 1}`),
@@ -1034,7 +1034,7 @@ theorem simFlip_nonrainbow_41 :
         | _, _ => false
        isT11Fn adj = true →
          (if e02 then 1 else 0) + (if e03 then 1 else 0) + (if e04 then 1 else 0) = 1) := by
-  decide
+  decide +kernel
 
 /-- Combined rainbow + non-rainbow 2-path weight `twoPathTotalWeight a b c d f`:
 * If `{a, b, c, d, f}` is rainbow: `1 + (if T₁₁ with (0,1) and (0,2) flipped and (1,2) clean then 1 else 0)`,
@@ -1064,7 +1064,7 @@ theorem twoPathTotalWeight_count_le_43 :
             acc + (List.finRange 7).foldl (fun acc2 f =>
               acc2 + twoPathTotalWeight a b c d f) 0) 0
           decide (cnt ≤ 43)))) = true := by
-  decide
+  decide +kernel
 
 lemma twoPathTotalWeight_sum_le {a b c : Fin 7} (hba : b ≠ a) (hca : c ≠ a) :
     (∑ d : Fin 7, ∑ f : Fin 7, twoPathTotalWeight a b c d f) ≤ 43 := by

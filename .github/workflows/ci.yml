@@ -42,18 +42,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - shard: flag-1
-            targets: Paley7Inducibility.FlagCert.Shard01 Paley7Inducibility.FlagCert.Shard02
-          - shard: flag-2
-            targets: Paley7Inducibility.FlagCert.Shard03 Paley7Inducibility.FlagCert.Shard04
-          - shard: flag-3
-            targets: Paley7Inducibility.FlagCert.Shard05 Paley7Inducibility.FlagCert.Shard06
-          - shard: flag-4
-            targets: Paley7Inducibility.FlagCert.Shard07 Paley7Inducibility.FlagCert.Shard08
-          - shard: flag-5
-            targets: Paley7Inducibility.FlagCert.Shard09 Paley7Inducibility.FlagCert.Shard10
-          - shard: flag-6
-            targets: Paley7Inducibility.FlagCert.Shard11 Paley7Inducibility.FlagCert.Shard12
+          - shard: flag-01
+            targets: Paley7Inducibility.FlagCert.Shard01
+          - shard: flag-02
+            targets: Paley7Inducibility.FlagCert.Shard02
+          - shard: flag-03
+            targets: Paley7Inducibility.FlagCert.Shard03
+          - shard: flag-04
+            targets: Paley7Inducibility.FlagCert.Shard04
+          - shard: flag-05
+            targets: Paley7Inducibility.FlagCert.Shard05
+          - shard: flag-06
+            targets: Paley7Inducibility.FlagCert.Shard06
+          - shard: flag-07
+            targets: Paley7Inducibility.FlagCert.Shard07
+          - shard: flag-08
+            targets: Paley7Inducibility.FlagCert.Shard08
+          - shard: flag-09
+            targets: Paley7Inducibility.FlagCert.Shard09
+          - shard: flag-10
+            targets: Paley7Inducibility.FlagCert.Shard10
+          - shard: flag-11
+            targets: Paley7Inducibility.FlagCert.Shard11
+          - shard: flag-12
+            targets: Paley7Inducibility.FlagCert.Shard12
           - shard: pass1-1
             targets: Paley7Inducibility.Bernstein.Pass1Boxes1
           - shard: pass1-2

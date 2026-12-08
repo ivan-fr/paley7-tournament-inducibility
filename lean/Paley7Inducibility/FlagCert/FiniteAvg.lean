@@ -30,7 +30,7 @@ def allVecsBounded : Bool :=
   let chkBlk (b : Array (Array Int)) : Bool := b.all chkVec
   chkBlk blkVecs0 && chkBlk blkVecs1 && chkBlk blkVecs2 && blk56Vecs.all chkBlk
 
-lemma allVecsBounded_ok : allVecsBounded = true := by decide
+lemma allVecsBounded_ok : allVecsBounded = true := by decide +kernel
 
 /-- Total number of SOS vectors across all 15 blocks is 65 (`≤ 65`). -/
 lemma total_rank_eq :

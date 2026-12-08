@@ -208,15 +208,19 @@ theorem paley7_inducibility_exact :
       have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
       have hlb : (n : ℝ) ^ 5 ≤ 800 * (maxCountT11 n : ℝ) + 1000 * (n : ℝ) ^ 4 := by
         exact_mod_cast maxCountT11_lower_bound n
-      rw [sub_div, div_le_div_iff₀ (by positivity) (by positivity)]
-      field_simp [ne_of_gt hn_pos]
-      nlinarith [pow_pos hn_pos 4]
+      have hmul : ((1 / 800 : ℝ) - (1000 / 800 : ℝ) / (n : ℝ)) * (n : ℝ) ^ 5 =
+          ((n : ℝ) ^ 5 - 1000 * (n : ℝ) ^ 4) / 800 := by field_simp [ne_of_gt hn_pos]; ring
+      rw [le_div_iff₀ (pow_pos hn_pos 5), hmul]
+      linarith
     · filter_upwards [eventually_ge_atTop 1] with n hn
       have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
       have hub : 800 * (maxCountT11 n : ℝ) ≤ (n : ℝ) ^ 5 + (7 * FlagCert.N0_flag : ℝ) * (n : ℝ) ^ 4 := by
         exact_mod_cast maxCountT11_upper_bound n
-      field_simp [ne_of_gt hn_pos]
-      nlinarith [pow_pos hn_pos 4]
+      have hmul : ((1 / 800 : ℝ) + ((7 * FlagCert.N0_flag : ℝ) / 800) / (n : ℝ)) * (n : ℝ) ^ 5 =
+          ((n : ℝ) ^ 5 + (7 * FlagCert.N0_flag : ℝ) * (n : ℝ) ^ 4) / 800 := by
+        field_simp [ne_of_gt hn_pos]; ring
+      rw [div_le_iff₀ (pow_pos hn_pos 5), hmul]
+      linarith
   have hdiv := hpow5.div tendsto_choose5_div_pow5 (by norm_num : (1 / 120 : ℝ) ≠ 0)
   have heq : ∀ᶠ n : ℕ in atTop,
       ((maxCountT11 n : ℝ) / ((n : ℝ) ^ 5)) / ((Nat.choose n 5 : ℝ) / ((n : ℝ) ^ 5)) =

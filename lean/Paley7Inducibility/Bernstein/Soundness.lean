@@ -814,8 +814,11 @@ lemma maskFac4I_15 (p q : Fin 7 → Int) (a b c d : Fin 7) : maskFac4I p q a b c
 lemma bitFacI_true (p q : Fin 7 → Int) (j : Fin 7) : bitFacI p q j true = p j := rfl
 lemma bitFacI_false (p q : Fin 7 → Int) (j : Fin 7) : bitFacI p q j false = q j := rfl
 
-private lemma fin7_cases (k : Fin 7) :
+private lemma fin7_cases : ∀ k : Fin 7,
     k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 := by decide
+
+private lemma fin3_cases : ∀ k : Fin 3,
+    k = 0 ∨ k = 1 ∨ k = 2 := by decide
 
 /-! ### Exact Algebraic Equivalence Between `Engine.lean` Straight-Line Evaluators and `List` Sums -/
 
@@ -835,11 +838,14 @@ lemma d4kIntL_eq_straight (p q : Fin 7 → Int) (k : Fin 7) :
       | 4 => 24 * (p 0 * p 1 * q 2 * q 4 + p 0 * q 1 * p 2 * q 4 + p 0 * q 1 * q 2 * p 4) + 24 * (p 0 * q 1 * q 3 * q 4 + p 0 * p 1 * p 3 * q 4 + q 0 * q 1 * p 3 * p 4) + 24 * (p 0 * p 1 * q 4 * q 5 + q 0 * q 1 * p 4 * q 5 + p 0 * q 1 * p 4 * p 5) + 24 * (p 0 * q 1 * p 4 * q 6 + p 0 * q 1 * q 4 * p 6 + q 0 * q 1 * p 4 * p 6) + 24 * (p 0 * p 2 * q 3 * q 4 + p 0 * q 2 * p 3 * q 4 + q 0 * p 2 * p 3 * q 4) + 24 * (p 0 * q 2 * q 4 * q 5 + q 0 * p 2 * q 4 * p 5 + p 0 * q 2 * p 4 * p 5) + 24 * (q 0 * p 2 * q 4 * q 6 + p 0 * q 2 * p 4 * q 6 + p 0 * p 2 * q 4 * p 6) + 24 * (p 0 * p 3 * q 4 * q 5 + q 0 * p 3 * p 4 * q 5 + q 0 * p 3 * q 4 * p 5) + 24 * (q 0 * p 3 * q 4 * q 6 + p 0 * q 3 * q 4 * p 6 + q 0 * p 3 * p 4 * p 6) + 24 * (q 0 * q 4 * p 5 * q 6 + p 0 * p 4 * p 5 * q 6 + q 0 * p 4 * q 5 * p 6) + 24 * (q 1 * p 2 * q 3 * q 4 + p 1 * q 2 * p 3 * q 4 + p 1 * p 2 * q 3 * p 4) + 24 * (p 1 * q 2 * q 4 * q 5 + p 1 * p 2 * p 4 * q 5 + q 1 * q 2 * p 4 * p 5) + 24 * (q 1 * q 2 * p 4 * q 6 + p 1 * p 2 * p 4 * q 6 + q 1 * p 2 * q 4 * p 6) + 24 * (p 1 * p 3 * q 4 * q 5 + p 1 * q 3 * p 4 * q 5 + q 1 * p 3 * p 4 * q 5) + 24 * (p 1 * q 3 * p 4 * q 6 + q 1 * q 3 * q 4 * p 6 + q 1 * p 3 * p 4 * p 6) + 24 * (p 1 * p 4 * q 5 * q 6 + q 1 * p 4 * p 5 * q 6 + q 1 * p 4 * q 5 * p 6) + 24 * (q 2 * p 3 * q 4 * q 5 + p 2 * q 3 * p 4 * q 5 + p 2 * p 3 * q 4 * p 5) + 24 * (p 2 * p 3 * q 4 * q 6 + p 2 * q 3 * p 4 * q 6 + p 2 * q 3 * q 4 * p 6) + 24 * (p 2 * p 4 * q 5 * q 6 + p 2 * q 4 * p 5 * q 6 + q 2 * p 4 * p 5 * q 6) + 24 * (q 3 * p 4 * q 5 * q 6 + p 3 * q 4 * p 5 * q 6 + p 3 * p 4 * q 5 * p 6)
       | 5 => 24 * (p 0 * p 1 * q 2 * q 5 + p 0 * q 1 * q 2 * p 5 + q 0 * p 1 * q 2 * p 5) + 24 * (q 0 * q 1 * p 3 * q 5 + p 0 * p 1 * p 3 * q 5 + q 0 * p 1 * q 3 * p 5) + 24 * (p 0 * p 1 * q 4 * q 5 + q 0 * q 1 * p 4 * q 5 + p 0 * q 1 * p 4 * p 5) + 24 * (p 0 * q 1 * p 5 * q 6 + q 0 * q 1 * q 5 * p 6 + q 0 * p 1 * p 5 * p 6) + 24 * (p 0 * q 2 * p 3 * q 5 + q 0 * q 2 * q 3 * p 5 + q 0 * p 2 * p 3 * p 5) + 24 * (p 0 * q 2 * q 4 * q 5 + q 0 * p 2 * q 4 * p 5 + p 0 * q 2 * p 4 * p 5) + 24 * (p 0 * q 2 * p 5 * q 6 + q 0 * p 2 * p 5 * q 6 + q 0 * q 2 * p 5 * p 6) + 24 * (p 0 * p 3 * q 4 * q 5 + q 0 * p 3 * p 4 * q 5 + q 0 * p 3 * q 4 * p 5) + 24 * (q 0 * p 3 * p 5 * q 6 + q 0 * p 3 * q 5 * p 6 + q 0 * q 3 * p 5 * p 6) + 24 * (q 0 * q 4 * p 5 * q 6 + p 0 * p 4 * p 5 * q 6 + q 0 * p 4 * q 5 * p 6) + 24 * (p 1 * p 2 * q 3 * q 5 + p 1 * q 2 * p 3 * q 5 + p 1 * q 2 * q 3 * p 5) + 24 * (p 1 * q 2 * q 4 * q 5 + p 1 * p 2 * p 4 * q 5 + q 1 * q 2 * p 4 * p 5) + 24 * (p 1 * p 2 * q 5 * q 6 + q 1 * q 2 * p 5 * q 6 + p 1 * q 2 * p 5 * p 6) + 24 * (p 1 * p 3 * q 4 * q 5 + p 1 * q 3 * p 4 * q 5 + q 1 * p 3 * p 4 * q 5) + 24 * (p 1 * q 3 * q 5 * q 6 + q 1 * p 3 * q 5 * p 6 + p 1 * q 3 * p 5 * p 6) + 24 * (p 1 * p 4 * q 5 * q 6 + q 1 * p 4 * p 5 * q 6 + q 1 * p 4 * q 5 * p 6) + 24 * (q 2 * p 3 * q 4 * q 5 + p 2 * q 3 * p 4 * q 5 + p 2 * p 3 * q 4 * p 5) + 24 * (p 2 * q 3 * q 5 * q 6 + p 2 * p 3 * p 5 * q 6 + q 2 * q 3 * p 5 * p 6) + 24 * (p 2 * p 4 * q 5 * q 6 + p 2 * q 4 * p 5 * q 6 + q 2 * p 4 * p 5 * q 6) + 24 * (q 3 * p 4 * q 5 * q 6 + p 3 * q 4 * p 5 * q 6 + p 3 * p 4 * q 5 * p 6)
       | 6 => 24 * (p 0 * q 1 * q 2 * q 6 + q 0 * p 1 * q 2 * p 6 + p 0 * q 1 * p 2 * p 6) + 24 * (p 0 * q 1 * q 3 * p 6 + q 0 * p 1 * q 3 * p 6 + q 0 * q 1 * p 3 * p 6) + 24 * (p 0 * q 1 * p 4 * q 6 + p 0 * q 1 * q 4 * p 6 + q 0 * q 1 * p 4 * p 6) + 24 * (p 0 * q 1 * p 5 * q 6 + q 0 * q 1 * q 5 * p 6 + q 0 * p 1 * p 5 * p 6) + 24 * (q 0 * p 2 * p 3 * q 6 + q 0 * q 2 * q 3 * p 6 + p 0 * p 2 * q 3 * p 6) + 24 * (q 0 * p 2 * q 4 * q 6 + p 0 * q 2 * p 4 * q 6 + p 0 * p 2 * q 4 * p 6) + 24 * (p 0 * q 2 * p 5 * q 6 + q 0 * p 2 * p 5 * q 6 + q 0 * q 2 * p 5 * p 6) + 24 * (q 0 * p 3 * q 4 * q 6 + p 0 * q 3 * q 4 * p 6 + q 0 * p 3 * p 4 * p 6) + 24 * (q 0 * p 3 * p 5 * q 6 + q 0 * p 3 * q 5 * p 6 + q 0 * q 3 * p 5 * p 6) + 24 * (q 0 * q 4 * p 5 * q 6 + p 0 * p 4 * p 5 * q 6 + q 0 * p 4 * q 5 * p 6) + 24 * (p 1 * p 2 * q 3 * q 6 + p 1 * q 2 * q 3 * p 6 + q 1 * p 2 * q 3 * p 6) + 24 * (q 1 * q 2 * p 4 * q 6 + p 1 * p 2 * p 4 * q 6 + q 1 * p 2 * q 4 * p 6) + 24 * (p 1 * p 2 * q 5 * q 6 + q 1 * q 2 * p 5 * q 6 + p 1 * q 2 * p 5 * p 6) + 24 * (p 1 * q 3 * p 4 * q 6 + q 1 * q 3 * q 4 * p 6 + q 1 * p 3 * p 4 * p 6) + 24 * (p 1 * q 3 * q 5 * q 6 + q 1 * p 3 * q 5 * p 6 + p 1 * q 3 * p 5 * p 6) + 24 * (p 1 * p 4 * q 5 * q 6 + q 1 * p 4 * p 5 * q 6 + q 1 * p 4 * q 5 * p 6) + 24 * (p 2 * p 3 * q 4 * q 6 + p 2 * q 3 * p 4 * q 6 + p 2 * q 3 * q 4 * p 6) + 24 * (p 2 * q 3 * q 5 * q 6 + p 2 * p 3 * p 5 * q 6 + q 2 * q 3 * p 5 * p 6) + 24 * (p 2 * p 4 * q 5 * q 6 + p 2 * q 4 * p 5 * q 6 + q 2 * p 4 * p 5 * q 6) + 24 * (q 3 * p 4 * q 5 * q 6 + p 3 * q 4 * p 5 * q 6 + p 3 * p 4 * q 5 * p 6) := by
-  rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [d4kIntL, d4Specs,
-    maskFac4I_0, maskFac4I_1, maskFac4I_2, maskFac4I_3, maskFac4I_4, maskFac4I_5, maskFac4I_6, maskFac4I_7,
-    maskFac4I_8, maskFac4I_9, maskFac4I_10, maskFac4I_11, maskFac4I_12, maskFac4I_13, maskFac4I_14, maskFac4I_15,
-    List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, eq_self, Fin.reduceEq,
-    or_self, or_true, true_or, or_false, false_or, ↓reduceIte, Int.add_zero, Int.zero_add, add_zero, zero_add]; linarith)
+  rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [d4kIntL, d4Specs,
+      maskFac4I_0, maskFac4I_1, maskFac4I_2, maskFac4I_3, maskFac4I_4, maskFac4I_5, maskFac4I_6, maskFac4I_7,
+      maskFac4I_8, maskFac4I_9, maskFac4I_10, maskFac4I_11, maskFac4I_12, maskFac4I_13, maskFac4I_14, maskFac4I_15,
+      List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, eq_self, Fin.reduceEq,
+      or_self, or_true, true_or, or_false, false_or, ↓reduceIte, Int.add_zero, Int.zero_add, add_zero, zero_add]
+    try linarith
 
 set_option maxHeartbeats 1600000 in
 lemma d4ReorIntL_eq_straight (S : Int) (p q : Fin 7 → Int) :
@@ -873,12 +879,15 @@ lemma d4kReorIntL_eq_straight (S : Int) (p q : Fin 7 → Int) (k : Fin 7) :
       | 4 => (24 * (p 0 * p 1 * q 2 * q 4 + p 0 * q 1 * p 2 * q 4 + p 0 * q 1 * q 2 * p 4) + 24 * (p 0 * q 1 * q 3 * q 4 + p 0 * p 1 * p 3 * q 4 + q 0 * q 1 * p 3 * p 4) + 24 * (p 0 * p 1 * q 4 * q 5 + q 0 * q 1 * p 4 * q 5 + p 0 * q 1 * p 4 * p 5) + 24 * (p 0 * q 1 * p 4 * q 6 + p 0 * q 1 * q 4 * p 6 + q 0 * q 1 * p 4 * p 6) + 24 * (p 0 * p 2 * q 3 * q 4 + p 0 * q 2 * p 3 * q 4 + q 0 * p 2 * p 3 * q 4) + 24 * (p 0 * q 2 * q 4 * q 5 + q 0 * p 2 * q 4 * p 5 + p 0 * q 2 * p 4 * p 5) + 24 * (q 0 * p 2 * q 4 * q 6 + p 0 * q 2 * p 4 * q 6 + p 0 * p 2 * q 4 * p 6) + 24 * (p 0 * p 3 * q 4 * q 5 + q 0 * p 3 * p 4 * q 5 + q 0 * p 3 * q 4 * p 5) + 24 * (q 0 * p 3 * q 4 * q 6 + p 0 * q 3 * q 4 * p 6 + q 0 * p 3 * p 4 * p 6) + 24 * (q 0 * q 4 * p 5 * q 6 + p 0 * p 4 * p 5 * q 6 + q 0 * p 4 * q 5 * p 6) + 24 * (q 1 * p 2 * q 3 * q 4 + p 1 * q 2 * p 3 * q 4 + p 1 * p 2 * q 3 * p 4) + 24 * (p 1 * q 2 * q 4 * q 5 + p 1 * p 2 * p 4 * q 5 + q 1 * q 2 * p 4 * p 5) + 24 * (q 1 * q 2 * p 4 * q 6 + p 1 * p 2 * p 4 * q 6 + q 1 * p 2 * q 4 * p 6) + 24 * (p 1 * p 3 * q 4 * q 5 + p 1 * q 3 * p 4 * q 5 + q 1 * p 3 * p 4 * q 5) + 24 * (p 1 * q 3 * p 4 * q 6 + q 1 * q 3 * q 4 * p 6 + q 1 * p 3 * p 4 * p 6) + 24 * (p 1 * p 4 * q 5 * q 6 + q 1 * p 4 * p 5 * q 6 + q 1 * p 4 * q 5 * p 6) + 24 * (q 2 * p 3 * q 4 * q 5 + p 2 * q 3 * p 4 * q 5 + p 2 * p 3 * q 4 * p 5) + 24 * (p 2 * p 3 * q 4 * q 6 + p 2 * q 3 * p 4 * q 6 + p 2 * q 3 * q 4 * p 6) + 24 * (p 2 * p 4 * q 5 * q 6 + p 2 * q 4 * p 5 * q 6 + q 2 * p 4 * p 5 * q 6) + 24 * (q 3 * p 4 * q 5 * q 6 + p 3 * q 4 * p 5 * q 6 + p 3 * p 4 * q 5 * p 6)) - 240 * S
       | 5 => (24 * (p 0 * p 1 * q 2 * q 5 + p 0 * q 1 * q 2 * p 5 + q 0 * p 1 * q 2 * p 5) + 24 * (q 0 * q 1 * p 3 * q 5 + p 0 * p 1 * p 3 * q 5 + q 0 * p 1 * q 3 * p 5) + 24 * (p 0 * p 1 * q 4 * q 5 + q 0 * q 1 * p 4 * q 5 + p 0 * q 1 * p 4 * p 5) + 24 * (p 0 * q 1 * p 5 * q 6 + q 0 * q 1 * q 5 * p 6 + q 0 * p 1 * p 5 * p 6) + 24 * (p 0 * q 2 * p 3 * q 5 + q 0 * q 2 * q 3 * p 5 + q 0 * p 2 * p 3 * p 5) + 24 * (p 0 * q 2 * q 4 * q 5 + q 0 * p 2 * q 4 * p 5 + p 0 * q 2 * p 4 * p 5) + 24 * (p 0 * q 2 * p 5 * q 6 + q 0 * p 2 * p 5 * q 6 + q 0 * q 2 * p 5 * p 6) + 24 * (p 0 * p 3 * q 4 * q 5 + q 0 * p 3 * p 4 * q 5 + q 0 * p 3 * q 4 * p 5) + 24 * (q 0 * p 3 * p 5 * q 6 + q 0 * p 3 * q 5 * p 6 + q 0 * q 3 * p 5 * p 6) + 24 * (q 0 * q 4 * p 5 * q 6 + p 0 * p 4 * p 5 * q 6 + q 0 * p 4 * q 5 * p 6) + 24 * (p 1 * p 2 * q 3 * q 5 + p 1 * q 2 * p 3 * q 5 + p 1 * q 2 * q 3 * p 5) + 24 * (p 1 * q 2 * q 4 * q 5 + p 1 * p 2 * p 4 * q 5 + q 1 * q 2 * p 4 * p 5) + 24 * (p 1 * p 2 * q 5 * q 6 + q 1 * q 2 * p 5 * q 6 + p 1 * q 2 * p 5 * p 6) + 24 * (p 1 * p 3 * q 4 * q 5 + p 1 * q 3 * p 4 * q 5 + q 1 * p 3 * p 4 * q 5) + 24 * (p 1 * q 3 * q 5 * q 6 + q 1 * p 3 * q 5 * p 6 + p 1 * q 3 * p 5 * p 6) + 24 * (p 1 * p 4 * q 5 * q 6 + q 1 * p 4 * p 5 * q 6 + q 1 * p 4 * q 5 * p 6) + 24 * (q 2 * p 3 * q 4 * q 5 + p 2 * q 3 * p 4 * q 5 + p 2 * p 3 * q 4 * p 5) + 24 * (p 2 * q 3 * q 5 * q 6 + p 2 * p 3 * p 5 * q 6 + q 2 * q 3 * p 5 * p 6) + 24 * (p 2 * p 4 * q 5 * q 6 + p 2 * q 4 * p 5 * q 6 + q 2 * p 4 * p 5 * q 6) + 24 * (q 3 * p 4 * q 5 * q 6 + p 3 * q 4 * p 5 * q 6 + p 3 * p 4 * q 5 * p 6)) - 240 * S
       | 6 => (24 * (p 0 * q 1 * q 2 * q 6 + q 0 * p 1 * q 2 * p 6 + p 0 * q 1 * p 2 * p 6) + 24 * (p 0 * q 1 * q 3 * p 6 + q 0 * p 1 * q 3 * p 6 + q 0 * q 1 * p 3 * p 6) + 24 * (p 0 * q 1 * p 4 * q 6 + p 0 * q 1 * q 4 * p 6 + q 0 * q 1 * p 4 * p 6) + 24 * (p 0 * q 1 * p 5 * q 6 + q 0 * q 1 * q 5 * p 6 + q 0 * p 1 * p 5 * p 6) + 24 * (q 0 * p 2 * p 3 * q 6 + q 0 * q 2 * q 3 * p 6 + p 0 * p 2 * q 3 * p 6) + 24 * (q 0 * p 2 * q 4 * q 6 + p 0 * q 2 * p 4 * q 6 + p 0 * p 2 * q 4 * p 6) + 24 * (p 0 * q 2 * p 5 * q 6 + q 0 * p 2 * p 5 * q 6 + q 0 * q 2 * p 5 * p 6) + 24 * (q 0 * p 3 * q 4 * q 6 + p 0 * q 3 * q 4 * p 6 + q 0 * p 3 * p 4 * p 6) + 24 * (q 0 * p 3 * p 5 * q 6 + q 0 * p 3 * q 5 * p 6 + q 0 * q 3 * p 5 * p 6) + 24 * (q 0 * q 4 * p 5 * q 6 + p 0 * p 4 * p 5 * q 6 + q 0 * p 4 * q 5 * p 6) + 24 * (p 1 * p 2 * q 3 * q 6 + p 1 * q 2 * q 3 * p 6 + q 1 * p 2 * q 3 * p 6) + 24 * (q 1 * q 2 * p 4 * q 6 + p 1 * p 2 * p 4 * q 6 + q 1 * p 2 * q 4 * p 6) + 24 * (p 1 * p 2 * q 5 * q 6 + q 1 * q 2 * p 5 * q 6 + p 1 * q 2 * p 5 * p 6) + 24 * (p 1 * q 3 * p 4 * q 6 + q 1 * q 3 * q 4 * p 6 + q 1 * p 3 * p 4 * p 6) + 24 * (p 1 * q 3 * q 5 * q 6 + q 1 * p 3 * q 5 * p 6 + p 1 * q 3 * p 5 * p 6) + 24 * (p 1 * p 4 * q 5 * q 6 + q 1 * p 4 * p 5 * q 6 + q 1 * p 4 * q 5 * p 6) + 24 * (p 2 * p 3 * q 4 * q 6 + p 2 * q 3 * p 4 * q 6 + p 2 * q 3 * q 4 * p 6) + 24 * (p 2 * q 3 * q 5 * q 6 + p 2 * p 3 * p 5 * q 6 + q 2 * q 3 * p 5 * p 6) + 24 * (p 2 * p 4 * q 5 * q 6 + p 2 * q 4 * p 5 * q 6 + q 2 * p 4 * p 5 * q 6) + 24 * (q 3 * p 4 * q 5 * q 6 + p 3 * q 4 * p 5 * q 6 + p 3 * p 4 * q 5 * p 6)) - 240 * S := by
-  rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [d4kReorIntL, d4Specs,
-    maskFac4I_0, maskFac4I_1, maskFac4I_2, maskFac4I_3, maskFac4I_4, maskFac4I_5, maskFac4I_6, maskFac4I_7,
-    maskFac4I_8, maskFac4I_9, maskFac4I_10, maskFac4I_11, maskFac4I_12, maskFac4I_13, maskFac4I_14, maskFac4I_15,
-    List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, ne_eq, eq_self, Fin.reduceEq, not_true_eq_false, not_false_eq_true,
-    or_self, or_true, true_or, or_false, false_or, and_self, and_true, true_and, and_false, false_and,
-    ↓reduceIte, Int.add_zero, Int.zero_add, add_zero, zero_add]; linarith)
+  rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [d4kReorIntL, d4Specs,
+      maskFac4I_0, maskFac4I_1, maskFac4I_2, maskFac4I_3, maskFac4I_4, maskFac4I_5, maskFac4I_6, maskFac4I_7,
+      maskFac4I_8, maskFac4I_9, maskFac4I_10, maskFac4I_11, maskFac4I_12, maskFac4I_13, maskFac4I_14, maskFac4I_15,
+      List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, ne_eq, eq_self, Fin.reduceEq, not_true_eq_false, not_false_eq_true,
+      or_self, or_true, true_or, or_false, false_or, and_self, and_true, true_and, and_false, false_and,
+      ↓reduceIte, Int.add_zero, Int.zero_add, add_zero, zero_add]
+    try linarith
 
 lemma arIntL_eq_straight (p q pq : Fin 7 → Int) (r : Fin 7) :
     arIntL p q pq r = match r with
@@ -889,8 +898,11 @@ lemma arIntL_eq_straight (p q pq : Fin 7 → Int) (r : Fin 7) :
       | 4 => 48 * pq 4 * q 0 * q 5 + 48 * pq 4 * p 0 * p 5 + 48 * pq 4 * q 0 * q 6 + 48 * pq 4 * p 0 * p 6 + 48 * pq 4 * q 1 * q 2 + 48 * pq 4 * p 1 * p 2 + 48 * pq 4 * q 1 * q 3 + 48 * pq 4 * p 1 * p 3 + 48 * pq 4 * q 2 * q 5 + 48 * pq 4 * p 2 * p 5 + 48 * pq 4 * q 3 * q 6 + 48 * pq 4 * p 3 * p 6
       | 5 => 48 * pq 5 * q 0 * q 1 + 48 * pq 5 * p 0 * p 1 + 48 * pq 5 * q 0 * q 4 + 48 * pq 5 * p 0 * p 4 + 48 * pq 5 * q 1 * q 6 + 48 * pq 5 * p 1 * p 6 + 48 * pq 5 * q 2 * q 3 + 48 * pq 5 * p 2 * p 3 + 48 * pq 5 * q 2 * q 4 + 48 * pq 5 * p 2 * p 4 + 48 * pq 5 * q 3 * q 6 + 48 * pq 5 * p 3 * p 6
       | 6 => 48 * pq 6 * q 0 * q 2 + 48 * pq 6 * p 0 * p 2 + 48 * pq 6 * q 0 * q 4 + 48 * pq 6 * p 0 * p 4 + 48 * pq 6 * q 1 * q 2 + 48 * pq 6 * p 1 * p 2 + 48 * pq 6 * q 1 * q 5 + 48 * pq 6 * p 1 * p 5 + 48 * pq 6 * q 3 * q 4 + 48 * pq 6 * p 3 * p 4 + 48 * pq 6 * q 3 * q 5 + 48 * pq 6 * p 3 * p 5 := by
-  rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [arIntL, t211ASpecs, bitFacI_true, bitFacI_false, List.map_cons, List.map_nil,
-    List.sum_cons, List.sum_nil, eq_self, Fin.reduceEq, ↓reduceIte, Int.add_zero, Int.zero_add, add_zero, zero_add]; linarith)
+  rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [arIntL, t211ASpecs, bitFacI_true, bitFacI_false, List.map_cons, List.map_nil,
+      List.sum_cons, List.sum_nil, eq_self, Fin.reduceEq, ↓reduceIte, Int.add_zero, Int.zero_add, add_zero, zero_add]
+    try linarith
 
 lemma brIntL_eq_straight (p q pq : Fin 7 → Int) (r : Fin 7) :
     brIntL p q pq r = match r with
@@ -901,8 +913,11 @@ lemma brIntL_eq_straight (p q pq : Fin 7 → Int) (r : Fin 7) :
       | 4 => 48 * pq 4 * p 0 * q 5 + 48 * pq 4 * p 0 * q 6 + 48 * pq 4 * q 1 * p 2 + 48 * pq 4 * q 1 * p 3 + 48 * pq 4 * p 2 * q 5 + 48 * pq 4 * p 3 * q 6
       | 5 => 48 * pq 5 * q 0 * p 1 + 48 * pq 5 * q 0 * p 4 + 48 * pq 5 * p 1 * q 6 + 48 * pq 5 * q 2 * p 3 + 48 * pq 5 * q 2 * p 4 + 48 * pq 5 * p 3 * q 6
       | 6 => 48 * pq 6 * q 0 * p 2 + 48 * pq 6 * q 0 * p 4 + 48 * pq 6 * q 1 * p 2 + 48 * pq 6 * q 1 * p 5 + 48 * pq 6 * q 3 * p 4 + 48 * pq 6 * q 3 * p 5 := by
-  rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [brIntL, t211BSpecs, bitFacI_true, bitFacI_false, List.map_cons, List.map_nil,
-    List.sum_cons, List.sum_nil, eq_self, Fin.reduceEq, ↓reduceIte, Int.add_zero, Int.zero_add, add_zero, zero_add]; linarith)
+  rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [brIntL, t211BSpecs, bitFacI_true, bitFacI_false, List.map_cons, List.map_nil,
+      List.sum_cons, List.sum_nil, eq_self, Fin.reduceEq, ↓reduceIte, Int.add_zero, Int.zero_add, add_zero, zero_add]
+    try linarith
 
 lemma crIntL_eq_straight (p q p2q pq2 : Fin 7 → Int) (r : Fin 7) :
     crIntL p q p2q pq2 r = match r with
@@ -967,9 +982,12 @@ lemma arkIntL_eq_straight (p q pq : Fin 7 → Int) (k r : Fin 7) :
       | 6, 4 => 48 * pq 4 * q 0 * q 6 + 48 * pq 4 * p 0 * p 6 + 48 * pq 4 * q 3 * q 6 + 48 * pq 4 * p 3 * p 6
       | 6, 5 => 48 * pq 5 * q 1 * q 6 + 48 * pq 5 * p 1 * p 6 + 48 * pq 5 * q 3 * q 6 + 48 * pq 5 * p 3 * p 6
       | 6, 6 => 2 * (48 * pq 6 * q 0 * q 2) + 2 * (48 * pq 6 * p 0 * p 2) + 2 * (48 * pq 6 * q 0 * q 4) + 2 * (48 * pq 6 * p 0 * p 4) + 2 * (48 * pq 6 * q 1 * q 2) + 2 * (48 * pq 6 * p 1 * p 2) + 2 * (48 * pq 6 * q 1 * q 5) + 2 * (48 * pq 6 * p 1 * p 5) + 2 * (48 * pq 6 * q 3 * q 4) + 2 * (48 * pq 6 * p 3 * p 4) + 2 * (48 * pq 6 * q 3 * q 5) + 2 * (48 * pq 6 * p 3 * p 5) := by
-  rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-  rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [arkIntL, t211ASpecs, bitFacI_true, bitFacI_false, List.map_cons, List.map_nil,
-    List.sum_cons, List.sum_nil, eq_self, Fin.reduceEq, ↓reduceIte, Int.zero_mul, Int.one_mul, zero_mul, one_mul, Int.add_zero, Int.zero_add, add_zero, zero_add]; linarith)
+  rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [arkIntL, t211ASpecs, bitFacI_true, bitFacI_false, List.map_cons, List.map_nil,
+      List.sum_cons, List.sum_nil, eq_self, Fin.reduceEq, ↓reduceIte, Int.zero_mul, Int.one_mul, zero_mul, one_mul, Int.add_zero, Int.zero_add, add_zero, zero_add]
+    try linarith
 
 set_option maxHeartbeats 1600000 in
 lemma brkIntL_eq_straight (p q pq : Fin 7 → Int) (k r : Fin 7) :
@@ -1023,9 +1041,12 @@ lemma brkIntL_eq_straight (p q pq : Fin 7 → Int) (k r : Fin 7) :
       | 6, 4 => 48 * pq 4 * p 0 * q 6 + 48 * pq 4 * p 3 * q 6
       | 6, 5 => 48 * pq 5 * p 1 * q 6 + 48 * pq 5 * p 3 * q 6
       | 6, 6 => 2 * (48 * pq 6 * q 0 * p 2) + 2 * (48 * pq 6 * q 0 * p 4) + 2 * (48 * pq 6 * q 1 * p 2) + 2 * (48 * pq 6 * q 1 * p 5) + 2 * (48 * pq 6 * q 3 * p 4) + 2 * (48 * pq 6 * q 3 * p 5) := by
-  rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-  rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [brkIntL, t211BSpecs, bitFacI_true, bitFacI_false, List.map_cons, List.map_nil,
-    List.sum_cons, List.sum_nil, eq_self, Fin.reduceEq, ↓reduceIte, Int.zero_mul, Int.one_mul, zero_mul, one_mul, Int.add_zero, Int.zero_add, add_zero, zero_add]; linarith)
+  rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [brkIntL, t211BSpecs, bitFacI_true, bitFacI_false, List.map_cons, List.map_nil,
+      List.sum_cons, List.sum_nil, eq_self, Fin.reduceEq, ↓reduceIte, Int.zero_mul, Int.one_mul, zero_mul, one_mul, Int.add_zero, Int.zero_add, add_zero, zero_add]
+    try linarith
 
 set_option maxHeartbeats 1600000 in
 lemma crkIntL_eq_straight (p q p2q pq2 : Fin 7 → Int) (k r : Fin 7) :
@@ -1183,6 +1204,23 @@ every `p ∈ b`, every `x ∈ [0, 1]^7`, and every weight vector `w : Fin 7 → 
 `0 ≤ w_j`, `∑ w_j ≤ 1`, and `∑ (w_j - 1/7)^2 = bal`:
   `polyFull w p x ≤ (f0Num / f0Den) / 2401 + (m1Max / 343) * (131/100) * D * (1 + (21/2)*D + 49*D^2 + (343/4)*D^3)`
 where `D = √bal`. -/
+private lemma bern7_sum_add (t : Fin 7 → ℝ) (A B : (Fin 7 → Fin 3) → ℝ) :
+    (∑ ks : Fin 7 → Fin 3, bern7 t ks * (A ks + B ks)) =
+    (∑ ks : Fin 7 → Fin 3, bern7 t ks * A ks) + (∑ ks : Fin 7 → Fin 3, bern7 t ks * B ks) := by
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun ks _ => mul_add _ _ _
+
+private lemma bern7_sum_r_add (t : Fin 7 → ℝ) (xf : Fin 7 → ℝ)
+    (A B : (Fin 7 → Fin 3) → Fin 7 → ℝ) :
+    (∑ ks : Fin 7 → Fin 3, bern7 t ks * ∑ r : Fin 7, xf r * (A ks r + B ks r)) =
+    (∑ ks : Fin 7 → Fin 3, bern7 t ks * ∑ r : Fin 7, xf r * A ks r) +
+    (∑ ks : Fin 7 → Fin 3, bern7 t ks * ∑ r : Fin 7, xf r * B ks r) := by
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun ks _ => ?_
+  rw [← mul_add, ← Finset.sum_add_distrib]
+  refine congrArg (bern7 t ks * ·) (Finset.sum_congr rfl fun r _ => mul_add _ _ _)
+
+set_option maxHeartbeats 1600000 in
 theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : Int}
     (hden : 0 < f0Den) (hchk : checkPass1Box b f0Num f0Den m1Max = true)
     {w p x : Fin 7 → ℝ} {bal : ℝ}
@@ -1462,12 +1500,25 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
           have hxnn : 0 ≤ x r * (1 - x r) := mul_nonneg (hx0 r) (by linarith [hx1 r])
           have hpr : 0 ≤ p r ∧ p r ≤ 1 := hp_range r
           have hpr2 : 0 ≤ p r2 ∧ p r2 ≤ 1 := hp_range r2
-          split_ifs <;> nlinarith [sq_nonneg (p r), sq_nonneg (1 - p r)]
+          have h1 : 0 ≤ 1 - p r := by linarith [hpr.2]
+          have h2 : 0 ≤ 1 - p r2 := by linarith [hpr2.2]
+          have h3 : 0 ≤ p r := hpr.1
+          have h4' : 0 ≤ p r2 := hpr2.1
+          split_ifs <;> positivity
         have hpt := mul_le_mul_of_nonneg_right (hprod4_le r r r r2) hnn
         nlinarith [show w r * w r * w r * w r2 = w r ^ 3 * w r2 by ring]
     unfold polyFull
     dsimp only [F0, Fk]
-    simp only [mul_add, Finset.sum_add_distrib]
+    rw [mul_add (1 / 2401 : ℝ), mul_add (1 / 2401 : ℝ), mul_add (1 / 2401 : ℝ), mul_add (1 / 2401 : ℝ)]
+    have hsum5 : ∀ (a b_ c d e : Fin 7 → ℝ),
+        (∑ k : Fin 7, dPos k * (a k + b_ k + c k + d k + e k)) =
+        (∑ k : Fin 7, dPos k * a k) + (∑ k : Fin 7, dPos k * b_ k) +
+        (∑ k : Fin 7, dPos k * c k) + (∑ k : Fin 7, dPos k * d k) +
+        (∑ k : Fin 7, dPos k * e k) := by
+      intro a b_ c d e
+      simp only [mul_add, Finset.sum_add_distrib]
+    rw [hsum5, mul_add ((1 / 343 : ℝ) * fac), mul_add ((1 / 343 : ℝ) * fac),
+        mul_add ((1 / 343 : ℝ) * fac), mul_add ((1 / 343 : ℝ) * fac)]
     linarith [hd4_le, hf40_le, ht211_le t211ASpecs x hx0,
               ht211_le t211BSpecs (fun r => 1 - x r) (fun r => by linarith [hx1 r]), hcr_le]
   -- Step B: Expand `16 * K^4 * F0` and `16 * K^4 * Fk k` in 7D Bernstein basis and apply `hks_ok`!
@@ -1494,8 +1545,8 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
               rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
               have hd := hL _ List.mem_cons_self
               have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-              simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-              rw [htl]; congr 1
+              simp only [List.map_cons, List.sum_cons, Int.cast_add]
+              rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_add, htl]; congr 1
               have hm0 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g0
               have hm1 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g1
               have hm2 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g2
@@ -1543,8 +1594,8 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
                 rcases s with ⟨r0, a, b_, ba, bb⟩
                 have hd := hL _ List.mem_cons_self
                 have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-                simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-                rw [htl]; congr 1
+                simp only [List.map_cons, List.sum_cons, Int.cast_add]
+                rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]; congr 1
                 have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
                 have hl : (16 * (b.K : ℝ) ^ 4) * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * x r0) =
                     (24 * x r0) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
@@ -1554,7 +1605,7 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
                     x r0 * ((48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb : Int) : ℝ) := by
                   have h1 : ∀ r : Fin 7, x r * ((if r0 = r then 48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb else 0 : Int) : ℝ) =
                       if r0 = r then x r * ((48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb : Int) : ℝ) else 0 := fun r => by split_ifs <;> simp
-                  simp_rw [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+                  simp only [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
                 rw [hite]; push_cast; ring
           exact hL t211ASpecs t211ASpecs_distinct
         have hB : (16 * (b.K : ℝ) ^ 4) * (t211BSpecs.map fun (r, a, b_, ba, bb) =>
@@ -1573,8 +1624,8 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
                 rcases s with ⟨r0, a, b_, ba, bb⟩
                 have hd := hL _ List.mem_cons_self
                 have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-                simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-                rw [htl]; congr 1
+                simp only [List.map_cons, List.sum_cons, Int.cast_add]
+                rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]; congr 1
                 have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
                 have hl : (16 * (b.K : ℝ) ^ 4) * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r0)) =
                     (24 * (1 - x r0)) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
@@ -1584,7 +1635,7 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
                     (1 - x r0) * ((48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb : Int) : ℝ) := by
                   have h1 : ∀ r : Fin 7, (1 - x r) * ((if r0 = r then 48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb else 0 : Int) : ℝ) =
                       if r0 = r then (1 - x r) * ((48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb : Int) : ℝ) else 0 := fun r => by split_ifs <;> simp
-                  simp_rw [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+                  simp only [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
                 rw [hite]; push_cast; ring
           exact hL t211BSpecs t211BSpecs_distinct
         have hC : (16 * (b.K : ℝ) ^ 4) * (∑ r : Fin 7, ∑ r2 : Fin 7, if r2 = r then 0 else
@@ -1709,8 +1760,8 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
               rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
               have hd := hL _ List.mem_cons_self
               have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-              simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-              rw [htl]; congr 1
+              simp only [List.map_cons, List.sum_cons, Int.cast_add]
+              rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_add, htl]; congr 1
               by_cases hmem : k = a ∨ k = b_ ∨ k = c ∨ k = d
               · simp only [hmem, ↓reduceIte]
                 have hm0 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g0
@@ -1749,8 +1800,8 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
               rcases s with ⟨r0, a, b_, ba, bb⟩
               have hd := hL _ List.mem_cons_self
               have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-              simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-              rw [htl]; congr 1
+              simp only [List.map_cons, List.sum_cons, Int.cast_add]
+              rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]; congr 1
               have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
               let mI : Int := (if r0 = k then 2 else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
               have hmR : ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = (mI : ℝ) := by
@@ -1763,7 +1814,7 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
                   x r0 * ((mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) : Int) : ℝ) := by
                 have h1 : ∀ r : Fin 7, x r * ((if r0 = r then mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) else 0 : Int) : ℝ) =
                     if r0 = r then x r * ((mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) : Int) : ℝ) else 0 := fun r => by split_ifs <;> simp
-                simp_rw [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+                simp only [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
               rw [hite]; push_cast; ring
         exact hL t211ASpecs t211ASpecs_distinct
       have hB : (16 * (b.K : ℝ) ^ 4) * (t211BSpecs.map fun (r, a, b_, ba, bb) =>
@@ -1787,8 +1838,8 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
               rcases s with ⟨r0, a, b_, ba, bb⟩
               have hd := hL _ List.mem_cons_self
               have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-              simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-              rw [htl]; congr 1
+              simp only [List.map_cons, List.sum_cons, Int.cast_add]
+              rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]; congr 1
               have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
               let mI : Int := (if r0 = k then 2 else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
               have hmR : ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = (mI : ℝ) := by
@@ -1801,7 +1852,7 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
                   (1 - x r0) * ((mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) : Int) : ℝ) := by
                 have h1 : ∀ r : Fin 7, (1 - x r) * ((if r0 = r then mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) else 0 : Int) : ℝ) =
                     if r0 = r then (1 - x r) * ((mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) : Int) : ℝ) else 0 := fun r => by split_ifs <;> simp
-                simp_rw [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+                simp only [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
               rw [hite]; push_cast; ring
         exact hL t211BSpecs t211BSpecs_distinct
       have hC : (16 * (b.K : ℝ) ^ 4) * (∑ r : Fin 7, ∑ r2 : Fin 7, if r2 = r then 0 else
@@ -1920,7 +1971,11 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
           · have hm : 0 ≤ (if r = (0 : Fin 7) then (3 : ℝ) else 0) + (if r2 = 0 then 1 else 0) := by split_ifs <;> norm_num
             have hxnn : 0 ≤ x r * (1 - x r) := mul_nonneg (hx0 r) (by linarith [hx1 r])
             have hpr := hp_range r; have hpr2 := hp_range r2
-            exact mul_nonneg hm (by split_ifs <;> nlinarith [sq_nonneg (p r), sq_nonneg (1 - p r)])
+            have h1 : 0 ≤ 1 - p r := by linarith [hpr.2]
+            have h2 : 0 ≤ 1 - p r2 := by linarith [hpr2.2]
+            have h3 : 0 ≤ p r := hpr.1
+            have h4' : 0 ≤ p r2 := hpr2.1
+            exact mul_nonneg hm (by split_ifs <;> positivity)
         linarith
       linarith
     calc ∑ k : Fin 7, dPos k * Fk k
@@ -1938,6 +1993,7 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
 expands `2401 * 16 * K^4 * polyReor w p x` into the 7D Bernstein expectation of `evalGwCoreList`:
 for EVERY `D ∈ [0, 1/60]`, `eb ≥ 0`, `w` with `∑ w_j = 1 - eb` and `∑ (w_j - 1/7)^2 ≤ D^2`, `p ∈ b`, `x ∈ [0,1]^7`:
   `2401 * (16 * K^4) * polyReor w p x ≤ ∑ ks, bern7 t ks * (g17 + (D/2)*√s2 + qI*D^2 + (|c14|/2)*eb)`. -/
+set_option maxHeartbeats 1600000 in
 lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} {D eb : ℝ}
     (hD0 : 0 ≤ D) (hD : D ≤ 1 / 60) (heb0 : 0 ≤ eb)
     (hwsum : ∑ j : Fin 7, w j = 1 - eb) (hbal : ∑ j : Fin 7, (w j - 1 / 7) ^ 2 ≤ D ^ 2)
@@ -2152,7 +2208,10 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
         rw [abs_le] at ht4
         have hnn : 0 ≤ 4 * p r * (1 - p r) := by nlinarith [(hp_range r).1, (hp_range r).2]
         rw [hw_eq r]
-        nlinarith [show (1/7 + δ r) ^ 4 = (1/7 + δ r) * (1/7 + δ r) * (1/7 + δ r) * (1/7 + δ r) by ring]
+        have hmul := mul_le_mul_of_nonneg_right ht4.2 hnn
+        have hpow : (1 / 7 + δ r) ^ 4 = (1 / 7 + δ r) * (1 / 7 + δ r) * (1 / 7 + δ r) * (1 / 7 + δ r) := by ring
+        rw [hpow]
+        linarith
     have ht211 : ∀ (L : List (Fin 7 × Fin 7 × Fin 7 × Bool × Bool)) (xf : Fin 7 → ℝ),
         (∀ s ∈ L, let (r, a, b_, _, _) := s; r ≠ a ∧ r ≠ b_ ∧ a ≠ b_) → (∀ r, 0 ≤ xf r) →
         2401 * (L.map fun (r, a, b_, ba, bb) =>
@@ -2195,7 +2254,15 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
           have hnn : 0 ≤ 24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * xf r :=
             mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (mul_nonneg (hp_range r).1 (by linarith [(hp_range r).2]))) (hbf_nn a ba)) (hbf_nn b_ bb)) (hxf r)
           rw [hw_eq r, hw_eq a, hw_eq b_]
-          nlinarith [show (1/7 + δ r) ^ 2 * (1/7 + δ a) * (1/7 + δ b_) = (1/7 + δ r) * (1/7 + δ r) * (1/7 + δ a) * (1/7 + δ b_) by ring]
+          have hmul := mul_le_mul_of_nonneg_right ht4.2 hnn
+          have hpow : (1 / 7 + δ r) ^ 2 * (1 / 7 + δ a) * (1 / 7 + δ b_) =
+              (1 / 7 + δ r) * (1 / 7 + δ r) * (1 / 7 + δ a) * (1 / 7 + δ b_) := by ring
+          have hrew1 : 24 * (1 / 7 + δ r) ^ 2 * (1 / 7 + δ a) * (1 / 7 + δ b_) *
+              (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * xf r =
+              ((1 / 7 + δ r) * (1 / 7 + δ r) * (1 / 7 + δ a) * (1 / 7 + δ b_)) *
+              (24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * xf r) := by ring
+          rw [hrew1]
+          linarith
     have hcr : 2401 * (∑ r : Fin 7, ∑ r2 : Fin 7, if r2 = r then 0 else
         24 * w r ^ 3 * w r2 *
           (if P7.adj r r2 then p r ^ 2 * (1 - p r) * (1 - p r2) else p r * (1 - p r) ^ 2 * p r2) * (x r * (1 - x r))) ≤
@@ -2235,12 +2302,42 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
         have hnn : 0 ≤ 24 * (if P7.adj r r2 then p r ^ 2 * (1 - p r) * (1 - p r2) else p r * (1 - p r) ^ 2 * p r2) * (x r * (1 - x r)) := by
           have hxnn : 0 ≤ x r * (1 - x r) := mul_nonneg (hx0 r) (by linarith [hx1 r])
           have hpr := hp_range r; have hpr2 := hp_range r2
-          split_ifs <;> nlinarith [sq_nonneg (p r), sq_nonneg (1 - p r)]
+          have h1 : 0 ≤ 1 - p r := by linarith [hpr.2]
+          have h2 : 0 ≤ 1 - p r2 := by linarith [hpr2.2]
+          have h3 : 0 ≤ p r := hpr.1
+          have h4' : 0 ≤ p r2 := hpr2.1
+          split_ifs <;> positivity
         rw [hw_eq r, hw_eq r2]
-        nlinarith [show (1/7 + δ r) ^ 3 * (1/7 + δ r2) = (1/7 + δ r) * (1/7 + δ r) * (1/7 + δ r) * (1/7 + δ r2) by ring]
+        have hmul := mul_le_mul_of_nonneg_right ht4.2 hnn
+        have hrew1 : 24 * (1 / 7 + δ r) ^ 3 * (1 / 7 + δ r2) *
+            (if P7.adj r r2 then p r ^ 2 * (1 - p r) * (1 - p r2) else p r * (1 - p r) ^ 2 * p r2) * (x r * (1 - x r)) =
+            ((1 / 7 + δ r) * (1 / 7 + δ r) * (1 / 7 + δ r) * (1 / 7 + δ r2)) *
+            (24 * (if P7.adj r r2 then p r ^ 2 * (1 - p r) * (1 - p r2) else p r * (1 - p r) ^ 2 * p r2) * (x r * (1 - x r))) := by ring
+        rw [hrew1]
+        linarith
     unfold polyReor
     dsimp only [G0, Hk, MRepR]
-    simp only [mul_add, add_mul, Finset.sum_add_distrib]
+    rw [mul_add (2401 : ℝ), mul_add (2401 : ℝ), mul_add (2401 : ℝ), mul_add (2401 : ℝ)]
+    have hsum5 : ∀ (a b_ c d e : Fin 7 → ℝ),
+        (∑ k : Fin 7, (7 * δ k) * (a k + b_ k + c k + d k + e k)) =
+        (∑ k : Fin 7, (7 * δ k) * a k) + (∑ k : Fin 7, (7 * δ k) * b_ k) +
+        (∑ k : Fin 7, (7 * δ k) * c k) + (∑ k : Fin 7, (7 * δ k) * d k) +
+        (∑ k : Fin 7, (7 * δ k) * e k) := by
+      intro a b_ c d e
+      simp only [mul_add, Finset.sum_add_distrib]
+    rw [hsum5]
+    have hD2_split : (98 * MD4 + 245 * (F40R +
+        (t211ASpecs.map fun (r, a, b_, ba, bb) => 24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * x r).sum +
+        (t211BSpecs.map fun (r, a, b_, ba, bb) => 24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r)).sum +
+        (∑ r : Fin 7, ∑ r2 : Fin 7, if r2 = r then 0 else
+          24 * (if P7.adj r r2 then p r ^ 2 * (1 - p r) * (1 - p r2) else p r * (1 - p r) ^ 2 * p r2) * (x r * (1 - x r)))) +
+        75 * F40R) * D ^ 2 =
+        98 * MD4 * D ^ 2 + 320 * F40R * D ^ 2 +
+        245 * (t211ASpecs.map fun (r, a, b_, ba, bb) => 24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * x r).sum * D ^ 2 +
+        245 * (t211BSpecs.map fun (r, a, b_, ba, bb) => 24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r)).sum * D ^ 2 +
+        245 * (∑ r : Fin 7, ∑ r2 : Fin 7, if r2 = r then 0 else
+          24 * (if P7.adj r r2 then p r ^ 2 * (1 - p r) * (1 - p r2) else p r * (1 - p r) ^ 2 * p r2) * (x r * (1 - x r))) * D ^ 2 := by ring
+    rw [hD2_split]
     linarith [hd4, hf40, ht211 t211ASpecs x t211ASpecs_distinct hx0,
               ht211 t211BSpecs (fun r => 1 - x r) t211BSpecs_distinct (fun r => by linarith [hx1 r]), hcr]
   -- Step 2: Expand `(16 * K^4)` times the RHS of `htaylor` into the 7D Bernstein expectation!
@@ -2269,13 +2366,13 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
           rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
           have hd := hL _ List.mem_cons_self
           have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-          simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-          rw [htl]; congr 1
+          simp only [List.map_cons, List.sum_cons, Int.cast_add]
+          rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_add, htl]; congr 1
           have hm0 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g0
           have hm1 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g1
           have hm2 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g2
           by_cases h0 : a ≠ 0 ∧ b_ ≠ 0 ∧ c ≠ 0 ∧ d ≠ 0
-          · simp only [h0, ↓reduceIte]
+          · simp only [if_pos h0]
             have hconst : (16 * (b.K : ℝ) ^ 4) * 24 = ∑ ks : Fin 7 → Fin 3, bern7 t ks * (24 * (16 * (b.K : ℝ) ^ 4)) := by
               rw [← Finset.sum_mul, bern7_sum_one, one_mul]; ring
             have hl : (16 * (b.K : ℝ) ^ 4) * (24 * (maskFac4R p a b_ c d g0 + maskFac4R p a b_ c d g1 + maskFac4R p a b_ c d g2 - 1)) =
@@ -2283,7 +2380,7 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
                       (16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g2) - (16 * (b.K : ℝ) ^ 4) * 24 := by ring
             rw [hl, hm0, hm1, hm2, hconst, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.mul_sum, ← Finset.sum_sub_distrib]
             refine Finset.sum_congr rfl fun ks _ => by push_cast; ring
-          · simp only [h0, ↓reduceIte]
+          · simp only [if_neg h0]
             have hl : (16 * (b.K : ℝ) ^ 4) * (24 * (maskFac4R p a b_ c d g0 + maskFac4R p a b_ c d g1 + maskFac4R p a b_ c d g2)) =
                 24 * ((16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g0 + (16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g1 +
                       (16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g2) := by ring
@@ -2307,13 +2404,13 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
           rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
           have hd := hL _ List.mem_cons_self
           have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-          simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-          rw [htl]; congr 1
+          simp only [List.map_cons, List.sum_cons, Int.cast_add]
+          rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_add, htl]; congr 1
           have hm0 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g0
           have hm1 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g1
           have hm2 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g2
           by_cases h0 : a ≠ 0 ∧ b_ ≠ 0 ∧ c ≠ 0 ∧ d ≠ 0
-          · simp only [h0, ↓reduceIte]
+          · simp only [if_pos h0]
             have hconst : (16 * (b.K : ℝ) ^ 4) * 24 = ∑ ks : Fin 7 → Fin 3, bern7 t ks * (24 * (16 * (b.K : ℝ) ^ 4)) := by
               rw [← Finset.sum_mul, bern7_sum_one, one_mul]; ring
             have hl : (16 * (b.K : ℝ) ^ 4) * (24 * (1 - (maskFac4R p a b_ c d g0 + maskFac4R p a b_ c d g1 + maskFac4R p a b_ c d g2))) =
@@ -2321,7 +2418,7 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
                       (16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g2) := by ring
             rw [hl, hm0, hm1, hm2, hconst, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.mul_sum, ← Finset.sum_sub_distrib]
             refine Finset.sum_congr rfl fun ks _ => by push_cast; ring
-          · simp only [h0, ↓reduceIte]
+          · simp only [if_neg h0]
             have hl : (16 * (b.K : ℝ) ^ 4) * (24 * (maskFac4R p a b_ c d g0 + maskFac4R p a b_ c d g1 + maskFac4R p a b_ c d g2)) =
                 24 * ((16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g0 + (16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g1 +
                       (16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g2) := by ring
@@ -2362,15 +2459,15 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
         | cons s tl ih =>
             rcases s with ⟨r0, a, b_, ba, bb⟩
             have hd := hL _ List.mem_cons_self; have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-            simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-            rw [htl]; congr 1
+            simp only [List.map_cons, List.sum_cons, Int.cast_add]
+            rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]; congr 1
             have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
             have hl : (16 * (b.K : ℝ) ^ 4) * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * x r0) =
                 (24 * x r0) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
             rw [hl, he, Finset.mul_sum]; refine Finset.sum_congr rfl fun ks _ => ?_
             have h1 : ∀ r : Fin 7, x r * ((if r0 = r then 48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb else 0 : Int) : ℝ) =
                 if r0 = r then x r * ((48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb : Int) : ℝ) else 0 := fun r => by split_ifs <;> simp
-            simp_rw [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]; push_cast; ring
+            simp only [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]; push_cast; ring
       exact hL t211ASpecs t211ASpecs_distinct
     have hB : (16 * (b.K : ℝ) ^ 4) * (t211BSpecs.map fun (r, a, b_, ba, bb) =>
         24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r)).sum =
@@ -2387,15 +2484,15 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
         | cons s tl ih =>
             rcases s with ⟨r0, a, b_, ba, bb⟩
             have hd := hL _ List.mem_cons_self; have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-            simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-            rw [htl]; congr 1
+            simp only [List.map_cons, List.sum_cons, Int.cast_add]
+            rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]; congr 1
             have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
             have hl : (16 * (b.K : ℝ) ^ 4) * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r0)) =
                 (24 * (1 - x r0)) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
             rw [hl, he, Finset.mul_sum]; refine Finset.sum_congr rfl fun ks _ => ?_
             have h1 : ∀ r : Fin 7, (1 - x r) * ((if r0 = r then 48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb else 0 : Int) : ℝ) =
                 if r0 = r then (1 - x r) * ((48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb : Int) : ℝ) else 0 := fun r => by split_ifs <;> simp
-            simp_rw [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]; push_cast; ring
+            simp only [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]; push_cast; ring
       exact hL t211BSpecs t211BSpecs_distinct
     have hC : (16 * (b.K : ℝ) ^ 4) * (∑ r : Fin 7, ∑ r2 : Fin 7, if r2 = r then 0 else
         24 * (if P7.adj r r2 then p r ^ 2 * (1 - p r) * (1 - p r2) else p r * (1 - p r) ^ 2 * p r2) * (x r * (1 - x r))) ≤
@@ -2492,15 +2589,15 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
           | cons s tl ih =>
               rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
               have hd := hL _ List.mem_cons_self; have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-              simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-              rw [htl]; congr 1
+              simp only [List.map_cons, List.sum_cons, Int.cast_add]
+              rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_add, htl]; congr 1
               by_cases hmem : k = a ∨ k = b_ ∨ k = c ∨ k = d
               · simp only [hmem, ↓reduceIte]
                 have hm0 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g0
                 have hm1 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g1
                 have hm2 := bern7_maskFac4 b hv hpt hd.1 hd.2.1 hd.2.2.1 hd.2.2.2.1 hd.2.2.2.2.1 hd.2.2.2.2.2 g2
                 by_cases h0 : a ≠ 0 ∧ b_ ≠ 0 ∧ c ≠ 0 ∧ d ≠ 0
-                · simp only [h0, ↓reduceIte]
+                · simp only [if_pos h0]
                   have hconst : (16 * (b.K : ℝ) ^ 4) * 24 = ∑ ks : Fin 7 → Fin 3, bern7 t ks * (24 * (16 * (b.K : ℝ) ^ 4)) := by
                     rw [← Finset.sum_mul, bern7_sum_one, one_mul]; ring
                   have hl' : (16 * (b.K : ℝ) ^ 4) * (24 * (maskFac4R p a b_ c d g0 + maskFac4R p a b_ c d g1 + maskFac4R p a b_ c d g2 - 1)) =
@@ -2508,7 +2605,7 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
                             (16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g2) - (16 * (b.K : ℝ) ^ 4) * 24 := by ring
                   rw [hl', hm0, hm1, hm2, hconst, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.mul_sum, ← Finset.sum_sub_distrib]
                   refine Finset.sum_congr rfl fun ks _ => by push_cast; ring
-                · simp only [h0, ↓reduceIte]
+                · simp only [if_neg h0]
                   have hl' : (16 * (b.K : ℝ) ^ 4) * (24 * (maskFac4R p a b_ c d g0 + maskFac4R p a b_ c d g1 + maskFac4R p a b_ c d g2)) =
                       24 * ((16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g0 + (16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g1 +
                             (16 * (b.K : ℝ) ^ 4) * maskFac4R p a b_ c d g2) := by ring
@@ -2548,7 +2645,11 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
           · have hm : 0 ≤ (if r = k then (3 : ℝ) else 0) + (if r2 = k then 1 else 0) := by split_ifs <;> norm_num
             have hxnn : 0 ≤ x r * (1 - x r) := mul_nonneg (hx0 r) (by linarith [hx1 r])
             have hpr := hp_range r; have hpr2 := hp_range r2
-            exact mul_nonneg hm (by split_ifs <;> nlinarith [sq_nonneg (p r), sq_nonneg (1 - p r)])
+            have h1 : 0 ≤ 1 - p r := by linarith [hpr.2]
+            have h2 : 0 ≤ 1 - p r2 := by linarith [hpr2.2]
+            have h3 : 0 ≤ p r := hpr.1
+            have h4' : 0 ≤ p r2 := hpr2.1
+            exact mul_nonneg hm (by split_ifs <;> positivity)
         linarith
       constructor
       · dsimp only [Hk]; rw [mul_add, mul_add, mul_add, mul_add, hd4k]; nlinarith
@@ -2581,8 +2682,8 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
             | cons s tl ih =>
                 rcases s with ⟨r0, a, b_, ba, bb⟩
                 have hd := hL _ List.mem_cons_self; have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-                simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-                rw [htl]; congr 1
+                simp only [List.map_cons, List.sum_cons, Int.cast_add]
+                rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]; congr 1
                 have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
                 let mI : Int := (if r0 = k then 2 else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
                 have hmR : ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = (mI : ℝ) := by
@@ -2592,7 +2693,7 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
                 rw [hmR, hl', he, Finset.mul_sum]; refine Finset.sum_congr rfl fun ks _ => ?_
                 have h1 : ∀ r : Fin 7, x r * ((if r0 = r then mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) else 0 : Int) : ℝ) =
                     if r0 = r then x r * ((mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) : Int) : ℝ) else 0 := fun r => by split_ifs <;> simp
-                simp_rw [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]; push_cast; ring
+                simp only [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]; push_cast; ring
           exact hL t211ASpecs t211ASpecs_distinct
         have hB : (16 * (b.K : ℝ) ^ 4) * (t211BSpecs.map fun (r, a, b_, ba, bb) =>
             let m : ℝ := (if r = k then 2 else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
@@ -2614,8 +2715,8 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
             | cons s tl ih =>
                 rcases s with ⟨r0, a, b_, ba, bb⟩
                 have hd := hL _ List.mem_cons_self; have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-                simp only [List.map_cons, List.sum_cons, mul_add, Int.cast_add, Finset.sum_add_distrib]
-                rw [htl]; congr 1
+                simp only [List.map_cons, List.sum_cons, Int.cast_add]
+                rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]; congr 1
                 have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
                 let mI : Int := (if r0 = k then 2 else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
                 have hmR : ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = (mI : ℝ) := by
@@ -2625,7 +2726,7 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
                 rw [hmR, hl', he, Finset.mul_sum]; refine Finset.sum_congr rfl fun ks _ => ?_
                 have h1 : ∀ r : Fin 7, (1 - x r) * ((if r0 = r then mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) else 0 : Int) : ℝ) =
                     if r0 = r then (1 - x r) * ((mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) : Int) : ℝ) else 0 := fun r => by split_ifs <;> simp
-                simp_rw [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]; push_cast; ring
+                simp only [h1, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]; push_cast; ring
           exact hL t211BSpecs t211BSpecs_distinct
         have hC : (16 * (b.K : ℝ) ^ 4) * (∑ r : Fin 7, ∑ r2 : Fin 7, if r2 = r then 0 else
             let m : ℝ := (if r = k then 3 else 0) + (if r2 = k then 1 else 0)
@@ -2836,6 +2937,7 @@ On any valid shell box `b` certified by `checkShellVBox b = true`, for EVERY poi
 on the stability simplex `8*eb + 50*ea + 140*bal ≤ 1/30`, every `p ∈ b`, `x ∈ [0, 1]^7`, and `w`
 with `∑ w_j = 1 - eb` and `∑ (w_j - 1/7)^2 = bal`:
   `polyReor w p x + 12 * eb * (1/7 + √bal) * bsSum p + 8 * ea ≤ -1 / 2401`. -/
+set_option maxHeartbeats 1600000 in
 theorem checkShellVBox_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellVBox b = true)
     {w p x : Fin 7 → ℝ} {eb ea bal : ℝ}
     (heb0 : 0 ≤ eb) (hea0 : 0 ≤ ea) (hbal0 : 0 ≤ bal)
@@ -2900,6 +3002,7 @@ theorem checkShellVBox_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellVBox
       ((19208 * (16 * b.K ^ 4) : Int) : ℝ) * ea ≤ -((16 * b.K ^ 4 : Int) : ℝ) := by
     intro ks
     have hck := hchk ks
+    clear hchk
     have heq := evalGwCore_eq_list b.K (bP b ks) (bQ b ks) (bPQ b ks) (bP2Q b ks) (bPQ2 b ks)
     change checkShellVCore b.K (evalGwCore b.K
       (bP b ks 0) (bP b ks 1) (bP b ks 2) (bP b ks 3) (bP b ks 4) (bP b ks 5) (bP b ks 6)
@@ -2948,21 +3051,37 @@ theorem checkShellVBox_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellVBox
       have h1 : 16 * (tI : ℝ) * (480 * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ)) +
           (((c14.natAbs : Int) : ℝ) + ((9130 * bs2K * (8 * b.K ^ 3) : Int) : ℝ))) + 480 * (s2 : ℝ) ≤ 0 := by
         exact_mod_cast hc1
-      rw [div_eq_mul_inv, div_eq_mul_inv]
       have hpos : (0 : ℝ) < 480 * (16 * (tI : ℝ)) := by positivity
-      nlinarith [mul_inv_cancel₀ (ne_of_gt (by positivity : (0 : ℝ) < 16 * (tI : ℝ)))]
+      have heq' : (480 * (16 * (tI : ℝ))) * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ)) +
+          (((c14.natAbs : Int) : ℝ) + ((9130 * bs2K * (8 * b.K ^ 3) : Int) : ℝ)) / 480) =
+          16 * (tI : ℝ) * (480 * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ)) +
+          (((c14.natAbs : Int) : ℝ) + ((9130 * bs2K * (8 * b.K ^ 3) : Int) : ℝ))) + 480 * (s2 : ℝ) := by
+        field_simp; ring
+      by_contra hlt; push_neg at hlt; have := mul_pos hpos hlt; rw [heq'] at this; linarith
     have hc2R : (g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ)) +
         ((19208 * (16 * b.K ^ 4) : Int) : ℝ) / 1500 ≤ 0 := by
       have h2 : 16 * (tI : ℝ) * (1500 * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ)) +
           ((19208 * (16 * b.K ^ 4) : Int) : ℝ)) + 1500 * (s2 : ℝ) ≤ 0 := by
         exact_mod_cast hc2
-      nlinarith [mul_inv_cancel₀ (ne_of_gt (by positivity : (0 : ℝ) < 16 * (tI : ℝ)))]
+      have hpos : (0 : ℝ) < 1500 * (16 * (tI : ℝ)) := by positivity
+      have heq' : (1500 * (16 * (tI : ℝ))) * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ)) +
+          ((19208 * (16 * b.K ^ 4) : Int) : ℝ) / 1500) =
+          16 * (tI : ℝ) * (1500 * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ)) +
+          ((19208 * (16 * b.K ^ 4) : Int) : ℝ)) + 1500 * (s2 : ℝ) := by
+        field_simp; ring
+      by_contra hlt; push_neg at hlt; have := mul_pos hpos hlt; rw [heq'] at this; linarith
     have hc3R : (g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ)) +
         (((98 * mD4 + 245 * mRep + 75 * f40 : Int) : ℝ) + (tI : ℝ)) / 4200 ≤ 0 := by
       have h3 : 16 * (tI : ℝ) * (4200 * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ)) +
           ((98 * mD4 + 245 * mRep + 75 * f40 : Int) : ℝ) + (tI : ℝ)) + 4200 * (s2 : ℝ) ≤ 0 := by
         exact_mod_cast hc3
-      nlinarith [mul_inv_cancel₀ (ne_of_gt (by positivity : (0 : ℝ) < 16 * (tI : ℝ)))]
+      have hpos : (0 : ℝ) < 4200 * (16 * (tI : ℝ)) := by positivity
+      have heq' : (4200 * (16 * (tI : ℝ))) * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ)) +
+          (((98 * mD4 + 245 * mRep + 75 * f40 : Int) : ℝ) + (tI : ℝ)) / 4200) =
+          16 * (tI : ℝ) * (4200 * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ)) +
+          ((98 * mD4 + 245 * mRep + 75 * f40 : Int) : ℝ) + (tI : ℝ)) + 4200 * (s2 : ℝ) := by
+        field_simp; ring
+      by_contra hlt; push_neg at hlt; have := mul_pos hpos hlt; rw [heq'] at this; linarith
     have hbase_neg : (g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ)) ≤ 0 := by
       have hpos : (0 : ℝ) ≤ ((19208 * (16 * b.K ^ 4) : Int) : ℝ) / 1500 := by push_cast; positivity
       linarith
@@ -2972,8 +3091,29 @@ theorem checkShellVBox_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellVBox
     have hrem_neg : (1 - (240 * eb + 1500 * ea + 4200 * bal)) *
         ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ))) ≤ 0 :=
       mul_nonpos_of_nonneg_of_nonpos (by linarith) hbase_neg
+    have hsum_comb :
+        (240 * eb * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ)) +
+            (((c14.natAbs : Int) : ℝ) + ((9130 * bs2K * (8 * b.K ^ 3) : Int) : ℝ)) / 480) +
+         1500 * ea * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ)) +
+            ((19208 * (16 * b.K ^ 4) : Int) : ℝ) / 1500) +
+         4200 * bal * ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ)) +
+            (((98 * mD4 + 245 * mRep + 75 * f40 : Int) : ℝ) + (tI : ℝ)) / 4200)) +
+        (1 - (240 * eb + 1500 * ea + 4200 * bal)) *
+            ((g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ))) =
+        (g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ)) +
+        (tI : ℝ) * bal +
+        ((98 * mD4 + 245 * mRep + 75 * f40 : Int) : ℝ) * bal +
+        ((c14.natAbs : Int) : ℝ) / 2 * eb +
+        ((9130 * bs2K * (8 * b.K ^ 3) : Int) : ℝ) / 2 * eb +
+        ((19208 * (16 * b.K ^ 4) : Int) : ℝ) * ea := by ring
+    have htot : (g17 : ℝ) + ((16 * b.K ^ 4 : Int) : ℝ) + (s2 : ℝ) / (16 * (tI : ℝ)) +
+        (tI : ℝ) * bal +
+        ((98 * mD4 + 245 * mRep + 75 * f40 : Int) : ℝ) * bal +
+        ((c14.natAbs : Int) : ℝ) / 2 * eb +
+        ((9130 * bs2K * (8 * b.K ^ 3) : Int) : ℝ) / 2 * eb +
+        ((19208 * (16 * b.K ^ 4) : Int) : ℝ) * ea ≤ 0 := by linarith [hcomb, hrem_neg, hsum_comb]
     rw [hD2]
-    linarith
+    linarith [hamgm, htot]
   have hsum_all : 2401 * (16 * (b.K : ℝ) ^ 4) * (polyReor w p x + 12 * eb * (1 / 7 + D) * bsSum p + 8 * ea) ≤
       2401 * (16 * (b.K : ℝ) ^ 4) * (-1 / 2401 : ℝ) := by
     rw [mul_add, mul_add, h8ea, hmarg]
@@ -3006,6 +3146,7 @@ theorem checkShellVBox_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellVBox
 /-- **Theorem 3 (`checkShellABox_sound`)**:
 On `Shell [1/8, 1/4]` for a clean partition `A` (`eb = 0`, `∑ w_j = 1`, `∑ (w_j - 1/7)^2 ≤ D_A^2`, `0 ≤ D_A ≤ 1/60`):
   `polyReor w p x ≤ -(13 - 270 * D_A) / 2401`. -/
+set_option maxHeartbeats 1600000 in
 theorem checkShellABox_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellABox b = true)
     {w p x : Fin 7 → ℝ} {DA : ℝ}
     (hD0 : 0 ≤ DA) (hD : DA ≤ 1 / 60)
@@ -3027,6 +3168,7 @@ theorem checkShellABox_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellABox
       -(13 - 270 * DA) * (16 * (b.K : ℝ) ^ 4) := by
     intro ks
     have hck := hchk ks
+    clear hchk
     have heq := evalGwCore_eq_list b.K (bP b ks) (bQ b ks) (bPQ b ks) (bP2Q b ks) (bPQ2 b ks)
     change checkShellACore b.K (evalGwCore b.K
       (bP b ks 0) (bP b ks 1) (bP b ks 2) (bP b ks 3) (bP b ks 4) (bP b ks 5) (bP b ks 6)
@@ -3058,7 +3200,7 @@ theorem checkShellABox_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellABox
       have hL0 : 0 ≤ L := by dsimp [L]; exact_mod_cast hlhs0
       have hLsq : (30 * Real.sqrt (s2 : ℝ)) ^ 2 ≤ L ^ 2 := by
         rw [mul_pow, Real.sq_sqrt hs2_nn]
-        have h1 : (900 * (s2 : ℝ)) ≤ L ^ 2 := by dsimp [L]; exact_mod_cast hsq
+        have h1 : (900 * (s2 : ℝ)) ≤ L ^ 2 := by dsimp [L]; rw [sq]; exact_mod_cast hsq
         linarith
       have hLge : 30 * Real.sqrt (s2 : ℝ) ≤ L := by nlinarith [Real.sqrt_nonneg (s2 : ℝ)]
       dsimp [L] at hLge; linarith
@@ -3085,7 +3227,7 @@ theorem checkShellABox_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellABox
             unfold maskFac4I; exact mul_nonneg (mul_nonneg (mul_nonneg (hbf_nn a _) (hbf_nn b_ _)) (hbf_nn c _)) (hbf_nn d _)
           have hsum16 : ∑ m : Fin 16, maskFac4I (bP b ks) (bQ b ks) a b_ c d m.val = 16 * b.K ^ 4 := by
             have hpq_sum : ∀ j : Fin 7, bP b ks j + bQ b ks j = 2 * b.K := fun j => by
-              unfold bP bQ uP uQ; cases ks j using Fin.cases with | zero => ring | succ i => cases i using Fin.cases with | zero => ring | succ _ => ring
+              rcases fin3_cases (ks j) with hk | hk | hk <;> simp only [hk, bP, bQ, uP, uQ] <;> ring
             rw [sum_maskFac4I, hpq_sum a, hpq_sum b_, hpq_sum c, hpq_sum d]; ring
           have hle16 : maskFac4I (bP b ks) (bQ b ks) a b_ c d g0 + maskFac4I (bP b ks) (bQ b ks) a b_ c d g1 + maskFac4I (bP b ks) (bQ b ks) a b_ c d g2 ≤ 16 * b.K ^ 4 := by
             have hsub : ({⟨g0, hd3.1⟩, ⟨g1, hd3.2.1⟩, ⟨g2, hd3.2.2.1⟩} : Finset (Fin 16)) ⊆ Finset.univ := Finset.subset_univ _
@@ -3097,7 +3239,7 @@ theorem checkShellABox_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellABox
             simp only [Finset.sum_insert, Finset.sum_singleton, Finset.mem_insert, Finset.mem_singleton,
               hne01, hne02, hne12, or_self, not_false_eq_true] at hle
             linarith
-          split_ifs <;> linarith [hmf_nn g0, hmf_nn g1, hmf_nn g2]
+          dsimp only; split_ifs <;> linarith [hmf_nn g0, hmf_nn g1, hmf_nn g2]
         have hf40 : 0 ≤ f40 := by
           rw [← hres.2.2.2.1]
           apply mul_nonneg (by positivity)
@@ -3146,13 +3288,14 @@ theorem checkShellABox_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellABox
           refine le_trans hgw (Finset.sum_le_sum fun ks _ => mul_le_mul_of_nonneg_left ?_ (bern7_nonneg ht0 ht1 ks))
           have hpt := hks_ineq ks
           rcases hres : evalGwCoreList b.K (bP b ks) (bQ b ks) (bPQ b ks) (bP2Q b ks) (bPQ2 b ks) with ⟨g17, mD4, mRep, f40, c14, s2, bs2K⟩
-          rw [hres] at hpt; dsimp only at hpt ⊢; linarith
+          rw [hres] at hpt; dsimp only at hpt ⊢; simp only [mul_zero, add_zero]; exact hpt
       _ = -(13 - 270 * DA) * (16 * (b.K : ℝ) ^ 4) := by rw [← Finset.sum_mul, bern7_sum_one, one_mul]
   nlinarith
 
 /-- **Theorem 3b (`checkShellA10Box_sound`)**:
 On `Shell [1/10, 1/8]` for a clean partition `A` (`eb = 0`, `∑ w_j = 1`, `∑ (w_j - 1/7)^2 ≤ D_A^2`, `0 ≤ D_A ≤ 1/60`):
   `polyReor w p x ≤ -(108 / 10 - 255 * D_A) / 2401`. -/
+set_option maxHeartbeats 1600000 in
 theorem checkShellA10Box_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellA10Box b = true)
     {w p x : Fin 7 → ℝ} {DA : ℝ}
     (hD0 : 0 ≤ DA) (hD : DA ≤ 1 / 60)
@@ -3174,6 +3317,7 @@ theorem checkShellA10Box_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellA1
       -(108 / 10 - 255 * DA) * (16 * (b.K : ℝ) ^ 4) := by
     intro ks
     have hck := hchk ks
+    clear hchk
     have heq := evalGwCore_eq_list b.K (bP b ks) (bQ b ks) (bPQ b ks) (bP2Q b ks) (bPQ2 b ks)
     change checkShellA10Core b.K (evalGwCore b.K
       (bP b ks 0) (bP b ks 1) (bP b ks 2) (bP b ks 3) (bP b ks 4) (bP b ks 5) (bP b ks 6)
@@ -3205,7 +3349,7 @@ theorem checkShellA10Box_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellA1
       have hL0 : 0 ≤ L := by dsimp [L]; exact_mod_cast hlhs0
       have hLsq : (30 * Real.sqrt (s2 : ℝ)) ^ 2 ≤ L ^ 2 := by
         rw [mul_pow, Real.sq_sqrt hs2_nn]
-        have h1 : (900 * (s2 : ℝ)) ≤ L ^ 2 := by dsimp [L]; exact_mod_cast hsq
+        have h1 : (900 * (s2 : ℝ)) ≤ L ^ 2 := by dsimp [L]; rw [sq]; exact_mod_cast hsq
         linarith
       have hLge : 30 * Real.sqrt (s2 : ℝ) ≤ L := by nlinarith [Real.sqrt_nonneg (s2 : ℝ)]
       dsimp [L] at hLge; linarith
@@ -3223,7 +3367,7 @@ theorem checkShellA10Box_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellA1
             unfold maskFac4I; exact mul_nonneg (mul_nonneg (mul_nonneg (hbf_nn a _) (hbf_nn b_ _)) (hbf_nn c _)) (hbf_nn d _)
           have hsum16 : ∑ m : Fin 16, maskFac4I (bP b ks) (bQ b ks) a b_ c d m.val = 16 * b.K ^ 4 := by
             have hpq_sum : ∀ j : Fin 7, bP b ks j + bQ b ks j = 2 * b.K := fun j => by
-              unfold bP bQ uP uQ; cases ks j using Fin.cases with | zero => ring | succ i => cases i using Fin.cases with | zero => ring | succ _ => ring
+              rcases fin3_cases (ks j) with hk | hk | hk <;> simp only [hk, bP, bQ, uP, uQ] <;> ring
             rw [sum_maskFac4I, hpq_sum a, hpq_sum b_, hpq_sum c, hpq_sum d]; ring
           have hsub : ({⟨g0, hd3.1⟩, ⟨g1, hd3.2.1⟩, ⟨g2, hd3.2.2.1⟩} : Finset (Fin 16)) ⊆ Finset.univ := Finset.subset_univ _
           have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun m _ _ => hmf_nn m.val)
@@ -3233,10 +3377,12 @@ theorem checkShellA10Box_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellA1
           have hne12 : (⟨g1, hd3.2.1⟩ : Fin 16) ≠ ⟨g2, hd3.2.2.1⟩ := fun h => hd3.2.2.2.2.2 (congrArg Fin.val h)
           simp only [Finset.sum_insert, Finset.sum_singleton, Finset.mem_insert, Finset.mem_singleton,
             hne01, hne02, hne12, or_self, not_false_eq_true] at hle
-          split_ifs <;> linarith [hmf_nn g0, hmf_nn g1, hmf_nn g2]
+          dsimp only; split_ifs <;> linarith [hmf_nn g0, hmf_nn g1, hmf_nn g2]
         have hf40 : 0 ≤ f40 := by
           rw [← hres.2.2.2.1]; apply mul_nonneg (by positivity); refine Finset.sum_nonneg fun r _ => ?_
-          split_ifs; · exact le_refl 0; · exact uPQ_nonneg (hv.2 r).1 (hv.2 r).2.1 (hv.2 r).2.2 _
+          split_ifs
+          · exact le_refl 0
+          · exact uPQ_nonneg (hv.2 r).1 (hv.2 r).2.1 (hv.2 r).2.2 _
         have hmRep : 0 ≤ mRep := by
           rw [← hres.2.2.1]; apply add_nonneg (by rw [← hres.2.2.2.1] at hf40; exact hf40)
           refine Finset.sum_nonneg fun r _ => ?_
@@ -3276,7 +3422,7 @@ theorem checkShellA10Box_sound {b : BoxSpec} (hv : b.valid) (hchk : checkShellA1
           refine le_trans hgw (Finset.sum_le_sum fun ks _ => mul_le_mul_of_nonneg_left ?_ (bern7_nonneg ht0 ht1 ks))
           have hpt := hks_ineq ks
           rcases hres : evalGwCoreList b.K (bP b ks) (bQ b ks) (bPQ b ks) (bP2Q b ks) (bPQ2 b ks) with ⟨g17, mD4, mRep, f40, c14, s2, bs2K⟩
-          rw [hres] at hpt; dsimp only at hpt ⊢; linarith
+          rw [hres] at hpt; dsimp only at hpt ⊢; simp only [mul_zero, add_zero]; exact hpt
       _ = -(108 / 10 - 255 * DA) * (16 * (b.K : ℝ) ^ 4) := by rw [← Finset.sum_mul, bern7_sum_one, one_mul]
   nlinarith
 
@@ -3285,6 +3431,7 @@ On any valid contraction cube `b` certified by `checkCubeBox b s0 sD sE = true`
 (at the 4 corners of `[0, 1/60] × [0, 1/240]`), for EVERY `0 ≤ D ≤ 1/60`, `0 ≤ eb ≤ 1/240`,
 `w` with `∑ w_j = 1 - eb`, `∑ (w_j - 1/7)^2 ≤ D^2`, `p ∈ b`, `x ∈ [0, 1]^7`:
   `polyReor w p x ≤ -(((s0 : ℝ) - (sD : ℝ) * D - (sE : ℝ) * eb) / 2401) * bsSum p`. -/
+set_option maxHeartbeats 1600000 in
 theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
     (hchk : checkCubeBox b s0 sD sE = true)
     {w p x : Fin 7 → ℝ} {D eb : ℝ}
@@ -3310,6 +3457,7 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
       -((s0 : ℝ) - (sD : ℝ) * D - (sE : ℝ) * eb) * ((bs2K * (8 * b.K ^ 3) : Int) : ℝ) := by
     intro ks
     have hck := hchk ks
+    clear hchk
     have heq := evalGwCore_eq_list b.K (bP b ks) (bQ b ks) (bPQ b ks) (bP2Q b ks) (bPQ2 b ks)
     change checkCubeCore b.K s0 sD sE (evalGwCore b.K
       (bP b ks 0) (bP b ks 1) (bP b ks 2) (bP b ks 3) (bP b ks 4) (bP b ks 5) (bP b ks 6)
@@ -3338,20 +3486,28 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
         intro j hj
         have hA0 := (hv.2 j).1; have hAB := (hv.2 j).2.1; have hBK := (hv.2 j).2.2
         have hzero_p : bP b ks j = 0 → bPQ b ks j = 0 ∧ bP2Q b ks j = 0 ∧ bPQ2 b ks j = 0 := by
-          intro hpz; unfold bP uP at hpz; unfold bPQ bP2Q bPQ2 uPQ uP2Q uPQ2
-          cases ks j using Fin.cases with
-          | zero => simp at hpz ⊢; have : b.A j = 0 := by omega; simp [this]
-          | succ i => cases i using Fin.cases with
-            | zero => simp at hpz ⊢; have hA : b.A j = 0 := by omega; have hB : b.B j = 0 := by omega; simp [hA, hB]
-            | succ _ => simp at hpz ⊢; have : b.B j = 0 := by omega; simp [this]
+          intro hpz
+          rcases fin3_cases (ks j) with hk | hk | hk <;>
+            simp only [hk, bP, bPQ, bP2Q, bPQ2, uP, uPQ, uP2Q, uPQ2] at hpz ⊢
+          · have hA : b.A j = 0 := by omega
+            simp [hA]
+          · have hA : b.A j = 0 := by omega
+            have hB : b.B j = 0 := by omega
+            simp [hA, hB]
+          · have hB : b.B j = 0 := by omega
+            simp [hB]
         have hzero_q : bQ b ks j = 0 → bPQ b ks j = 0 ∧ bP2Q b ks j = 0 ∧ bPQ2 b ks j = 0 := by
-          intro hqz; unfold bQ uQ at hqz; unfold bPQ bP2Q bPQ2 uPQ uP2Q uPQ2
-          cases ks j using Fin.cases with
-          | zero => simp at hqz ⊢; have : b.K - b.A j = 0 := by omega; simp [this]
-          | succ i => cases i using Fin.cases with
-            | zero => simp at hqz ⊢; have h1 : b.K - b.A j = 0 := by omega; have h2 : b.K - b.B j = 0 := by omega; simp [h1, h2]
-            | succ _ => simp at hqz ⊢; have : b.K - b.B j = 0 := by omega; simp [this]
-        fin_cases j
+          intro hqz
+          rcases fin3_cases (ks j) with hk | hk | hk <;>
+            simp only [hk, bQ, bPQ, bP2Q, bPQ2, uQ, uPQ, uP2Q, uPQ2] at hqz ⊢
+          · have hA : b.K - b.A j = 0 := by omega
+            simp [hA]
+          · have h1 : b.K - b.A j = 0 := by omega
+            have h2 : b.K - b.B j = 0 := by omega
+            simp [h1, h2]
+          · have hB : b.K - b.B j = 0 := by omega
+            simp [hB]
+        rcases fin7_cases j with rfl | rfl | rfl | rfl | rfl | rfl | rfl
         · exact absurd rfl hj
         · exact hzero_q hq0.1
         · exact hzero_q hq0.2.1
@@ -3360,9 +3516,7 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
         · exact hzero_p hq0.2.2.2.2.1
         · exact hzero_p hq0.2.2.2.2.2
       have hPQ_sum : ∀ j : Fin 7, bP b ks j + bQ b ks j = 2 * b.K := fun j => by
-        unfold bP bQ uP uQ; cases ks j using Fin.cases with
-        | zero => ring
-        | succ i => cases i using Fin.cases with | zero => ring | succ _ => ring
+        rcases fin3_cases (ks j) with hk | hk | hk <;> simp only [hk, bP, bQ, uP, uQ] <;> ring
       -- Every single term of `evalGwCoreList` vanishes at `bs2K = 0`!
       have hp1 : bP b ks 1 = 2 * b.K := by linarith [hPQ_sum 1, hq0.1]
       have hp2 : bP b ks 2 = 2 * b.K := by linarith [hPQ_sum 2, hq0.2.1]
@@ -3381,28 +3535,37 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
           rw [← hf40, Fin.sum_univ_seven]
           simp [hz1.1, hz2.1, hz3.1, hz4.1, hz5.1, hz6.1]
         have h_ar : ∀ r : Fin 7, arIntL (bP b ks) (bQ b ks) (bPQ b ks) r = 0 := by
-          intro r; rw [arIntL_eq_straight]; fin_cases r <;>
+          intro r; rw [arIntL_eq_straight]
+          rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
             simp [hq0.1, hq0.2.1, hq0.2.2.1, hq0.2.2.2.1, hq0.2.2.2.2.1, hq0.2.2.2.2.2,
                   hz1.1, hz2.1, hz3.1, hz4.1, hz5.1, hz6.1]
         have h_br : ∀ r : Fin 7, brIntL (bP b ks) (bQ b ks) (bPQ b ks) r = 0 := by
-          intro r; rw [brIntL_eq_straight]; fin_cases r <;>
+          intro r; rw [brIntL_eq_straight]
+          rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
             simp [hq0.1, hq0.2.1, hq0.2.2.1, hq0.2.2.2.1, hq0.2.2.2.2.1, hq0.2.2.2.2.2,
                   hz1.1, hz2.1, hz3.1, hz4.1, hz5.1, hz6.1]
         have h_cr : ∀ r : Fin 7, crIntL (bP b ks) (bQ b ks) (bP2Q b ks) (bPQ2 b ks) r = 0 := by
-          intro r; rw [crIntL_eq_straight]; fin_cases r <;>
+          intro r; rw [crIntL_eq_straight]
+          rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
             simp [hq0.1, hq0.2.1, hq0.2.2.1, hq0.2.2.2.1, hq0.2.2.2.2.1, hq0.2.2.2.2.2,
                   hz1.2.1, hz1.2.2, hz2.2.1, hz2.2.2, hz3.2.1, hz3.2.2,
                   hz4.2.1, hz4.2.2, hz5.2.1, hz5.2.2, hz6.2.1, hz6.2.2]
         have h_ark : ∀ k r : Fin 7, arkIntL (bP b ks) (bQ b ks) (bPQ b ks) k r = 0 := by
-          intro k r; rw [arkIntL_eq_straight]; fin_cases k <;> fin_cases r <;>
+          intro k r; rw [arkIntL_eq_straight]
+          rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
             simp [hq0.1, hq0.2.1, hq0.2.2.1, hq0.2.2.2.1, hq0.2.2.2.2.1, hq0.2.2.2.2.2,
                   hz1.1, hz2.1, hz3.1, hz4.1, hz5.1, hz6.1]
         have h_brk : ∀ k r : Fin 7, brkIntL (bP b ks) (bQ b ks) (bPQ b ks) k r = 0 := by
-          intro k r; rw [brkIntL_eq_straight]; fin_cases k <;> fin_cases r <;>
+          intro k r; rw [brkIntL_eq_straight]
+          rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
             simp [hq0.1, hq0.2.1, hq0.2.2.1, hq0.2.2.2.1, hq0.2.2.2.2.1, hq0.2.2.2.2.2,
                   hz1.1, hz2.1, hz3.1, hz4.1, hz5.1, hz6.1]
         have h_crk : ∀ k r : Fin 7, crkIntL (bP b ks) (bQ b ks) (bP2Q b ks) (bPQ2 b ks) k r = 0 := by
-          intro k r; rw [crkIntL_eq_straight]; fin_cases k <;> fin_cases r <;>
+          intro k r; rw [crkIntL_eq_straight]
+          rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          rcases fin7_cases r with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
             simp [hq0.1, hq0.2.1, hq0.2.2.1, hq0.2.2.2.1, hq0.2.2.2.2.1, hq0.2.2.2.2.2,
                   hz1.2.1, hz1.2.2, hz2.2.1, hz2.2.2, hz3.2.1, hz3.2.2,
                   hz4.2.1, hz4.2.2, hz5.2.1, hz5.2.2, hz6.2.1, hz6.2.2]
@@ -3418,8 +3581,11 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
           ring
         have h_d4kr : ∀ k : Fin 7, d4kReorIntL (16 * b.K ^ 4) (bP b ks) (bQ b ks) k = 0 := by
           intro k; rw [d4kReorIntL_eq_straight]
-          fin_cases k <;> (simp only [hq0.1, hq0.2.1, hq0.2.2.1, hq0.2.2.2.1, hq0.2.2.2.2.1, hq0.2.2.2.2.2,
-                     hp1, hp2, hq3, hp4, hq5, hq6]; ring)
+          rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+          all_goals
+            simp only [hq0.1, hq0.2.1, hq0.2.2.1, hq0.2.2.2.1, hq0.2.2.2.2.1, hq0.2.2.2.2.2,
+                       hp1, hp2, hq3, hp4, hq5, hq6]
+            ring
         have h_mq0 : ceilMaxQuad01 0 0 0 = 0 := by decide
         have h_mRep : mRep = 0 := by
           rw [← hmRep, show 32 * b.K ^ 2 * ∑ r : Fin 7, (if r = 0 then 0 else bPQ b ks r) = 0 by rw [hf40]; exact h_f40]
@@ -3434,21 +3600,28 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
                 (crkIntL (bP b ks) (bQ b ks) (bP2Q b ks) (bPQ2 b ks) k r)) +
               d4kReorIntL (16 * b.K ^ 4) (bP b ks) (bQ b ks) k = 0 := by
             intro k; rw [h_d4kr k]; simp only [h_ark, h_brk, h_crk, h_mq0, Finset.sum_const_zero, add_zero, zero_add]
-            fin_cases k <;> simp [hz1.1, hz2.1, hz3.1, hz4.1, hz5.1, hz6.1]
+            rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+              simp [hz1.1, hz2.1, hz3.1, hz4.1, hz5.1, hz6.1]
           simp [h0]
         have h_s2 : s2 = 0 := by
           rw [← hs2]
           have h0 : ∀ k : Fin 7,
-              let hu := d4kReorIntL (16 * b.K ^ 4) (bP b ks) (bQ b ks) k +
+              (d4kReorIntL (16 * b.K ^ 4) (bP b ks) (bQ b ks) k +
                 (if k = 0 then 0 else 128 * b.K ^ 2 * bPQ b ks k) +
                 ∑ r : Fin 7, ceilMaxQuad01 (arkIntL (bP b ks) (bQ b ks) (bPQ b ks) k r)
                   (brkIntL (bP b ks) (bQ b ks) (bPQ b ks) k r)
-                  (crkIntL (bP b ks) (bQ b ks) (bP2Q b ks) (bPQ2 b ks) k r)
-              hu = 0 := by
+                  (crkIntL (bP b ks) (bQ b ks) (bP2Q b ks) (bPQ2 b ks) k r)) = 0 := by
             intro k; rw [h_d4kr k]; simp only [h_ark, h_brk, h_crk, h_mq0, Finset.sum_const_zero, add_zero, zero_add]
-            fin_cases k <;> simp [hz1.1, hz2.1, hz3.1, hz4.1, hz5.1, hz6.1]
-          have hcc : (∑ k : Fin 7, _) = (0 : Int) := by rw [hc14]; exact h_c14
-          simp [h0, h_d4kr, hcc]
+            rcases fin7_cases k with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+              simp [hz1.1, hz2.1, hz3.1, hz4.1, hz5.1, hz6.1]
+          have hcc : (∑ k : Fin 7, ((d4kReorIntL (16 * b.K ^ 4) (bP b ks) (bQ b ks) k +
+              (if k = 0 then 0 else 128 * b.K ^ 2 * bPQ b ks k) +
+              ∑ r : Fin 7, ceilMaxQuad01 (arkIntL (bP b ks) (bQ b ks) (bPQ b ks) k r)
+                (brkIntL (bP b ks) (bQ b ks) (bPQ b ks) k r)
+                (crkIntL (bP b ks) (bQ b ks) (bP2Q b ks) (bPQ2 b ks) k r)) +
+              d4kReorIntL (16 * b.K ^ 4) (bP b ks) (bQ b ks) k)) = 0 := hc14.trans h_c14
+          simp only [hcc, h0, h_d4kr, mul_zero, sub_zero, Int.natAbs_zero, ge_iff_le, le_refl,
+            ↓reduceIte, Int.ofNat_zero, Finset.sum_const_zero]
         exact ⟨h_g17, hmD4.symm.trans h_md4, h_mRep, h_f40, h_c14, h_s2⟩
       rcases hall_zero with ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
       simp [hbs0]
@@ -3483,7 +3656,7 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
         have hsqR : (((dN : ℝ) * 60 * 240) * Real.sqrt (s2 : ℝ)) ^ 2 ≤ lhs ^ 2 := by
           rw [mul_pow, Real.sq_sqrt hs2_nn]
           have : ((dN : ℝ) * 60 * 240) * ((dN : ℝ) * 60 * 240) * (s2 : ℝ) ≤ lhs ^ 2 := by
-            dsimp [lhs, L]; exact_mod_cast hsq
+            dsimp [lhs, L]; rw [sq]; exact_mod_cast hsq
           nlinarith
         have hge : ((dN : ℝ) * 60 * 240) * Real.sqrt (s2 : ℝ) ≤ lhs := by
           have hdN' : (0 : ℝ) ≤ (dN : ℝ) := by exact_mod_cast hdN
@@ -3509,10 +3682,8 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
               unfold maskFac4I; exact mul_nonneg (mul_nonneg (mul_nonneg (hbf_nn a _) (hbf_nn b_ _)) (hbf_nn c _)) (hbf_nn d _)
             have hsum16 : ∑ m : Fin 16, maskFac4I (bP b ks) (bQ b ks) a b_ c d m.val = 16 * b.K ^ 4 := by
               have hpq_sum : ∀ j : Fin 7, bP b ks j + bQ b ks j = 2 * b.K := fun j => by
-                unfold bP bQ uP uQ; cases ks j using Fin.cases with | zero => ring | succ i => cases i using Fin.cases with | zero => ring | succ _ => ring
-              rw [Fin.sum_univ_castSucc]; simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, maskFac4I, bitFacI]
-              have ha := hpq_sum a; have hb_ := hpq_sum b_; have hc := hpq_sum c; have hd_ := hpq_sum d
-              nlinarith [show (bP b ks a + bQ b ks a) * (bP b ks b_ + bQ b ks b_) * (bP b ks c + bQ b ks c) * (bP b ks d + bQ b ks d) = 16 * b.K ^ 4 by rw [ha, hb_, hc, hd_]; ring]
+                rcases fin3_cases (ks j) with hk | hk | hk <;> simp only [hk, bP, bQ, uP, uQ] <;> ring
+              rw [sum_maskFac4I, hpq_sum a, hpq_sum b_, hpq_sum c, hpq_sum d]; ring
             have hsub : ({⟨g0, hd3.1⟩, ⟨g1, hd3.2.1⟩, ⟨g2, hd3.2.2.1⟩} : Finset (Fin 16)) ⊆ Finset.univ := Finset.subset_univ _
             have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun m _ _ => hmf_nn m.val)
             rw [hsum16] at hle
@@ -3521,10 +3692,11 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
             have hne12 : (⟨g1, hd3.2.1⟩ : Fin 16) ≠ ⟨g2, hd3.2.2.1⟩ := fun h => hd3.2.2.2.2.2 (congrArg Fin.val h)
             simp only [Finset.sum_insert, Finset.sum_singleton, Finset.mem_insert, Finset.mem_singleton,
               hne01, hne02, hne12, or_self, not_false_eq_true] at hle
-            split_ifs <;> linarith [hmf_nn g0, hmf_nn g1, hmf_nn g2]
+            dsimp only; split_ifs <;> linarith [hmf_nn g0, hmf_nn g1, hmf_nn g2]
           have hf40 : 0 ≤ f40 := by
             rw [← hres.2.2.2.1]; apply mul_nonneg (by positivity); refine Finset.sum_nonneg fun r _ => ?_
-            split_ifs; · exact le_refl 0
+            split_ifs
+            · exact le_refl 0
             · exact uPQ_nonneg (hv.2 r).1 (hv.2 r).2.1 (hv.2 r).2.2 _
           have hmRep : 0 ≤ mRep := by
             rw [← hres.2.2.1]; apply add_nonneg (by rw [← hres.2.2.2.1] at hf40; exact hf40)
@@ -3562,7 +3734,7 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
         (add_le_add (mul_le_mul_of_nonneg_left h01 hw01) (mul_le_mul_of_nonneg_left h11 hw11))
       have hD2_le : D ^ 2 ≤ u * (1 / 60 : ℝ) ^ 2 := by dsimp [u]; nlinarith
       dsimp only [qI, bsS] at hbi hqI_nn ⊢
-      push_cast at hbi ⊢
+      push_cast at hbi hqI_nn ⊢
       have hident_lhs : (1 - u) * (1 - v) * ((g17 : ℝ) + ((0 : Int) : ℝ) / 120 * Real.sqrt (s2 : ℝ) +
             ((98 * mD4 + 245 * mRep + 75 * f40 : Int) : ℝ) * (((0 : Int) : ℝ) / 60) ^ 2 + ((c14.natAbs : Int) : ℝ) / 2 * (((0 : Int) : ℝ) / 240)) +
           u * (1 - v) * ((g17 : ℝ) + ((1 : Int) : ℝ) / 120 * Real.sqrt (s2 : ℝ) +
@@ -3587,6 +3759,11 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
     rw [hbs, Finset.mul_sum]
     refine le_trans hgw (Finset.sum_le_sum fun ks _ => ?_)
     have hpt := hks_ineq ks
+    rcases hres : evalGwCoreList b.K (bP b ks) (bQ b ks) (bPQ b ks) (bP2Q b ks) (bPQ2 b ks) with ⟨g17, mD4, mRep, f40, c14, s2, bs2K⟩
+    rw [hres] at hpt; dsimp only at hpt ⊢
+    have hbs_eq : bs2K = bQ b ks 1 + bQ b ks 2 + bP b ks 3 + bQ b ks 4 + bP b ks 5 + bP b ks 6 := by
+      unfold evalGwCoreList at hres; simp only [Prod.mk.injEq] at hres; exact hres.2.2.2.2.2.2.symm
+    rw [hbs_eq] at hpt
     have hrew : -((s0 : ℝ) - (sD : ℝ) * D - (sE : ℝ) * eb) * (8 * (b.K : ℝ) ^ 3) *
         (bern7 t ks * ((bQ b ks 1 + bQ b ks 2 + bP b ks 3 + bQ b ks 4 + bP b ks 5 + bP b ks 6 : Int) : ℝ)) =
         bern7 t ks * (-((s0 : ℝ) - (sD : ℝ) * D - (sE : ℝ) * eb) *
