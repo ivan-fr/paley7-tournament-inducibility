@@ -1802,44 +1802,39 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
               ((if r = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
               (24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * x r)).sum =
             ∑ ks : Fin 7 → Fin 3, bern7 t ks * ∑ r : Fin 7, x r *
-              ((L.map fun (r', a, b_, ba, bb) =>
+              (L.map fun (r', a, b_, ba, bb) =>
                 if r' = r then
-                  ((if r' = k then (2 : Int) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
-                  (48 * bPQ b ks r' * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb)
-                else 0).sum : ℝ) := by
+                  (((if r' = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
+                   (48 * (bPQ b ks r' : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ)))
+                else 0).sum := by
           intro L hL; induction L with
           | nil => simp
           | cons s tl ih =>
               rcases s with ⟨r0, a, b_, ba, bb⟩
               have hd := hL _ List.mem_cons_self
               have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-              simp only [List.map_cons, List.sum_cons, Int.cast_add]
+              simp only [List.map_cons, List.sum_cons]
               rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]
-              refine congr (congrArg (· + ·) ?_) (Finset.sum_congr rfl fun ks _ =>
+              refine congr (congrArg (HAdd.hAdd : ℝ → ℝ → ℝ) ?_) (Finset.sum_congr rfl fun ks _ =>
                 congrArg (bern7 t ks * ·) (Finset.sum_congr rfl fun r _ => congrArg (x r * ·) rfl))
               have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
-              let mI : Int := (if r0 = k then 2 else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
-              have hmR : ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = (mI : ℝ) := by
-                dsimp [mI]; split_ifs <;> norm_num
-              have hl : (16 * (b.K : ℝ) ^ 4) * ((mI : ℝ) * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * x r0)) =
-                  ((mI : ℝ) * 24 * x r0) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
-              rw [hmR, hl, he, Finset.mul_sum]
+              let mR : ℝ := (if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
+              have hl : (16 * (b.K : ℝ) ^ 4) * (mR * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * x r0)) =
+                  (mR * 24 * x r0) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
+              rw [show ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = mR from rfl,
+                  hl, he, Finset.mul_sum]
               refine Finset.sum_congr rfl fun ks _ => ?_
               have h1 : ∀ r : Fin 7, x r *
-                  ((if r0 = r then
-                      ((if r0 = k then (2 : Int) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
-                      (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb)
-                    else 0 : Int) : ℝ) =
-                  if r0 = r then x r * ((mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) : Int) : ℝ) else 0 := by
-                intro r; by_cases hrr : r0 = r
-                · simp only [hrr, ↓reduceIte]; rfl
-                · simp only [hrr, ↓reduceIte, Int.cast_zero, mul_zero]
+                  (if r0 = r then mR * (48 * (bPQ b ks r0 : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ)) else 0) =
+                  if r0 = r then x r * (mR * (48 * (bPQ b ks r0 : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ))) else 0 :=
+                fun r => by split_ifs <;> ring
               rw [Finset.sum_congr rfl (fun r _ => h1 r)]
               simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Int.cast_mul, Int.cast_ofNat]
               ring
         dsimp only; rw [hL t211ASpecs t211ASpecs_distinct]
         refine Finset.sum_congr rfl fun ks _ => congrArg (bern7 t ks * ·) (Finset.sum_congr rfl fun r _ => congrArg (x r * ·) ?_)
-        unfold arkIntL; rw [int_cast_list_map_sum]; exact congrArg List.sum (List.map_congr_left fun ⟨r', a, b_, ba, bb⟩ _ => by dsimp only; push_cast; rfl)
+        unfold arkIntL; rw [int_cast_list_map_sum]
+        exact congrArg List.sum (List.map_congr_left fun ⟨r', a, b_, ba, bb⟩ _ => by dsimp only; split_ifs <;> push_cast <;> ring)
       have hB : (16 * (b.K : ℝ) ^ 4) * (t211BSpecs.map fun (r, a, b_, ba, bb) =>
           let m : ℝ := (if r = k then 2 else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
           m * (24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r))).sum =
@@ -1850,44 +1845,39 @@ theorem checkPass1Box_sound {b : BoxSpec} (hv : b.valid) {f0Num f0Den m1Max : In
               ((if r = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
               (24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r))).sum =
             ∑ ks : Fin 7 → Fin 3, bern7 t ks * ∑ r : Fin 7, (1 - x r) *
-              ((L.map fun (r', a, b_, ba, bb) =>
+              (L.map fun (r', a, b_, ba, bb) =>
                 if r' = r then
-                  ((if r' = k then (2 : Int) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
-                  (48 * bPQ b ks r' * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb)
-                else 0).sum : ℝ) := by
+                  (((if r' = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
+                   (48 * (bPQ b ks r' : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ)))
+                else 0).sum := by
           intro L hL; induction L with
           | nil => simp
           | cons s tl ih =>
               rcases s with ⟨r0, a, b_, ba, bb⟩
               have hd := hL _ List.mem_cons_self
               have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-              simp only [List.map_cons, List.sum_cons, Int.cast_add]
+              simp only [List.map_cons, List.sum_cons]
               rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]
-              refine congr (congrArg (· + ·) ?_) (Finset.sum_congr rfl fun ks _ =>
+              refine congr (congrArg (HAdd.hAdd : ℝ → ℝ → ℝ) ?_) (Finset.sum_congr rfl fun ks _ =>
                 congrArg (bern7 t ks * ·) (Finset.sum_congr rfl fun r _ => congrArg ((1 - x r) * ·) rfl))
               have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
-              let mI : Int := (if r0 = k then 2 else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
-              have hmR : ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = (mI : ℝ) := by
-                dsimp [mI]; split_ifs <;> norm_num
-              have hl : (16 * (b.K : ℝ) ^ 4) * ((mI : ℝ) * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r0))) =
-                  ((mI : ℝ) * 24 * (1 - x r0)) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
-              rw [hmR, hl, he, Finset.mul_sum]
+              let mR : ℝ := (if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
+              have hl : (16 * (b.K : ℝ) ^ 4) * (mR * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r0))) =
+                  (mR * 24 * (1 - x r0)) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
+              rw [show ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = mR from rfl,
+                  hl, he, Finset.mul_sum]
               refine Finset.sum_congr rfl fun ks _ => ?_
               have h1 : ∀ r : Fin 7, (1 - x r) *
-                  ((if r0 = r then
-                      ((if r0 = k then (2 : Int) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
-                      (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb)
-                    else 0 : Int) : ℝ) =
-                  if r0 = r then (1 - x r) * ((mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) : Int) : ℝ) else 0 := by
-                intro r; by_cases hrr : r0 = r
-                · simp only [hrr, ↓reduceIte]; rfl
-                · simp only [hrr, ↓reduceIte, Int.cast_zero, mul_zero]
+                  (if r0 = r then mR * (48 * (bPQ b ks r0 : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ)) else 0) =
+                  if r0 = r then (1 - x r) * (mR * (48 * (bPQ b ks r0 : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ))) else 0 :=
+                fun r => by split_ifs <;> ring
               rw [Finset.sum_congr rfl (fun r _ => h1 r)]
               simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Int.cast_mul, Int.cast_ofNat]
               ring
         dsimp only; rw [hL t211BSpecs t211BSpecs_distinct]
         refine Finset.sum_congr rfl fun ks _ => congrArg (bern7 t ks * ·) (Finset.sum_congr rfl fun r _ => congrArg ((1 - x r) * ·) ?_)
-        unfold brkIntL; rw [int_cast_list_map_sum]; exact congrArg List.sum (List.map_congr_left fun ⟨r', a, b_, ba, bb⟩ _ => by dsimp only; push_cast; rfl)
+        unfold brkIntL; rw [int_cast_list_map_sum]
+        exact congrArg List.sum (List.map_congr_left fun ⟨r', a, b_, ba, bb⟩ _ => by dsimp only; split_ifs <;> push_cast <;> ring)
       have hC : (16 * (b.K : ℝ) ^ 4) * (∑ r : Fin 7, ∑ r2 : Fin 7, if r2 = r then 0 else
           let m : ℝ := (if r = k then 3 else 0) + (if r2 = k then 1 else 0)
           m * (24 * (if P7.adj r r2 then p r ^ 2 * (1 - p r) * (1 - p r2) else p r * (1 - p r) ^ 2 * p r2) * (x r * (1 - x r)))) ≤
@@ -2742,42 +2732,37 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
                 ((if r = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
                 (24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * x r)).sum =
               ∑ ks : Fin 7 → Fin 3, bern7 t ks * ∑ r : Fin 7, x r *
-                ((L.map fun (r', a, b_, ba, bb) =>
+                (L.map fun (r', a, b_, ba, bb) =>
                   if r' = r then
-                    ((if r' = k then (2 : Int) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
-                    (48 * bPQ b ks r' * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb)
-                  else 0).sum : ℝ) := by
+                    (((if r' = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
+                     (48 * (bPQ b ks r' : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ)))
+                  else 0).sum := by
             intro L hL; induction L with
             | nil => simp
             | cons s tl ih =>
                 rcases s with ⟨r0, a, b_, ba, bb⟩
                 have hd := hL _ List.mem_cons_self; have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-                simp only [List.map_cons, List.sum_cons, Int.cast_add]
+                simp only [List.map_cons, List.sum_cons]
                 rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]
-                refine congr (congrArg (· + ·) ?_) (Finset.sum_congr rfl fun ks _ =>
+                refine congr (congrArg (HAdd.hAdd : ℝ → ℝ → ℝ) ?_) (Finset.sum_congr rfl fun ks _ =>
                   congrArg (bern7 t ks * ·) (Finset.sum_congr rfl fun r _ => congrArg (x r * ·) rfl))
                 have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
-                let mI : Int := (if r0 = k then 2 else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
-                have hmR : ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = (mI : ℝ) := by
-                  dsimp [mI]; split_ifs <;> norm_num
-                have hl' : (16 * (b.K : ℝ) ^ 4) * ((mI : ℝ) * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * x r0)) =
-                    ((mI : ℝ) * 24 * x r0) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
-                rw [hmR, hl', he, Finset.mul_sum]; refine Finset.sum_congr rfl fun ks _ => ?_
+                let mR : ℝ := (if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
+                have hl' : (16 * (b.K : ℝ) ^ 4) * (mR * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * x r0)) =
+                    (mR * 24 * x r0) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
+                rw [show ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = mR from rfl,
+                    hl', he, Finset.mul_sum]; refine Finset.sum_congr rfl fun ks _ => ?_
                 have h1 : ∀ r : Fin 7, x r *
-                    ((if r0 = r then
-                        ((if r0 = k then (2 : Int) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
-                        (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb)
-                      else 0 : Int) : ℝ) =
-                    if r0 = r then x r * ((mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) : Int) : ℝ) else 0 := by
-                  intro r; by_cases hrr : r0 = r
-                  · simp only [hrr, ↓reduceIte]; rfl
-                  · simp only [hrr, ↓reduceIte, Int.cast_zero, mul_zero]
+                    (if r0 = r then mR * (48 * (bPQ b ks r0 : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ)) else 0) =
+                    if r0 = r then x r * (mR * (48 * (bPQ b ks r0 : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ))) else 0 :=
+                  fun r => by split_ifs <;> ring
                 rw [Finset.sum_congr rfl (fun r _ => h1 r)]
                 simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Int.cast_mul, Int.cast_ofNat]
                 ring
           dsimp only; rw [hL t211ASpecs t211ASpecs_distinct]
           refine Finset.sum_congr rfl fun ks _ => congrArg (bern7 t ks * ·) (Finset.sum_congr rfl fun r _ => congrArg (x r * ·) ?_)
-          unfold arkIntL; rw [int_cast_list_map_sum]; exact congrArg List.sum (List.map_congr_left fun ⟨r', a, b_, ba, bb⟩ _ => by dsimp only; push_cast; rfl)
+          unfold arkIntL; rw [int_cast_list_map_sum]
+          exact congrArg List.sum (List.map_congr_left fun ⟨r', a, b_, ba, bb⟩ _ => by dsimp only; split_ifs <;> push_cast <;> ring)
         have hB : (16 * (b.K : ℝ) ^ 4) * (t211BSpecs.map fun (r, a, b_, ba, bb) =>
             let m : ℝ := (if r = k then 2 else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
             m * (24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r))).sum =
@@ -2788,42 +2773,37 @@ lemma polyReor_le_bern7_gw {b : BoxSpec} (hv : b.valid) {w p x : Fin 7 → ℝ} 
                 ((if r = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
                 (24 * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r))).sum =
               ∑ ks : Fin 7 → Fin 3, bern7 t ks * ∑ r : Fin 7, (1 - x r) *
-                ((L.map fun (r', a, b_, ba, bb) =>
+                (L.map fun (r', a, b_, ba, bb) =>
                   if r' = r then
-                    ((if r' = k then (2 : Int) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
-                    (48 * bPQ b ks r' * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb)
-                  else 0).sum : ℝ) := by
+                    (((if r' = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
+                     (48 * (bPQ b ks r' : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ)))
+                  else 0).sum := by
             intro L hL; induction L with
             | nil => simp
             | cons s tl ih =>
                 rcases s with ⟨r0, a, b_, ba, bb⟩
                 have hd := hL _ List.mem_cons_self; have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-                simp only [List.map_cons, List.sum_cons, Int.cast_add]
+                simp only [List.map_cons, List.sum_cons]
                 rw [mul_add (16 * (b.K : ℝ) ^ 4), bern7_sum_r_add, htl]
-                refine congr (congrArg (· + ·) ?_) (Finset.sum_congr rfl fun ks _ =>
+                refine congr (congrArg (HAdd.hAdd : ℝ → ℝ → ℝ) ?_) (Finset.sum_congr rfl fun ks _ =>
                   congrArg (bern7 t ks * ·) (Finset.sum_congr rfl fun r _ => congrArg ((1 - x r) * ·) rfl))
                 have he := bern7_t211_expand b hv hpt hd.1 hd.2.1 hd.2.2 ba bb
-                let mI : Int := (if r0 = k then 2 else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
-                have hmR : ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = (mI : ℝ) := by
-                  dsimp [mI]; split_ifs <;> norm_num
-                have hl' : (16 * (b.K : ℝ) ^ 4) * ((mI : ℝ) * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r0))) =
-                    ((mI : ℝ) * 24 * (1 - x r0)) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
-                rw [hmR, hl', he, Finset.mul_sum]; refine Finset.sum_congr rfl fun ks _ => ?_
+                let mR : ℝ := (if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)
+                have hl' : (16 * (b.K : ℝ) ^ 4) * (mR * (24 * (p r0 * (1 - p r0)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r0))) =
+                    (mR * 24 * (1 - x r0)) * ((16 * (b.K : ℝ) ^ 4) * (p r0 * (1 - p r0) * bitFacR p a ba * bitFacR p b_ bb)) := by ring
+                rw [show ((if r0 = k then (2 : ℝ) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) = mR from rfl,
+                    hl', he, Finset.mul_sum]; refine Finset.sum_congr rfl fun ks _ => ?_
                 have h1 : ∀ r : Fin 7, (1 - x r) *
-                    ((if r0 = r then
-                        ((if r0 = k then (2 : Int) else 0) + (if a = k then 1 else 0) + (if b_ = k then 1 else 0)) *
-                        (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb)
-                      else 0 : Int) : ℝ) =
-                    if r0 = r then (1 - x r) * ((mI * (48 * bPQ b ks r0 * bitFacI (bP b ks) (bQ b ks) a ba * bitFacI (bP b ks) (bQ b ks) b_ bb) : Int) : ℝ) else 0 := by
-                  intro r; by_cases hrr : r0 = r
-                  · simp only [hrr, ↓reduceIte]; rfl
-                  · simp only [hrr, ↓reduceIte, Int.cast_zero, mul_zero]
+                    (if r0 = r then mR * (48 * (bPQ b ks r0 : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ)) else 0) =
+                    if r0 = r then (1 - x r) * (mR * (48 * (bPQ b ks r0 : ℝ) * (bitFacI (bP b ks) (bQ b ks) a ba : ℝ) * (bitFacI (bP b ks) (bQ b ks) b_ bb : ℝ))) else 0 :=
+                  fun r => by split_ifs <;> ring
                 rw [Finset.sum_congr rfl (fun r _ => h1 r)]
                 simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Int.cast_mul, Int.cast_ofNat]
                 ring
           dsimp only; rw [hL t211BSpecs t211BSpecs_distinct]
           refine Finset.sum_congr rfl fun ks _ => congrArg (bern7 t ks * ·) (Finset.sum_congr rfl fun r _ => congrArg ((1 - x r) * ·) ?_)
-          unfold brkIntL; rw [int_cast_list_map_sum]; exact congrArg List.sum (List.map_congr_left fun ⟨r', a, b_, ba, bb⟩ _ => by dsimp only; push_cast; rfl)
+          unfold brkIntL; rw [int_cast_list_map_sum]
+          exact congrArg List.sum (List.map_congr_left fun ⟨r', a, b_, ba, bb⟩ _ => by dsimp only; split_ifs <;> push_cast <;> ring)
         have hC : (16 * (b.K : ℝ) ^ 4) * (∑ r : Fin 7, ∑ r2 : Fin 7, if r2 = r then 0 else
             let m : ℝ := (if r = k then 3 else 0) + (if r2 = k then 1 else 0)
             m * (24 * (if P7.adj r r2 then p r ^ 2 * (1 - p r) * (1 - p r2) else p r * (1 - p r) ^ 2 * p r2) * (x r * (1 - x r)))) ≤
