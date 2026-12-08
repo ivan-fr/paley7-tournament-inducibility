@@ -43,11 +43,17 @@ jobs:
       matrix:
         include:
           - shard: flag-1
-            targets: Paley7Inducibility.FlagCert.Shard01 Paley7Inducibility.FlagCert.Shard02 Paley7Inducibility.FlagCert.Shard03 Paley7Inducibility.FlagCert.Shard04
+            targets: Paley7Inducibility.FlagCert.Shard01 Paley7Inducibility.FlagCert.Shard02
           - shard: flag-2
-            targets: Paley7Inducibility.FlagCert.Shard05 Paley7Inducibility.FlagCert.Shard06 Paley7Inducibility.FlagCert.Shard07 Paley7Inducibility.FlagCert.Shard08
+            targets: Paley7Inducibility.FlagCert.Shard03 Paley7Inducibility.FlagCert.Shard04
           - shard: flag-3
-            targets: Paley7Inducibility.FlagCert.Shard09 Paley7Inducibility.FlagCert.Shard10 Paley7Inducibility.FlagCert.Shard11 Paley7Inducibility.FlagCert.Shard12
+            targets: Paley7Inducibility.FlagCert.Shard05 Paley7Inducibility.FlagCert.Shard06
+          - shard: flag-4
+            targets: Paley7Inducibility.FlagCert.Shard07 Paley7Inducibility.FlagCert.Shard08
+          - shard: flag-5
+            targets: Paley7Inducibility.FlagCert.Shard09 Paley7Inducibility.FlagCert.Shard10
+          - shard: flag-6
+            targets: Paley7Inducibility.FlagCert.Shard11 Paley7Inducibility.FlagCert.Shard12
           - shard: pass1-1
             targets: Paley7Inducibility.Bernstein.Pass1Boxes1
           - shard: pass1-2
@@ -88,7 +94,9 @@ jobs:
                   before.add(os.path.relpath(os.path.join(r, f), base))
           open("/tmp/before.json", "w").write(json.dumps(sorted(before)))
           '
-          lake build ${{ matrix.targets }}
+          for t in ${{ matrix.targets }}; do
+            lake build "$t"
+          done
           python3 -c '
           import os, json, shutil
           base = ".lake/build"
