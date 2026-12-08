@@ -182,7 +182,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/shard-build
-          key: lean-flag-avg-v1-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json', 'lean/Paley7Inducibility/Defs.lean', 'lean/Paley7Inducibility/SimplexIneq.lean', 'lean/Paley7Inducibility/LowerBound.lean', 'lean/Paley7Inducibility/Classify7.lean', 'lean/Paley7Inducibility/FlagCert/*.lean', 'lean/Paley7Inducibility/Bernstein/Engine.lean', 'lean/Paley7Inducibility/Bernstein/CombTables.lean') }}
+          key: lean-flag-avg-v1-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json', 'lean/Paley7Inducibility/Defs.lean', 'lean/Paley7Inducibility/SimplexIneq.lean', 'lean/Paley7Inducibility/LowerBound.lean', 'lean/Paley7Inducibility/Classify7.lean', 'lean/Paley7Inducibility/FlagCert/*.lean') }}
       - name: Install elan
         if: steps.cache-flag-avg.outputs.cache-hit != 'true'
         run: |
@@ -214,8 +214,7 @@ jobs:
           '
           lake build \
             Paley7Inducibility.FlagCert.CanonBridge \
-            Paley7Inducibility.FlagCert.FiniteAvg \
-            Paley7Inducibility.Bernstein.CombTables
+            Paley7Inducibility.FlagCert.FiniteAvg
           python3 -c '
           import os, json, shutil
           base = ".lake/build"
@@ -241,9 +240,75 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
+  lean4-comb-tables:
+    name: Lean 4.36.0 Combinatorial Tables
+    needs: [lean4-core]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Lean comb-tables build
+        id: cache-comb-tables
+        uses: actions/cache@v4
+        with:
+          path: /tmp/shard-build
+          key: lean-comb-tables-v1-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json', 'lean/Paley7Inducibility/Defs.lean', 'lean/Paley7Inducibility/Bernstein/Engine.lean', 'lean/Paley7Inducibility/Bernstein/CombTables.lean') }}
+      - name: Install elan
+        if: steps.cache-comb-tables.outputs.cache-hit != 'true'
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache
+        if: steps.cache-comb-tables.outputs.cache-hit != 'true'
+        working-directory: lean
+        run: lake exe cache get
+      - name: Download core build artifacts
+        if: steps.cache-comb-tables.outputs.cache-hit != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: lean-build-core
+          path: lean/.lake/build
+      - name: Build CombTables
+        if: steps.cache-comb-tables.outputs.cache-hit != 'true'
+        working-directory: lean
+        run: |
+          python3 -c '
+          import os, json
+          base = ".lake/build"
+          before = set()
+          for r, _, fs in os.walk(base):
+              for f in fs:
+                  before.add(os.path.relpath(os.path.join(r, f), base))
+          open("/tmp/before.json", "w").write(json.dumps(sorted(before)))
+          '
+          lake build Paley7Inducibility.Bernstein.CombTables
+          python3 -c '
+          import os, json, shutil
+          base = ".lake/build"
+          out = "/tmp/shard-build"
+          os.makedirs(out, exist_ok=True)
+          before = set(json.load(open("/tmp/before.json")))
+          copied = 0
+          for r, _, fs in os.walk(base):
+              for f in fs:
+                  rel = os.path.relpath(os.path.join(r, f), base)
+                  if rel not in before:
+                      dst = os.path.join(out, rel)
+                      os.makedirs(os.path.dirname(dst), exist_ok=True)
+                      shutil.copy2(os.path.join(r, f), dst)
+                      copied += 1
+          print(f"Staged {copied} comb-tables build files")
+          '
+      - name: Upload comb-tables artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-build-comb-tables
+          path: /tmp/shard-build
+          include-hidden-files: true
+          retention-days: 1
+
   lean4-vertex-simflip:
     name: Lean 4.36.0 Vertex Degree & Simultaneous Flip
-    needs: [lean4-core, lean4-shards, lean4-flag-avg]
+    needs: [lean4-core, lean4-shards, lean4-flag-avg, lean4-comb-tables]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -312,7 +377,7 @@ jobs:
 
   lean4:
     name: Lean 4.36.0 Final Build & Strict Axiom Audit
-    needs: [lean4-core, lean4-shards, lean4-flag-avg, lean4-vertex-simflip]
+    needs: [lean4-core, lean4-shards, lean4-flag-avg, lean4-comb-tables, lean4-vertex-simflip]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

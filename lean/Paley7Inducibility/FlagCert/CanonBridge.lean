@@ -227,9 +227,10 @@ lemma blk0Cls_perm_inv (H : Tournament 7) (p0 a1 a2 a3 b1 b2 b3 : Fin 7)
     set c0 := H.adj p0 x; set c1 := H.adj p0 y; set c2 := H.adj p0 z
     set c3 := H.adj x y; set c4 := H.adj x z; set c5 := H.adj y z
     cases c0 <;> cases c1 <;> cases c2 <;> cases c3 <;> cases c4 <;> cases c5 <;> decide
-  rcases hmem1 with rfl | rfl | rfl <;> rcases hmem2 with rfl | rfl | rfl <;> rcases hmem3 with rfl | rfl | rfl
+  rcases hmem1 with h1 | h1 | h1 <;> rcases hmem2 with h2 | h2 | h2 <;> rcases hmem3 with h3 | h3 | h3
+  all_goals rw [h1, h2, h3]
   all_goals try rfl
-  all_goals try (exfalso; first | exact hb12 rfl | exact hb13 rfl | exact hb23 rfl | exact ha12 rfl | exact ha13 rfl | exact ha23 rfl)
+  all_goals try (exfalso; first | exact hb12 (h1.trans h2.symm) | exact hb13 (h1.trans h3.symm) | exact hb23 (h2.trans h3.symm))
   · exact (hswap23 a1 a2 a3 ha23).symm
   · exact (hswap12 a1 a2 a3 ha12).symm
   · exact (hswap12 a1 a2 a3 ha12).symm.trans (hswap23 a2 a1 a3 ha13).symm
@@ -264,7 +265,7 @@ lemma blk12Cls_swap (H : Tournament 7) (p0 p1 p2 u1 u2 : Fin 7) (h12 : u1 ≠ u2
 lemma array_foldl_add {α : Type*} (arr : Array α) (g : α → Int) (init : Int) :
     arr.foldl (fun s x => s + g x) init = init + ∑ i : Fin arr.size, g (arr[i]) := by
   rcases arr with ⟨l⟩
-  rw [Array.foldl_toList]
+  rw [← Array.foldl_toList]
   change l.foldl (fun s x => s + g x) init = init + ∑ i : Fin l.length, g l[i]
   induction l generalizing init with
   | nil => simp
@@ -304,7 +305,7 @@ lemma card_perm_blk0_fiber (p0 : Fin 7) (V1 V2 : Finset (Fin 7))
   have hcard2 : Fintype.card V2 = 3 := by rw [Fintype.card_coe, h2]
   have hU : insert p0 (V1 ∪ V2) = Finset.univ := by
     apply Finset.eq_univ_of_card
-    rw [Finset.card_insert_of_notMem (by simp [hp1, hp2]), Finset.card_union_of_disjoint hd, h1, h2]
+    rw [Finset.card_insert_of_notMem (by simp [hp1, hp2]), Finset.card_union_of_disjoint hd, h1, h2]; simp
   let E1 : Fin 3 ≃ V1 := (Fintype.equivFinOfCardEq hcard1).symm
   let E2 : Fin 3 ≃ V2 := (Fintype.equivFinOfCardEq hcard2).symm
   have hprod_card : Fintype.card (Equiv.Perm (Fin 3) × Equiv.Perm (Fin 3)) = 36 := by decide
@@ -480,14 +481,15 @@ lemma card_perm_blk35_fiber (p0 p1 p2 : Fin 7) (V1 V2 : Finset (Fin 7))
       have hcW : c ∈ ({w1, w2} : Finset (Fin 7)) := by rw [← hcd]; simp
       have hdW : d ∈ ({w1, w2} : Finset (Fin 7)) := by rw [← hcd]; simp
       have hgrp0 : ∀ i : Fin 7, i.val < 3 → f i ∈ ({p0, p1, p2} : Finset (Fin 7)) := fun i hi => by
-        dsimp only [f]; split_ifs <;> simp_all
+        have h : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 := by omega
+        rcases h with h | h | h <;> (dsimp only [f]; simp [h])
       have hgrp1 : ∀ i : Fin 7, 3 ≤ i.val → i.val < 5 → f i ∈ ({u1, u2} : Finset (Fin 7)) := fun i h1 h2 => by
         have h : i.val = 3 ∨ i.val = 4 := by omega
-        rcases h with h | h <;> simp [f, h, haV, hbV]
+        rcases h with h | h <;> (dsimp only [f]; simp [h, haV, hbV])
       have hgrp2 : ∀ i : Fin 7, 5 ≤ i.val → f i ∈ ({w1, w2} : Finset (Fin 7)) := fun i h1 => by
         have hi := i.isLt
         have h : i.val = 5 ∨ i.val = 6 := by omega
-        rcases h with h | h <;> simp [f, h, hcW, hdW]
+        rcases h with h | h <;> (dsimp only [f]; simp [h, hcW, hdW])
       have hfinj : Function.Injective f := by
         intro x y hxy
         by_cases hx0 : x.val < 3
@@ -495,9 +497,8 @@ lemma card_perm_blk35_fiber (p0 p1 p2 : Fin 7) (V1 V2 : Finset (Fin 7))
           · have hx : x.val = 0 ∨ x.val = 1 ∨ x.val = 2 := by omega
             have hy : y.val = 0 ∨ y.val = 1 ∨ y.val = 2 := by omega
             rcases hx with hx | hx | hx <;> rcases hy with hy | hy | hy <;>
-              simp only [f, hx, hy, ↓reduceIte] at hxy <;>
-              first | exact Fin.ext (by omega) | exact absurd hxy hp01 | exact absurd hxy hp02 | exact absurd hxy hp12
-                | exact absurd hxy.symm hp01 | exact absurd hxy.symm hp02 | exact absurd hxy.symm hp12
+              (simp only [f, hx, hy, ↓reduceIte] at hxy;
+               first | exact Fin.ext (by omega) | exact absurd hxy hp01 | exact absurd hxy hp02 | exact absurd hxy hp12 | exact absurd hxy.symm hp01 | exact absurd hxy.symm hp02 | exact absurd hxy.symm hp12)
           · by_cases hy1 : y.val < 5
             · exact absurd (hxy ▸ hgrp1 y (by omega) hy1) (hd1 _ (hgrp0 x hx0))
             · exact absurd (hxy ▸ hgrp2 y (by omega)) (hd2 _ (hgrp0 x hx0))
@@ -508,8 +509,8 @@ lemma card_perm_blk35_fiber (p0 p1 p2 : Fin 7) (V1 V2 : Finset (Fin 7))
               · have hx : x.val = 3 ∨ x.val = 4 := by omega
                 have hy : y.val = 3 ∨ y.val = 4 := by omega
                 rcases hx with hx | hx <;> rcases hy with hy | hy <;>
-                  simp only [f, hx, hy, ↓reduceIte] at hxy <;>
-                  first | exact Fin.ext (by omega) | exact absurd hxy hneab | exact absurd hxy.symm hneab
+                  (simp only [f, hx, hy, ↓reduceIte] at hxy;
+                   first | exact Fin.ext (by omega) | exact absurd hxy hneab | exact absurd hxy.symm hneab)
               · exact absurd (Finset.disjoint_left.mp hd12 (hgrp1 x (by omega) hx1) (hxy ▸ hgrp2 y (by omega))) id
           · by_cases hy0 : y.val < 3
             · exact absurd (hxy.symm ▸ hgrp2 x (by omega)) (hd2 _ (hgrp0 y hy0))
@@ -518,8 +519,8 @@ lemma card_perm_blk35_fiber (p0 p1 p2 : Fin 7) (V1 V2 : Finset (Fin 7))
               · have hx : x.val = 5 ∨ x.val = 6 := by have := x.isLt; omega
                 have hy : y.val = 5 ∨ y.val = 6 := by have := y.isLt; omega
                 rcases hx with hx | hx <;> rcases hy with hy | hy <;>
-                  simp only [f, hx, hy, ↓reduceIte] at hxy <;>
-                  first | exact Fin.ext (by omega) | exact absurd hxy hnecd | exact absurd hxy.symm hnecd
+                  (simp only [f, hx, hy, ↓reduceIte] at hxy;
+                   first | exact Fin.ext (by omega) | exact absurd hxy hnecd | exact absurd hxy.symm hnecd)
       let e : Equiv.Perm (Fin 7) := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hfinj)
       refine ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl, rfl, rfl, hab, hcd⟩, rfl⟩
     rcases ht with rfl | rfl | rfl | rfl
@@ -543,7 +544,7 @@ lemma card_perm_5_fiber (y : Fin 5 → Fin 7) (hy : Function.Injective y) (u v :
     have hu' : u ∉ insert v (Finset.univ.image y) := by simp [huv, hu]
     have hv' : v ∉ Finset.univ.image y := by simp [hv]
     rw [Finset.card_insert_of_notMem hu', Finset.card_insert_of_notMem hv',
-        Finset.card_image_of_injective _ hy, Finset.card_fin]
+        Finset.card_image_of_injective _ hy, Finset.card_fin]; simp
   refine Finset.card_bij (fun e _ => (e 5, e 6)) ?_ ?_ ?_
   · intro e he
     have he' := (Finset.mem_filter.mp he).2
@@ -651,7 +652,9 @@ lemma canonPairPhi_swap56 (H : Tournament 7) :
     · simp [hpu, hpv]
     · simp [hpu, hpv]
   have hsame : (if pv < 7 ∧ pv = pu then (1 : Int) else 0) = (if pu < 7 ∧ pu = pv then 1 else 0) := by
-    by_cases h : pu = pv <;> simp [h]
+    by_cases h : pu = pv
+    · simp [h]
+    · have h' : pv ≠ pu := Ne.symm h; simp [h, h']
   rw [hba, hsame]
   ring
 
@@ -759,41 +762,40 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         omega
       have hm10_eq : Tournament.ofBitmask 5 m10 = H.induced f5 hf5_inj := by
         -- Bitwise equality of the 10 pairs
+        have hpair : ∀ (b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 : Bool),
+            let m := bbit b0 + (bbit b1 <<< 1) + (bbit b2 <<< 2) + (bbit b3 <<< 3) +
+                     (bbit b4 <<< 4) + (bbit b5 <<< 5) + (bbit b6 <<< 6) +
+                     (bbit b7 <<< 7) + (bbit b8 <<< 8) + (bbit b9 <<< 9)
+            (Tournament.ofBitmask 5 m).adj 0 1 = b0 ∧ (Tournament.ofBitmask 5 m).adj 0 2 = b1 ∧
+            (Tournament.ofBitmask 5 m).adj 0 3 = b2 ∧ (Tournament.ofBitmask 5 m).adj 0 4 = b3 ∧
+            (Tournament.ofBitmask 5 m).adj 1 2 = b4 ∧ (Tournament.ofBitmask 5 m).adj 1 3 = b5 ∧
+            (Tournament.ofBitmask 5 m).adj 1 4 = b6 ∧ (Tournament.ofBitmask 5 m).adj 2 3 = b7 ∧
+            (Tournament.ofBitmask 5 m).adj 2 4 = b8 ∧ (Tournament.ofBitmask 5 m).adj 3 4 = b9 := by
+          decide +kernel
+        have hp := hpair (H.adj (f5 0) (f5 1)) (H.adj (f5 0) (f5 2)) (H.adj (f5 0) (f5 3)) (H.adj (f5 0) (f5 4))
+          (H.adj (f5 1) (f5 2)) (H.adj (f5 1) (f5 3)) (H.adj (f5 1) (f5 4))
+          (H.adj (f5 2) (f5 3)) (H.adj (f5 2) (f5 4)) (H.adj (f5 3) (f5 4))
+        have hlt_adj : ∀ i j : Fin 5, i.val < j.val → (Tournament.ofBitmask 5 m10).adj i j = H.adj (f5 i) (f5 j) := by
+          intro i j hij
+          fin_cases i <;> fin_cases j <;> simp at hij
+          · exact hp.1
+          · exact hp.2.1
+          · exact hp.2.2.1
+          · exact hp.2.2.2.1
+          · exact hp.2.2.2.2.1
+          · exact hp.2.2.2.2.2.1
+          · exact hp.2.2.2.2.2.2.1
+          · exact hp.2.2.2.2.2.2.2.1
+          · exact hp.2.2.2.2.2.2.2.2.1
+          · exact hp.2.2.2.2.2.2.2.2.2
         have hadj : ∀ i j : Fin 5, (Tournament.ofBitmask 5 m10).adj i j = (H.induced f5 hf5_inj).adj i j := by
-          have hpair : ∀ (b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 : Bool),
-              let m := bbit b0 + (bbit b1 <<< 1) + (bbit b2 <<< 2) + (bbit b3 <<< 3) +
-                       (bbit b4 <<< 4) + (bbit b5 <<< 5) + (bbit b6 <<< 6) +
-                       (bbit b7 <<< 7) + (bbit b8 <<< 8) + (bbit b9 <<< 9)
-              (Tournament.ofBitmask 5 m).adj 0 1 = b0 ∧ (Tournament.ofBitmask 5 m).adj 0 2 = b1 ∧
-              (Tournament.ofBitmask 5 m).adj 0 3 = b2 ∧ (Tournament.ofBitmask 5 m).adj 0 4 = b3 ∧
-              (Tournament.ofBitmask 5 m).adj 1 2 = b4 ∧ (Tournament.ofBitmask 5 m).adj 1 3 = b5 ∧
-              (Tournament.ofBitmask 5 m).adj 1 4 = b6 ∧ (Tournament.ofBitmask 5 m).adj 2 3 = b7 ∧
-              (Tournament.ofBitmask 5 m).adj 2 4 = b8 ∧ (Tournament.ofBitmask 5 m).adj 3 4 = b9 := by
-            decide +kernel
-          have hp := hpair (H.adj (f5 0) (f5 1)) (H.adj (f5 0) (f5 2)) (H.adj (f5 0) (f5 3)) (H.adj (f5 0) (f5 4))
-            (H.adj (f5 1) (f5 2)) (H.adj (f5 1) (f5 3)) (H.adj (f5 1) (f5 4))
-            (H.adj (f5 2) (f5 3)) (H.adj (f5 2) (f5 4)) (H.adj (f5 3) (f5 4))
           intro i j
           dsimp only [Tournament.induced]
-          fin_cases i <;> fin_cases j
-          all_goals try exact ((Tournament.ofBitmask 5 m10).irrefl _).trans (H.irrefl _).symm
-          all_goals try exact hp.1
-          all_goals try exact hp.2.1
-          all_goals try exact hp.2.2.1
-          all_goals try exact hp.2.2.2.1
-          all_goals try exact hp.2.2.2.2.1
-          all_goals try exact hp.2.2.2.2.2.1
-          all_goals try exact hp.2.2.2.2.2.2.1
-          all_goals try exact hp.2.2.2.2.2.2.2.1
-          all_goals try exact hp.2.2.2.2.2.2.2.2.1
-          all_goals try exact hp.2.2.2.2.2.2.2.2.2
-          all_goals (
-            rw [(Tournament.ofBitmask 5 m10).total _ _ (by decide), H.total _ _ (hf5_inj.ne (by decide))]
-            congr 1
-            first
-              | exact hp.1 | exact hp.2.1 | exact hp.2.2.1 | exact hp.2.2.2.1 | exact hp.2.2.2.2.1
-              | exact hp.2.2.2.2.2.1 | exact hp.2.2.2.2.2.2.1 | exact hp.2.2.2.2.2.2.2.1
-              | exact hp.2.2.2.2.2.2.2.2.1 | exact hp.2.2.2.2.2.2.2.2.2)
+          rcases Nat.lt_trichotomy i.val j.val with h | h | h
+          · exact hlt_adj i j h
+          · have hij : i = j := Fin.ext h; subst hij; exact ((Tournament.ofBitmask 5 m10).irrefl i).trans (H.irrefl _).symm
+          · have hne : i ≠ j := fun heq => by subst heq; omega
+            rw [(Tournament.ofBitmask 5 m10).total i j hne, H.total _ _ (hf5_inj.ne hne), hlt_adj j i h]
         rcases h1 : Tournament.ofBitmask 5 m10 with ⟨adj1, irr1, tot1⟩
         rcases h2 : H.induced f5 hf5_inj with ⟨adj2, irr2, tot2⟩
         simp only [Tournament.mk.injEq]
@@ -822,7 +824,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
               simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
               exact fun k => (hnotuv k).2
             rw [Finset.card_insert_of_notMem hu', Finset.card_insert_of_notMem hv',
-                Finset.card_image_of_injective _ hf5_inj, Finset.card_fin]
+                Finset.card_image_of_injective _ hf5_inj, Finset.card_fin]; simp
           have hpull : ∀ k : Fin 5, ∃ j : Fin 5, e ⟨j.val, by omega⟩ = f5 k := by
             intro k
             have hne5 : e.symm (f5 k) ≠ 5 := fun h => by
@@ -935,7 +937,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
                 have hdisj : Disjoint (Finset.image y Finset.univ) {u, v} :=
                   Finset.disjoint_left.mpr fun w hw => hsuby w hw
                 have huniv : Finset.image y Finset.univ ∪ {u, v} = Finset.univ := by
-                  apply Finset.eq_univ_of_card; rw [Finset.card_union_of_disjoint hdisj, hcard_y, hcard_uv]
+                  apply Finset.eq_univ_of_card; rw [Finset.card_union_of_disjoint hdisj, hcard_y, hcard_uv]; simp
                 have hmem : z ∈ Finset.image y Finset.univ ∪ {u, v} := by rw [huniv]; exact Finset.mem_univ z
                 rcases Finset.mem_union.mp hmem with h1 | h2
                 · exact hzy h1
@@ -957,7 +959,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
                     exact hnotuv ⟨unpackPermVal (ent - 1) k.val, hlt5 k⟩
                 have huniv : Finset.image y Finset.univ ∪ {u, v} = Finset.univ := by
                   apply Finset.eq_univ_of_card
-                  rw [Finset.card_union_of_disjoint hdisjy, hcard_y, Finset.card_pair (Fin.ne_of_lt huv)]
+                  rw [Finset.card_union_of_disjoint hdisjy, hcard_y, Finset.card_pair (Fin.ne_of_lt huv)]; simp
                 have hmem : z ∈ Finset.image y Finset.univ ∪ {u, v} := by rw [huniv]; exact Finset.mem_univ z
                 rcases Finset.mem_union.mp hmem with hyz | huvz
                 · exfalso
@@ -1240,7 +1242,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         have hne : (rem6 p0).getD 0 0 ≠ p0 := by revert p0; decide
         have hU : insert p0 (V1 ∪ V2) = Finset.univ := by
           apply Finset.eq_univ_of_card
-          rw [Finset.card_insert_of_notMem (by simp [hp1, hp2]), Finset.card_union_of_disjoint hd, h1, h2]
+          rw [Finset.card_insert_of_notMem (by simp [hp1, hp2]), Finset.card_union_of_disjoint hd, h1, h2]; simp
         have hm : (rem6 p0).getD 0 0 ∈ insert p0 (V1 ∪ V2) := by rw [hU]; exact Finset.mem_univ _
         simpa [hne] using hm
       have huniq_sp : ∀ (p : Fin 7) (S : Finset (Fin 7)), S.card = 3 → p ∉ S → (rem6 p).getD 0 0 ∈ S →
@@ -1258,10 +1260,10 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         have hU1 : insert p (setA p sp ∪ setB p sp) = Finset.univ := by
           apply Finset.eq_univ_of_card
           rw [Finset.card_insert_of_notMem (by simp [hpr.2.2.2.2.2.2.2.2.1, hpr.2.2.2.2.2.2.2.2.2.1]),
-              Finset.card_union_of_disjoint hpr.2.2.2.2.2.2.2.2.2.2, hpr.2.2.2.2.2.2.1, hpr.2.2.2.2.2.2.2.1]
+              Finset.card_union_of_disjoint hpr.2.2.2.2.2.2.2.2.2.2, hpr.2.2.2.2.2.2.1, hpr.2.2.2.2.2.2.2.1]; simp
         have hU2 : insert p (A ∪ B) = Finset.univ := by
           apply Finset.eq_univ_of_card
-          rw [Finset.card_insert_of_notMem (by simp [hpA, hpB]), Finset.card_union_of_disjoint hdAB, hA, hB]
+          rw [Finset.card_insert_of_notMem (by simp [hpA, hpB]), Finset.card_union_of_disjoint hdAB, hA, hB]; simp
         ext z; constructor
         · intro hz
           have hz1 : z ≠ p := fun h => hpr.2.2.2.2.2.2.2.2.2.1 (h ▸ hz)
@@ -1531,7 +1533,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
             rcases Finset.mem_union.mp hzu with h | h
             · exact hd1 z hz h
             · exact hd2 z hz h
-          rw [Finset.card_union_of_disjoint hd3, Finset.card_union_of_disjoint hd12, hc3, h1, h2]
+          rw [Finset.card_union_of_disjoint hd3, Finset.card_union_of_disjoint hd12, hc3, h1, h2]; simp
         have hm : (rem4 p0 p1 p2).getD 0 0 ∈ ({p0, p1, p2} : Finset (Fin 7)) ∪ (V1 ∪ V2) := by rw [hU]; exact Finset.mem_univ _
         rcases Finset.mem_union.mp hm with h | h
         · exact absurd h (hnot3 p0 p1 p2 hp01 hp02 hp12)
@@ -1556,7 +1558,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
             rcases Finset.mem_union.mp hzu with h | h
             · exact hpr.2.2.2.2.2.2.2.1 z hz h
             · exact hpr.2.2.2.2.2.2.2.2.1 z hz h
-          rw [Finset.card_union_of_disjoint hd3, Finset.card_union_of_disjoint hpr.2.2.2.2.2.2.2.2.2, hc3, hpr.2.2.2.2.2.1, hpr.2.2.2.2.2.2.1]
+          rw [Finset.card_union_of_disjoint hd3, Finset.card_union_of_disjoint hpr.2.2.2.2.2.2.2.2.2, hc3, hpr.2.2.2.2.2.1, hpr.2.2.2.2.2.2.1]; simp
         have hU2 : ({p0, p1, p2} : Finset (Fin 7)) ∪ (A ∪ B) = Finset.univ := by
           apply Finset.eq_univ_of_card
           have hd3 : Disjoint ({p0, p1, p2} : Finset (Fin 7)) (A ∪ B) := by
@@ -1564,7 +1566,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
             rcases Finset.mem_union.mp hzu with h | h
             · exact hda z hz h
             · exact hdb z hz h
-          rw [Finset.card_union_of_disjoint hd3, Finset.card_union_of_disjoint hdab, hc3, hA, hB]
+          rw [Finset.card_union_of_disjoint hd3, Finset.card_union_of_disjoint hdab, hc3, hA, hB]; simp
         ext z; constructor
         · intro hz
           have hz3 : z ∉ ({p0, p1, p2} : Finset (Fin 7)) := fun h => hpr.2.2.2.2.2.2.2.2.1 z h hz
@@ -1986,7 +1988,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         have hu' : u ∉ insert v (Finset.univ.image y) := by simp [huv_ne, hu]
         have hv' : v ∉ Finset.univ.image y := by simp [hv]
         rw [Finset.card_insert_of_notMem hu', Finset.card_insert_of_notMem hv',
-            Finset.card_image_of_injective _ hy_inj, Finset.card_fin]
+            Finset.card_image_of_injective _ hy_inj, Finset.card_fin]; simp
       by_cases hsig : (List.finRange 5).all (fun a => (List.finRange 5).all fun b => H.adj (y a) (y b) == sa.adj a b) = true
       · simp only [hsig, ↓reduceIte, dotVecs_eq_two_sum]
         have hconst : ∀ e ∈ Finset.univ.filter (fun e : Equiv.Perm (Fin 7) => ∀ k : Fin 5, e ⟨k.val, by omega⟩ = y k),
@@ -2063,7 +2065,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
                     let u := rem.getD 0 0; let v := rem.getD 1 0
                     let e1 := bbit (H.adj p0 u) + (bbit (H.adj p1 u) <<< 1) + (bbit (H.adj p2 u) <<< 2) + (bbit (H.adj p3 u) <<< 3) + (bbit (H.adj p4 u) <<< 4)
                     let e2 := bbit (H.adj p0 v) + (bbit (H.adj p1 v) <<< 1) + (bbit (H.adj p2 v) <<< 2) + (bbit (H.adj p3 v) <<< 3) + (bbit (H.adj p4 v) <<< 4)
-                    acc4 + vecs.foldl (fun s vec => s + 2 * (vec.getD (cls.getD e1 0) 0) * (vec.getD (cls.getD e2 0) 0)) 0) acc3) acc2) acc1) 0) =
+                    acc4 + vecs.foldl (fun s vec => s + 2 * (vec.getD (cls.getD e1 0) 0) * (vec.getD (cls.getD e2 0) 0)) 0) acc3) acc2) acc1) acc0) 0) =
         ∑ p0 : Fin 7, ∑ p1 : Fin 7, ∑ p2 : Fin 7, ∑ p3 : Fin 7, ∑ p4 : Fin 7, G5 p0 p1 p2 p3 p4 := by
       have hfin7 : ∀ (F : Fin 7 → Int) (init : Int),
           (List.finRange 7).foldl (fun acc x => acc + F x) init = init + ∑ x : Fin 7, F x := by
