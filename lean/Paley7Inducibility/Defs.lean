@@ -140,25 +140,49 @@ noncomputable def maxCountT11 (n : ℕ) : ℕ :=
 private def vec5 (p0 p1 p2 p3 p4 : Fin 5) : Fin 5 → Fin 5
   | ⟨0, _⟩ => p0 | ⟨1, _⟩ => p1 | ⟨2, _⟩ => p2 | ⟨3, _⟩ => p3 | ⟨4, _⟩ => p4
 
-private lemma aut_T11_trivial_fn :
-    ∀ p0 p1 p2 p3 p4 : Fin 5,
-      (∀ i j : Fin 5, i ≠ j → vec5 p0 p1 p2 p3 p4 i ≠ vec5 p0 p1 p2 p3 p4 j) →
-      (∀ i j : Fin 5, T11.adj i j = T11.adj (vec5 p0 p1 p2 p3 p4 i) (vec5 p0 p1 p2 p3 p4 j)) →
-      p0 = 0 ∧ p1 = 1 ∧ p2 = 2 ∧ p3 = 3 ∧ p4 = 4 := by
-  decide
+private def checkAutT11Trivial : Bool :=
+  (List.finRange 5).all fun p0 =>
+    (List.finRange 5).all fun p1 =>
+      (List.finRange 5).all fun p2 =>
+        (List.finRange 5).all fun p3 =>
+          (List.finRange 5).all fun p4 =>
+            let f := vec5 p0 p1 p2 p3 p4
+            let inj := (List.finRange 5).all fun i => (List.finRange 5).all fun j =>
+              (i == j) || (f i != f j)
+            let hom := (List.finRange 5).all fun i => (List.finRange 5).all fun j =>
+              T11.adj i j == T11.adj (f i) (f j)
+            !(inj && hom) || (p0 == 0 && p1 == 1 && p2 == 2 && p3 == 3 && p4 == 4)
+
+private lemma checkAutT11Trivial_ok : checkAutT11Trivial = true := by decide
 
 /-- `T₁₁` has trivial automorphism group (`|Aut(T₁₁)| = 1`). -/
 theorem aut_T11_trivial :
     ∀ e : Equiv.Perm (Fin 5), (∀ i j : Fin 5, T11.adj i j = T11.adj (e i) (e j)) →
       e = Equiv.refl (Fin 5) := by
   intro e he
+  have hchk := checkAutT11Trivial_ok
+  unfold checkAutT11Trivial at hchk
+  simp only [List.all_eq_true, List.mem_finRange, true_implies] at hchk
+  have hspec := hchk (e 0) (e 1) (e 2) (e 3) (e 4)
   have hvec : ∀ i : Fin 5, vec5 (e 0) (e 1) (e 2) (e 3) (e 4) i = e i := by
     intro i; fin_cases i <;> rfl
-  have hres := aut_T11_trivial_fn (e 0) (e 1) (e 2) (e 3) (e 4)
-    (fun i j hij => by rw [hvec i, hvec j]; exact fun h => hij (e.injective h))
-    (fun i j => by rw [hvec i, hvec j]; exact he i j)
+  have hinj : ((List.finRange 5).all fun i => (List.finRange 5).all fun j =>
+      (i == j) || (vec5 (e 0) (e 1) (e 2) (e 3) (e 4) i != vec5 (e 0) (e 1) (e 2) (e 3) (e 4) j)) = true := by
+    simp only [List.all_eq_true, List.mem_finRange, true_implies, Bool.or_eq_true, beq_iff_eq, bne_iff_ne]
+    intro i j
+    by_cases hij : i = j
+    · exact Or.inl hij
+    · exact Or.inr (by rw [hvec i, hvec j]; exact fun h => hij (e.injective h))
+  have hhom : ((List.finRange 5).all fun i => (List.finRange 5).all fun j =>
+      T11.adj i j == T11.adj (vec5 (e 0) (e 1) (e 2) (e 3) (e 4) i) (vec5 (e 0) (e 1) (e 2) (e 3) (e 4) j)) = true := by
+    simp only [List.all_eq_true, List.mem_finRange, true_implies, beq_iff_eq]
+    intro i j; rw [hvec i, hvec j]; exact he i j
+  dsimp only at hspec
+  rw [hinj, hhom] at hspec
+  simp only [Bool.and_self, Bool.not_true, Bool.false_or, Bool.and_eq_true, beq_iff_eq] at hspec
+  rcases hspec with ⟨⟨⟨⟨h0, h1⟩, h2⟩, h3⟩, h4⟩
   ext i
-  fin_cases i <;> simp [hres]
+  fin_cases i <;> simp [h0, h1, h2, h3, h4]
 
 /-- Every embedding of `T₁₁` onto a given 5-subset `S` is unique. -/
 lemma emb_T11_unique {n : ℕ} (T : Tournament n) {f g : Fin 5 → Fin n}
@@ -246,16 +270,16 @@ theorem T11_prime :
     unfold isModuleMask
     simp only [List.all_eq_true, List.mem_finRange, true_implies]
     intro v
-    rw [hbit v]
+    simp only [hbit v]
     by_cases hv : v ∈ M
     · simp [hv]
     · simp only [hv, decide_false, Bool.false_eq_true, ↓reduceIte,
         List.all_eq_true, List.mem_finRange, true_implies]
-      intro u1; rw [hbit u1]
+      intro u1; simp only [hbit u1]
       by_cases hu1 : u1 ∈ M
       · simp only [hu1, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
           List.all_eq_true, List.mem_finRange, true_implies]
-        intro u2; rw [hbit u2]
+        intro u2; simp only [hbit u2]
         by_cases hu2 : u2 ∈ M
         · simp only [hu2, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte, beq_iff_eq]
           exact hM v hv u1 hu1 u2 hu2
