@@ -604,7 +604,9 @@ def P7Balanced (n : ℕ) : Tournament n :=
                 ⟨v.val / 7, by unfold balSize; dsimp only; have := v.isLt; omega⟩
                 ⟨u.val / 7, by unfold balSize; dsimp only; have := u.isLt; omega⟩ := by
             rintro _ rfl a b ha hb
-            rw [Fin.ext ha, Fin.ext hb]
+            congr 1
+            · exact Fin.ext ha
+            · exact Fin.ext hb
           rw [hca _ hsub _ _ rfl rfl]
           exact htot
         · have hmod' : v.val % 7 ≠ u.val % 7 := Ne.symm hmod
