@@ -1107,8 +1107,8 @@ private lemma cdiv_ge_div {a b : Int} (hb : 0 < b) :
   rw [div_le_iff₀ hbR]
   unfold cdiv
   have hmod := Int.emod_lt_of_pos (a + b - 1) hb
-  have hdiv := Int.ediv_add_emod (a + b - 1) b
-  have hZ : a ≤ ((a + b - 1) / b) * b := by omega
+  have hdiv := Int.mul_ediv_add_emod (a + b - 1) b
+  have hZ : a ≤ ((a + b - 1) / b) * b := by nlinarith
   exact_mod_cast hZ
 
 private lemma cdiv_nonneg {a b : Int} (ha : 0 ≤ a) (hb : 0 < b) : 0 ≤ cdiv a b := by

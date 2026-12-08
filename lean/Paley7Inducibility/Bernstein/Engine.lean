@@ -52,10 +52,12 @@ lemma quad01_le_ceilMaxQuad01 (A B C : Int) (hC : 0 ≤ C) {x : ℝ} (hx0 : 0 �
       split_ifs with hAB
       · simp only [hAB, ↓reduceIte] at hd
         have hdR : (C : ℝ) ≤ (A : ℝ) - (B : ℝ) := by exact_mod_cast hd
-        nlinarith
+        have h1 : x * (C : ℝ) ≤ (A : ℝ) - (B : ℝ) := by nlinarith
+        nlinarith [mul_nonneg (sub_nonneg.mpr hx1) (sub_nonneg.mpr h1)]
       · simp only [hAB, ↓reduceIte] at hd
         have hdR : (C : ℝ) ≤ (B : ℝ) - (A : ℝ) := by exact_mod_cast hd
-        nlinarith
+        have h1 : (1 - x) * (C : ℝ) ≤ (B : ℝ) - (A : ℝ) := by nlinarith
+        nlinarith [mul_nonneg hx0 (sub_nonneg.mpr h1)]
     · have hcond : (decide (C ≤ 0) || decide (d ≥ C)) = false := by simp [hC0, hd]
       simp only [d] at hcond hd
       simp only [hcond, Bool.false_eq_true, ↓reduceIte]
@@ -69,8 +71,8 @@ lemma quad01_le_ceilMaxQuad01 (A B C : Int) (hC : 0 ≤ C) {x : ℝ} (hx0 : 0 �
           4 * C * ((2 * C * (A + B) + C * C + d * d + 4 * C - 1) / (4 * C)) := by
         have h4C : 0 < 4 * C := by omega
         have hmod := Int.emod_lt_of_pos (2 * C * (A + B) + C * C + d * d + 4 * C - 1) h4C
-        have hdiv := Int.ediv_add_emod (2 * C * (A + B) + C * C + d * d + 4 * C - 1) (4 * C)
-        omega
+        have hdiv := Int.mul_ediv_add_emod (2 * C * (A + B) + C * C + d * d + 4 * C - 1) (4 * C)
+        nlinarith
       have hnum_leR : 2 * (C : ℝ) * ((A : ℝ) + (B : ℝ)) + (C : ℝ) ^ 2 + (d : ℝ) ^ 2 ≤
           4 * (C : ℝ) * (((2 * C * (A + B) + C * C + d * d + 4 * C - 1) / (4 * C) : Int) : ℝ) := by
         have hcast : ((2 * C * (A + B) + C * C + d * d : Int) : ℝ) ≤
@@ -148,7 +150,7 @@ lemma uP2Q_ub {K A B : Int} {p t : ℝ} (hK : (0 : ℝ) < K) (hA0 : 0 ≤ A) (hA
   have hp1 : p ≤ 1 := le_trans hpb ((div_le_one hK).mpr hBK')
   have hsec : p ^ 2 ≤ ((A : ℝ) / K + (B : ℝ) / K) * p - ((A : ℝ) / K) * ((B : ℝ) / K) := by nlinarith
   have hK3 : 0 ≤ 2 * (K : ℝ) ^ 3 := by positivity
-  nlinarith
+  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hsec (by linarith)) hK3
 
 lemma uPQ2_ub {K A B : Int} {p t : ℝ} (hK : (0 : ℝ) < K) (hA0 : 0 ≤ A) (hAB : A ≤ B) (hBK : B ≤ K)
     (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hp : p = (1 - t) * ((A : ℝ) / K) + t * ((B : ℝ) / K)) :
@@ -165,7 +167,7 @@ lemma uPQ2_ub {K A B : Int} {p t : ℝ} (hK : (0 : ℝ) < K) (hA0 : 0 ≤ A) (hA
   have hp0 : 0 ≤ p := le_trans (div_nonneg hA' (le_of_lt hK)) hpa
   have hsec : (1 - p) ^ 2 ≤ ((1 - (B : ℝ) / K) + (1 - (A : ℝ) / K)) * (1 - p) - (1 - (B : ℝ) / K) * (1 - (A : ℝ) / K) := by nlinarith
   have hK3 : 0 ≤ 2 * (K : ℝ) ^ 3 := by positivity
-  nlinarith
+  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsec hp0) hK3
 
 /-- Non-negativity of `uP, uQ, uPQ, uP2Q, uPQ2` on valid intervals `0 ≤ A ≤ B ≤ K`. -/
 lemma uP_nonneg {A B : Int} (hA : 0 ≤ A) (hAB : A ≤ B) (k : Fin 3) : 0 ≤ uP A B k := by
@@ -178,10 +180,16 @@ lemma uPQ_nonneg {K A B : Int} (hA : 0 ≤ A) (hAB : A ≤ B) (hBK : B ≤ K) (k
   fin_cases k <;> simp [uPQ] <;> nlinarith
 
 lemma uP2Q_nonneg {K A B : Int} (hA : 0 ≤ A) (hAB : A ≤ B) (hBK : B ≤ K) (k : Fin 3) : 0 ≤ uP2Q K A B k := by
-  fin_cases k <;> simp [uP2Q] <;> nlinarith
+  have hB : 0 ≤ B := by omega
+  have hKA : 0 ≤ K - A := by omega
+  have hKB : 0 ≤ K - B := by omega
+  fin_cases k <;> simp only [uP2Q] <;> positivity
 
 lemma uPQ2_nonneg {K A B : Int} (hA : 0 ≤ A) (hAB : A ≤ B) (hBK : B ≤ K) (k : Fin 3) : 0 ≤ uPQ2 K A B k := by
-  fin_cases k <;> simp [uPQ2] <;> nlinarith
+  have hB : 0 ≤ B := by omega
+  have hKA : 0 ≤ K - A := by omega
+  have hKB : 0 ≤ K - B := by omega
+  fin_cases k <;> simp only [uPQ2] <;> positivity
 
 /-- 7D tensor-product Bernstein-2 weight `∏_{j=0}^6 B_{ks j}(t_j)`. -/
 def bern7 (t : Fin 7 → ℝ) (ks : Fin 7 → Fin 3) : ℝ :=
@@ -193,7 +201,7 @@ lemma bern7_nonneg {t : Fin 7 → ℝ} (ht0 : ∀ j, 0 ≤ t j) (ht1 : ∀ j, t 
 
 lemma bern7_sum_one (t : Fin 7 → ℝ) : ∑ ks : Fin 7 → Fin 3, bern7 t ks = 1 := by
   unfold bern7
-  rw [← Fintype.prod_sum]
+  rw [← Fintype.prod_sum (fun j k => bern2 k (t j))]
   exact Finset.prod_eq_one fun j _ => bern2_sum_one (t j)
 
 /-- Generic 7D multilinear Bernstein expansion: for any subset `S : Finset (Fin 7)` and
@@ -221,13 +229,20 @@ lemma bern7_prod_expand (t : Fin 7 → ℝ) (S : Finset (Fin 7)) (c : Fin 7 → 
 /-- Specification of a 7D rational box `∏_{j=0}^6 [A_j / K, B_j / K]`. -/
 structure BoxSpec where
   K : Int
-  A0 : Int; B0 : Int
-  A1 : Int; B1 : Int
-  A2 : Int; B2 : Int
-  A3 : Int; B3 : Int
-  A4 : Int; B4 : Int
-  A5 : Int; B5 : Int
-  A6 : Int; B6 : Int
+  A0 : Int
+  B0 : Int
+  A1 : Int
+  B1 : Int
+  A2 : Int
+  B2 : Int
+  A3 : Int
+  B3 : Int
+  A4 : Int
+  B4 : Int
+  A5 : Int
+  B5 : Int
+  A6 : Int
+  B6 : Int
 
 def BoxSpec.A (b : BoxSpec) : Fin 7 → Int
   | 0 => b.A0 | 1 => b.A1 | 2 => b.A2 | 3 => b.A3 | 4 => b.A4 | 5 => b.A5 | 6 => b.A6

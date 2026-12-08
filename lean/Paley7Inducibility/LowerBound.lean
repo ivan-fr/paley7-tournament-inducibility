@@ -128,6 +128,7 @@ lemma card_rainbow5 {n : ℕ} (part : Fin n → Fin 7) :
       · intro hS; exact ⟨S.image part, hpart_fib S hS, hS, rfl⟩
       · rintro ⟨_, _, hS, _⟩; exact hS
     · intro P₁ _ P₂ _ hne
+      show Disjoint _ _
       rw [Finset.disjoint_left]
       intro S h1 h2
       exact hne ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2)
@@ -138,8 +139,10 @@ lemma card_rainbow5 {n : ℕ} (part : Fin n → Fin 7) :
     have hPcard : P.card = 5 := (Finset.mem_powersetCard.mp hP).2
     let F := Fintype.piFinset (fun i : P => partFiber part i.val)
     have hFcard : F.card = ∏ i ∈ P, (partFiber part i).card := by
-      rw [Fintype.card_piFinset, Finset.prod_coe_sort]
+      rw [Fintype.card_piFinset]
+      exact Finset.prod_coe_sort P (fun i => (partFiber part i).card)
     rw [← hFcard]
+    symm
     refine Finset.card_bij (fun (g : ∀ i : P, Fin n) _ => Finset.univ.image (fun i : P => g i)) ?_ ?_ ?_
     · intro g hg
       have hg_mem : ∀ i : P, part (g i) = i.val := fun i =>
@@ -199,7 +202,8 @@ lemma card_rainbow5 {n : ℕ} (part : Fin n → Fin 7) :
     decide
   rw [hP5_eq]
   simp only [e5Fun, Finset.sum_insert, Finset.sum_singleton, Finset.prod_insert, Finset.prod_singleton,
-    Finset.mem_insert, Finset.mem_singleton, not_or, ne_eq, decide_eq_true_eq]
+    Finset.mem_insert, Finset.mem_singleton, Fin.reduceEq, not_or, ne_eq, not_false_eq_true, or_self,
+    Finset.ext_iff, not_forall]
   all_goals try decide
   ring
 
@@ -243,7 +247,7 @@ lemma countT11In_eq_induced {n : ℕ} (T : Tournament n) (A : Finset (Fin n)) :
       · ext i; simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_preimage]
         rw [← hg_img]; simp only [Finset.mem_image, Finset.mem_univ, true_and]
         constructor
-        · rintro ⟨k, rfl⟩; exact ⟨k, hfg' k⟩
+        · rintro ⟨k, rfl⟩; exact ⟨k, (hfg' k).symm⟩
         · rintro ⟨k, hk⟩; exact ⟨k, hf_inj (by rw [hfg' k, hk])⟩
   · intro S₁ hS₁ S₂ hS₂ heq
     have hsub₁ := (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hS₁).1).1
@@ -340,8 +344,8 @@ def blowupP7 {n : ℕ} (T : Tournament n) : Tournament (7 * n) where
         have hn : n = 0 := Nat.le_zero.mp h
         subst hn; exact Fin.elim0 v)⟩
     else
-      P7.adj ⟨u.val / n, Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact u.isLt)⟩
-             ⟨v.val / n, Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact v.isLt)⟩
+      P7.adj ⟨u.val / n, Nat.div_lt_of_lt_mul (by have := u.isLt; omega)⟩
+             ⟨v.val / n, Nat.div_lt_of_lt_mul (by have := v.isLt; omega)⟩
   irrefl u := by simp [T.irrefl]
   total u v huv := by
     by_cases hq : u.val / n = v.val / n
@@ -351,7 +355,7 @@ def blowupP7 {n : ℕ} (T : Tournament n) : Tournament (7 * n) where
         apply huv; apply Fin.ext
         have hu := Nat.div_add_mod u.val n
         have hv := Nat.div_add_mod v.val n
-        omega
+        rw [hq, hr] at hu; linarith
       exact T.total _ _ (fun h => hrm (congrArg Fin.val h))
     · have hq' : v.val / n ≠ u.val / n := Ne.symm hq
       simp only [hq, hq', ↓reduceIte]
@@ -359,12 +363,13 @@ def blowupP7 {n : ℕ} (T : Tournament n) : Tournament (7 * n) where
 
 /-- The `k`-fold iterated balanced blow-up of `P₇` on `7^k` vertices. -/
 def P7Iter : (k : ℕ) → Tournament (7 ^ k)
-  | 0 => { adj := fun _ _ => false, irrefl := fun _ => rfl, total := fun i j h => (h (Subsingleton.elim i j)).elim }
+  | 0 => { adj := fun _ _ => false, irrefl := fun _ => rfl,
+           total := fun i j h => (h (Fin.ext (by have := i.isLt; have := j.isLt; simp at *; omega))).elim }
   | k + 1 =>
       -- Transport `blowupP7 (P7Iter k)` across `7 * 7^k = 7^(k+1)`
       (blowupP7 (P7Iter k)).induced
-        (fun i : Fin (7 ^ (k + 1)) => ⟨i.val, by rw [pow_succ'] at i; exact i.isLt⟩)
-        (fun a b hab => Fin.ext (congrArg Fin.val hab))
+        (fun i : Fin (7 ^ (k + 1)) => ⟨i.val, by have hi := i.isLt; rw [pow_succ'] at hi; exact hi⟩)
+        (fun a b hab => Fin.ext (by simpa using congrArg Fin.val hab))
 
 /-- Exact recurrence for `countT11 (P7Iter k)`:
 `countT11 (P7Iter (k + 1)) = 21 * (7 ^ k) ^ 5 + 7 * countT11 (P7Iter k)`. -/
@@ -396,7 +401,7 @@ theorem countT11_P7Iter_succ (k : ℕ) :
       · rintro ⟨r, rfl⟩
         apply Fin.ext
         change (i.val * 7 ^ k + r.val) / 7 ^ k = i.val
-        rw [Nat.mul_add_div hpos, Nat.div_eq_of_lt r.isLt, add_zero]
+        rw [mul_comm i.val (7 ^ k), Nat.mul_add_div hpos, Nat.div_eq_of_lt r.isLt, add_zero]
       · intro hu
         have hq : u.val / 7 ^ k = i.val := congrArg Fin.val hu
         refine ⟨⟨u.val % 7 ^ k, Nat.mod_lt _ hpos⟩, Fin.ext ?_⟩
@@ -418,10 +423,10 @@ theorem countT11_P7Iter_succ (k : ℕ) :
       exact Fin.ext (by omega)
     have hg_div : ∀ r : Fin (7 ^ k), (g r).val / 7 ^ k = i.val := fun r => by
       change (i.val * 7 ^ k + r.val) / 7 ^ k = i.val
-      rw [Nat.mul_add_div hpos, Nat.div_eq_of_lt r.isLt, add_zero]
+      rw [mul_comm i.val (7 ^ k), Nat.mul_add_div hpos, Nat.div_eq_of_lt r.isLt, add_zero]
     have hg_mod : ∀ r : Fin (7 ^ k), (g r).val % 7 ^ k = r.val := fun r => by
       change (i.val * 7 ^ k + r.val) % 7 ^ k = r.val
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
+      rw [mul_comm i.val (7 ^ k), Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
     have hg_adj : ∀ a b : Fin (7 ^ k), (P7Iter (k + 1)).adj (g a) (g b) = (P7Iter k).adj a b := by
       intro a b
       simp only [P7Iter, Tournament.induced, blowupP7, hg_div a, hg_div b, ↓reduceIte]
@@ -460,7 +465,7 @@ theorem countT11_P7Iter_succ (k : ℕ) :
         · ext r; simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_preimage]
           rw [← hf_img]; simp only [Finset.mem_image, Finset.mem_univ, true_and]
           constructor
-          · rintro ⟨m, rfl⟩; exact ⟨m, hgf' m⟩
+          · rintro ⟨m, rfl⟩; exact ⟨m, (hgf' m).symm⟩
           · rintro ⟨m, hm⟩; exact ⟨m, hg_inj (by rw [hgf' m, hm])⟩
     · intro S₁ hS₁ S₂ hS₂ heq
       have hsub₁ := (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hS₁).1).1
@@ -518,8 +523,8 @@ theorem countT11_P7Iter (k : ℕ) :
       have hpow : 7 ^ k ≤ (7 ^ k) ^ 5 := Nat.le_self_pow (by decide) (7 ^ k)
       have hpow1 : 7 ^ (k + 1) ≤ (7 ^ (k + 1)) ^ 5 := Nat.le_self_pow (by decide) (7 ^ (k + 1))
       zify [hpow, hpow1] at ih ⊢
-      have h7 : ((7 ^ (k + 1) : ℕ) : ℤ) = 7 * ((7 ^ k : ℕ) : ℤ) := by push_cast [pow_succ']; ring
-      rw [h7]
+      rw [pow_succ']
+      ring_nf at ih ⊢
       linarith
 
 /-- Lower bound for `maxCountT11 (7 ^ k)`. -/
@@ -530,7 +535,7 @@ theorem maxCountT11_ge_P7Iter (k : ℕ) :
   · refine ⟨Nat.choose (7 ^ k) 5, ?_⟩
     rintro c ⟨T, rfl⟩
     unfold countT11 Tournament.countCopy
-    calc ((Finset.univ : Finset (Fin (7 ^ k))).powersetCard 5).filter (fun S => T.Induces T11 S) |>.card
+    calc (((Finset.univ : Finset (Fin (7 ^ k))).powersetCard 5).filter (fun S => T.Induces T11 S)).card
         ≤ ((Finset.univ : Finset (Fin (7 ^ k))).powersetCard 5).card := Finset.card_filter_le _ _
       _ = Nat.choose (7 ^ k) 5 := by rw [Finset.card_powersetCard, Finset.card_fin]
   · exact ⟨P7Iter k, rfl⟩
@@ -542,8 +547,8 @@ def transTourn (n : ℕ) : Tournament n where
   total u v h := by
     have hne : u.val ≠ v.val := fun hv => h (Fin.ext hv)
     by_cases hlt : u.val < v.val
-    · left; simp [hlt, show ¬ (v.val < u.val) by omega]
-    · right; simp [hlt, show v.val < u.val by omega]
+    · simp [hlt, show ¬ (v.val < u.val) by omega]
+    · simp [hlt, show v.val < u.val by omega]
 
 /-- Part size `balSize n i` of fiber `i : Fin 7` in the balanced mod-7 partition of `Fin n`. -/
 def balSize (n : ℕ) (i : Fin 7) : ℕ :=
@@ -568,8 +573,8 @@ def P7Balanced (n : ℕ) : Tournament n :=
           have _hlt : balSize n ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩ < n :=
             balSize_lt (by omega) _
           (P7Balanced (balSize n ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩)).adj
-            ⟨u.val / 7, by unfold balSize; omega⟩
-            ⟨v.val / 7, by unfold balSize; omega⟩
+            ⟨u.val / 7, by unfold balSize; have := u.isLt; omega⟩
+            ⟨v.val / 7, by unfold balSize; have := v.isLt; omega⟩
         else
           P7.adj ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩ ⟨v.val % 7, Nat.mod_lt _ (by decide)⟩
       irrefl := fun u => by
@@ -580,7 +585,7 @@ def P7Balanced (n : ℕ) : Tournament n :=
       total := fun u v huv => by
         by_cases hmod : u.val % 7 = v.val % 7
         · have hmod' : v.val % 7 = u.val % 7 := hmod.symm
-          simp only [hmod, hmod', ↓reduceDIte]
+          rw [dif_pos hmod, dif_pos hmod']
           have _hlt : balSize n ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩ < n :=
             balSize_lt (by omega) _
           have hdiv : u.val / 7 ≠ v.val / 7 := by
@@ -588,11 +593,12 @@ def P7Balanced (n : ℕ) : Tournament n :=
           have hsub : (⟨v.val % 7, Nat.mod_lt _ (by decide)⟩ : Fin 7) = ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩ :=
             Fin.ext hmod'
           have htot := (P7Balanced (balSize n ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩)).total
-            ⟨u.val / 7, by unfold balSize; omega⟩ ⟨v.val / 7, by unfold balSize; omega⟩
+            ⟨u.val / 7, by unfold balSize; have := u.isLt; omega⟩
+            ⟨v.val / 7, by unfold balSize; have := v.isLt; omega⟩
             (fun h => hdiv (congrArg Fin.val h))
           simpa only [hsub] using htot
         · have hmod' : v.val % 7 ≠ u.val % 7 := Ne.symm hmod
-          simp only [hmod, hmod', ↓reduceDIte]
+          rw [dif_neg hmod, dif_neg hmod']
           exact P7.total _ _ (fun h => hmod (congrArg Fin.val h)) }
 termination_by n
 
@@ -602,7 +608,7 @@ theorem countT11_P7Balanced_lb : ∀ n : ℕ,
     n ^ 5 ≤ 800 * countT11 (P7Balanced n) + 1000 * n ^ 4 := by
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     by_cases hn : n < 7
     · have h1 : n ^ 5 ≤ 1000 * n ^ 4 := by
         calc n ^ 5 = n * n ^ 4 := by ring
@@ -688,7 +694,7 @@ theorem countT11_P7Balanced_lb : ∀ n : ℕ,
             · ext q; simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_preimage]
               rw [← hf_img]; simp only [Finset.mem_image, Finset.mem_univ, true_and]
               constructor
-              · rintro ⟨m, rfl⟩; exact ⟨m, hgf' m⟩
+              · rintro ⟨m, rfl⟩; exact ⟨m, (hgf' m).symm⟩
               · rintro ⟨m, hm⟩; exact ⟨m, hg_inj (by rw [hgf' m, hm])⟩
         · intro S₁ hS₁ S₂ hS₂ heq
           have hsub₁ := (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hS₁).1).1
@@ -781,7 +787,7 @@ theorem maxCountT11_lower_bound (n : ℕ) :
     · refine ⟨Nat.choose n 5, ?_⟩
       rintro c ⟨T, rfl⟩
       unfold countT11 Tournament.countCopy
-      calc ((Finset.univ : Finset (Fin n)).powersetCard 5).filter (fun S => T.Induces T11 S) |>.card
+      calc (((Finset.univ : Finset (Fin n)).powersetCard 5).filter (fun S => T.Induces T11 S)).card
           ≤ ((Finset.univ : Finset (Fin n)).powersetCard 5).card := Finset.card_filter_le _ _
         _ = Nat.choose n 5 := by rw [Finset.card_powersetCard, Finset.card_fin]
     · exact ⟨P7Balanced n, rfl⟩

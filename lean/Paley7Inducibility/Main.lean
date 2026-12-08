@@ -29,7 +29,7 @@ open FlagCert Bernstein Filter Topology
 private lemma countT11_le_choose5 {n : ℕ} (T : Tournament n) :
     countT11 T ≤ Nat.choose n 5 := by
   unfold countT11 Tournament.countCopy
-  calc ((Finset.univ : Finset (Fin n)).powersetCard 5).filter (fun S => T.Induces T11 S) |>.card
+  calc (((Finset.univ : Finset (Fin n)).powersetCard 5).filter (fun S => T.Induces T11 S)).card
       ≤ ((Finset.univ : Finset (Fin n)).powersetCard 5).card := Finset.card_filter_le _ _
     _ = Nat.choose n 5 := by rw [Finset.card_powersetCard, Finset.card_fin]
 
@@ -63,7 +63,7 @@ theorem finite_upper_bound : ∀ (n : ℕ) (T : Tournament n),
     800 * countT11 T ≤ n ^ 5 + 7 * FlagCert.N0_flag * n ^ 4 := by
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     by_cases hn : n < FlagCert.N0_flag
     · intro T
       have h1 : 120 * countT11 T ≤ n ^ 5 := by
