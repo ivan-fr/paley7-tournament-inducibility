@@ -597,12 +597,21 @@ def P7Balanced (n : ℕ) : Tournament n :=
             ⟨u.val / 7, by unfold balSize; dsimp only; have := u.isLt; omega⟩
             ⟨v.val / 7, by unfold balSize; dsimp only; have := v.isLt; omega⟩
             (fun h => hdiv (congrArg Fin.val h))
-          simpa only [hsub] using htot
+          have hca : ∀ (j : Fin 7) (hj : j = ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩)
+              (a b : Fin (balSize n j)) (ha : a.val = v.val / 7) (hb : b.val = u.val / 7),
+              (P7Balanced (balSize n j)).adj a b =
+              (P7Balanced (balSize n ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩)).adj
+                ⟨v.val / 7, by unfold balSize; dsimp only; have := v.isLt; omega⟩
+                ⟨u.val / 7, by unfold balSize; dsimp only; have := u.isLt; omega⟩ := by
+            rintro _ rfl a b ha hb
+            rw [Fin.ext ha, Fin.ext hb]
+          rw [hca _ hsub _ _ rfl rfl]
+          exact htot
         · have hmod' : v.val % 7 ≠ u.val % 7 := Ne.symm hmod
           rw [dif_neg hmod, dif_neg hmod']
           exact P7.total _ _ (fun h => hmod (congrArg Fin.val h)) }
 termination_by n
-decreasing_by exact balSize_lt (by omega) _
+decreasing_by all_goals exact balSize_lt (by omega) _
 
 /-- **Universal Quantitative Lower Bound** (for EVERY `n : ℕ`):
 `n ^ 5 ≤ 800 * countT11 (P7Balanced n) + 1000 * n ^ 4`. -/

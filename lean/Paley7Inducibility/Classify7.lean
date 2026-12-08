@@ -770,7 +770,7 @@ private lemma iso_extend_of_iso_init {n : Nat} (T : Tournament (n + 1)) (H : Tou
   · have hfa : (f a).val < n := by simp [f, ha]
     have hfb : ¬ (f b).val < n := by simp [f, hb]
     have hfa_val : (f a).val = (e ⟨a.val, ha⟩).val := by simp [f, ha]
-    simp only [extendTourn, hfa, hfb, ↓reduceDIte, hfa_val]
+    simp only [extendTourn, hfb, hfa_val, (e ⟨a.val, ha⟩).isLt, ↓reduceDIte]
     have hlast : b = Fin.last n := Fin.ext (by have := b.isLt; simp only [Fin.val_last]; omega)
     have hbit := hext_bit (e ⟨a.val, ha⟩)
     simp only [Equiv.symm_apply_apply] at hbit
@@ -779,7 +779,7 @@ private lemma iso_extend_of_iso_init {n : Nat} (T : Tournament (n + 1)) (H : Tou
   · have hfa : ¬ (f a).val < n := by simp [f, ha]
     have hfb : (f b).val < n := by simp [f, hb]
     have hfb_val : (f b).val = (e ⟨b.val, hb⟩).val := by simp [f, hb]
-    simp only [extendTourn, hfa, hfb, ↓reduceDIte, hfb_val]
+    simp only [extendTourn, hfa, hfb_val, (e ⟨b.val, hb⟩).isLt, ↓reduceDIte]
     have hlast : a = Fin.last n := Fin.ext (by have := a.isLt; simp only [Fin.val_last]; omega)
     have hbit := hext_bit (e ⟨b.val, hb⟩)
     simp only [Equiv.symm_apply_apply] at hbit
