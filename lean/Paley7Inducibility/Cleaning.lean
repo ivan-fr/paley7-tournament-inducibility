@@ -1198,7 +1198,7 @@ private def checkCleaningGrid : Bool :=
     (List.finRange 24).all fun j =>
       checkCleaningCell i.val j.val
 
-private lemma cleaningGrid_ok : checkCleaningGrid = true := by decide
+private lemma cleaningGrid_ok : checkCleaningGrid = true := by decide +kernel
 
 private lemma cleaningCell_ok (i : Fin 32) (j : Fin 24) :
     checkCleaningCell i.val j.val = true := by

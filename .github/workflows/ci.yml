@@ -25,8 +25,7 @@ jobs:
             Paley7Inducibility.LowerBound \
             Paley7Inducibility.Classify7 \
             Paley7Inducibility.FlagCert.Params \
-            Paley7Inducibility.Bernstein.Engine \
-            Paley7Inducibility.Bernstein.CombTables
+            Paley7Inducibility.Bernstein.Engine
       - name: Upload core build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -148,7 +147,8 @@ jobs:
           '
           lake build \
             Paley7Inducibility.FlagCert.CanonBridge \
-            Paley7Inducibility.FlagCert.FiniteAvg
+            Paley7Inducibility.FlagCert.FiniteAvg \
+            Paley7Inducibility.Bernstein.CombTables
           python3 -c '
           import os, json, shutil
           base = ".lake/build"

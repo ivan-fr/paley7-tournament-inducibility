@@ -149,6 +149,7 @@ lemma card_rainbow5 {n : ℕ} (part : Fin n → Fin 7) :
         (Finset.mem_filter.mp (Fintype.mem_piFinset.mp hg i)).2
       have hg_inj : Function.Injective (fun i : P => g i) := by
         intro a b hab
+        dsimp only at hab
         apply Subtype.ext
         rw [← hg_mem a, ← hg_mem b, hab]
       rw [Finset.mem_filter]
@@ -174,7 +175,7 @@ lemma card_rainbow5 {n : ℕ} (part : Fin n → Fin 7) :
         rw [← heq]; exact Finset.mem_image_of_mem _ (Finset.mem_univ i)
       rcases Finset.mem_image.mp hmem with ⟨j, _, hj⟩
       have hij : j = i := Subtype.ext (by rw [← h2 j, ← h1 i, hj])
-      rw [← hij, hj]
+      rw [← hj, hij]
     · intro S hS
       rcases Finset.mem_filter.mp hS with ⟨hSR, hSimg⟩
       rcases Finset.mem_filter.mp hSR with ⟨_, hSinj⟩
@@ -201,10 +202,10 @@ lemma card_rainbow5 {n : ℕ} (part : Fin n → Fin 7) :
         {1,2,3,5,6}, {1,2,4,5,6}, {1,3,4,5,6}, {2,3,4,5,6}} : Finset (Finset (Fin 7))) := by
     decide
   rw [hP5_eq]
-  simp only [e5Fun, Finset.sum_insert, Finset.sum_singleton, Finset.prod_insert, Finset.prod_singleton,
-    Finset.mem_insert, Finset.mem_singleton, Fin.reduceEq, not_or, ne_eq, not_false_eq_true, or_self,
-    Finset.ext_iff, not_forall]
-  all_goals try decide
+  repeat rw [Finset.sum_insert (by decide)]
+  rw [Finset.sum_singleton]
+  repeat rw [Finset.prod_insert (by decide)]
+  simp only [Finset.prod_singleton, e5Fun]
   ring
 
 /-- Number of copies of `T₁₁` inside a subset `A ⊆ Fin n`. -/
@@ -364,11 +365,11 @@ def blowupP7 {n : ℕ} (T : Tournament n) : Tournament (7 * n) where
 /-- The `k`-fold iterated balanced blow-up of `P₇` on `7^k` vertices. -/
 def P7Iter : (k : ℕ) → Tournament (7 ^ k)
   | 0 => { adj := fun _ _ => false, irrefl := fun _ => rfl,
-           total := fun i j h => (h (Fin.ext (by have := i.isLt; have := j.isLt; simp at *; omega))).elim }
+           total := fun i j h => (h (Fin.ext (by have := i.isLt; have := j.isLt; simp at *))).elim }
   | k + 1 =>
       -- Transport `blowupP7 (P7Iter k)` across `7 * 7^k = 7^(k+1)`
       (blowupP7 (P7Iter k)).induced
-        (fun i : Fin (7 ^ (k + 1)) => ⟨i.val, by have hi := i.isLt; rw [pow_succ'] at hi; exact hi⟩)
+        (fun i : Fin (7 ^ (k + 1)) => ⟨i.val, by rw [← pow_succ']; exact i.isLt⟩)
         (fun a b hab => Fin.ext (by simpa using congrArg Fin.val hab))
 
 /-- Exact recurrence for `countT11 (P7Iter k)`:
@@ -573,8 +574,8 @@ def P7Balanced (n : ℕ) : Tournament n :=
           have _hlt : balSize n ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩ < n :=
             balSize_lt (by omega) _
           (P7Balanced (balSize n ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩)).adj
-            ⟨u.val / 7, by unfold balSize; have := u.isLt; omega⟩
-            ⟨v.val / 7, by unfold balSize; have := v.isLt; omega⟩
+            ⟨u.val / 7, by unfold balSize; dsimp only; have := u.isLt; omega⟩
+            ⟨v.val / 7, by unfold balSize; dsimp only; have := v.isLt; omega⟩
         else
           P7.adj ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩ ⟨v.val % 7, Nat.mod_lt _ (by decide)⟩
       irrefl := fun u => by
@@ -593,14 +594,15 @@ def P7Balanced (n : ℕ) : Tournament n :=
           have hsub : (⟨v.val % 7, Nat.mod_lt _ (by decide)⟩ : Fin 7) = ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩ :=
             Fin.ext hmod'
           have htot := (P7Balanced (balSize n ⟨u.val % 7, Nat.mod_lt _ (by decide)⟩)).total
-            ⟨u.val / 7, by unfold balSize; have := u.isLt; omega⟩
-            ⟨v.val / 7, by unfold balSize; have := v.isLt; omega⟩
+            ⟨u.val / 7, by unfold balSize; dsimp only; have := u.isLt; omega⟩
+            ⟨v.val / 7, by unfold balSize; dsimp only; have := v.isLt; omega⟩
             (fun h => hdiv (congrArg Fin.val h))
           simpa only [hsub] using htot
         · have hmod' : v.val % 7 ≠ u.val % 7 := Ne.symm hmod
           rw [dif_neg hmod, dif_neg hmod']
           exact P7.total _ _ (fun h => hmod (congrArg Fin.val h)) }
 termination_by n
+decreasing_by exact balSize_lt (by omega) _
 
 /-- **Universal Quantitative Lower Bound** (for EVERY `n : ℕ`):
 `n ^ 5 ≤ 800 * countT11 (P7Balanced n) + 1000 * n ^ 4`. -/
@@ -619,8 +621,8 @@ theorem countT11_P7Balanced_lb : ∀ n : ℕ,
       have hclean : IsCleanP7Blowup (P7Balanced n) part := by
         intro u v huv
         have hmod : u.val % 7 ≠ v.val % 7 := fun h => huv (Fin.ext h)
-        conv_lhs => unfold P7Balanced
-        simp only [show ¬ n < 7 by omega, ↓reduceDIte, hmod, part]
+        rw [P7Balanced]
+        simp only [hn, ↓reduceDIte, hmod, part]
       rw [countT11_clean_blowup (P7Balanced n) part hclean]
       -- Identify fiber sizes `(partFiber part i).card = balSize n i`
       have hcard_fib : ∀ i : Fin 7, (partFiber part i).card = balSize n i := by
@@ -653,14 +655,17 @@ theorem countT11_P7Balanced_lb : ∀ n : ℕ,
           change (7 * q.val + i.val) / 7 = q.val; omega
         have hg_adj : ∀ a b : Fin (balSize n i), (P7Balanced n).adj (g a) (g b) = (P7Balanced (balSize n i)).adj a b := by
           intro a b
-          conv_lhs => unfold P7Balanced
-          simp only [show ¬ n < 7 by omega, ↓reduceDIte, hg_mod a, hg_mod b]
-          have hfin : (⟨i.val, Nat.mod_lt _ (by decide)⟩ : Fin 7) = i := Fin.ext rfl
-          have hfin_a : (⟨(g a).val / 7, by unfold balSize; omega⟩ : Fin (balSize n i)) = a := Fin.ext (hg_div a)
-          have hfin_b : (⟨(g b).val / 7, by unfold balSize; omega⟩ : Fin (balSize n i)) = b := Fin.ext (hg_div b)
-          congr 1
-          · exact Fin.ext (hg_div a)
-          · exact Fin.ext (hg_div b)
+          rw [P7Balanced]
+          simp only [hn, ↓reduceDIte]
+          have hmod : (g a).val % 7 = (g b).val % 7 := by rw [hg_mod a, hg_mod b]
+          rw [dif_pos hmod]
+          have hfin : (⟨(g a).val % 7, Nat.mod_lt _ (by decide)⟩ : Fin 7) = i := Fin.ext (hg_mod a)
+          have hca : ∀ (j : Fin 7) (hj : j = i) (u v : Fin (balSize n j))
+              (hu : u.val = a.val) (hv : v.val = b.val),
+              (P7Balanced (balSize n j)).adj u v = (P7Balanced (balSize n i)).adj a b := by
+            rintro _ rfl u v hu hv
+            rw [Fin.ext hu, Fin.ext hv]
+          exact hca _ hfin _ _ (hg_div a) (hg_div b)
         unfold countT11In countT11 Tournament.countCopy
         refine Finset.card_bij (fun S _ => S.preimage g (hg_inj.injOn)) ?_ ?_ ?_
         · intro S hS

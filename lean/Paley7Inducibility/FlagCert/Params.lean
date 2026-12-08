@@ -379,7 +379,7 @@ private def checkT11TableSound : Bool :=
     let ent := t11MaskTable.getD m.val 0
     if ent == 0 then true else checkPackedIso 5 T11 (Tournament.ofBitmask 5 m.val) (ent - 1)
 
-theorem t11MaskTable_sound : checkT11TableSound = true := by decide
+theorem t11MaskTable_sound : checkT11TableSound = true := by decide +kernel
 
 /-- Verify completeness of `t11MaskTable`: all 120 permutations of `T₁₁` are nonzero in `t11MaskTable`. -/
 private def encodeT11Perm (e : Equiv.Perm (Fin 5)) : Nat :=
@@ -389,7 +389,7 @@ private def encodeT11Perm (e : Equiv.Perm (Fin 5)) : Nat :=
   (if T.adj 2 3 then 128 else 0) + (if T.adj 2 4 then 256 else 0) + (if T.adj 3 4 then 512 else 0)
 
 theorem t11MaskTable_complete : ∀ e : Equiv.Perm (Fin 5), t11MaskTable.getD (encodeT11Perm e) 0 ≠ 0 := by
-  decide
+  decide +kernel
 
 /-- Verify block-0 (`t=1, m=4`) classifier is sound and permutation-invariant on unpinned vertices `{1,2,3}`. -/
 private def checkBlk0Sound : Bool :=
@@ -399,7 +399,7 @@ private def checkBlk0Sound : Bool :=
     (fi < 12) && ((p &&& 7) == 0) &&
     checkPackedIso 4 (Tournament.ofBitmask 4 m.val) (Tournament.ofBitmask 4 (blk0FlagMasks.getD fi 0)) p
 
-theorem blk0_sound : checkBlk0Sound = true := by decide
+theorem blk0_sound : checkBlk0Sound = true := by decide +kernel
 
 /-- Verify block-0 classifier is invariant under all 6 permutations of `{1,2,3}` (fixing `0`). -/
 private def permuteMask4 (m : Nat) (q1 q2 q3 : Nat) : Nat :=
@@ -413,7 +413,7 @@ private def permuteMask4 (m : Nat) (q1 q2 q3 : Nat) : Nat :=
 theorem blk0_unpinned_inv : ∀ m : Fin 64,
     blk0Cls.getD (permuteMask4 m.val 1 3 2) 0 = blk0Cls.getD m.val 0 ∧
     blk0Cls.getD (permuteMask4 m.val 2 1 3) 0 = blk0Cls.getD m.val 0 := by
-  decide
+  decide +kernel
 
 /-- Verify blocks 1 & 2 (`t=3, m=5`) classifiers are swap(3,4)-invariant. -/
 private def swap34Ext7 (e : Nat) : Nat :=
@@ -425,6 +425,6 @@ private def swap34Ext7 (e : Nat) : Nat :=
 theorem blk12_swap_inv : ∀ e : Fin 128,
     blk1Cls.getD (swap34Ext7 e.val) 0 = blk1Cls.getD e.val 0 ∧
     blk2Cls.getD (swap34Ext7 e.val) 0 = blk2Cls.getD e.val 0 := by
-  decide
+  decide +kernel
 
 end Paley7Inducibility.FlagCert

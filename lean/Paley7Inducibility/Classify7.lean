@@ -164,8 +164,7 @@ lemma isIso_of_checkPackedIso {n : Nat} {T₁ T₂ : Tournament n} {p : Nat}
     rcases hij with ⟨h1, h2⟩
     refine ⟨?_, h2⟩
     intro heq
-    have hbeq : (i == j) = false := beq_false_of_ne heq
-    simp only [hbeq, Bool.false_eq_true, ↓reduceIte, bne_iff_ne] at h1
+    simp only [heq, ↓reduceIte, bne_iff_ne] at h1
     exact h1
   have hfinj : Function.Injective f := by
     intro i j hij
@@ -609,7 +608,7 @@ private def checkWit4 : Bool :=
     let p := entry &&& 0xffffff
     if hhi : hi < 4 then checkPackedIso 4 (Tournament.ofBitmask 4 m.val) (host4 ⟨hi, hhi⟩) p else false
 
-private lemma checkWit4_ok : checkWit4 = true := by decide
+private lemma checkWit4_ok : checkWit4 = true := by decide +kernel
 
 private def checkWit5 : Bool :=
   (List.finRange 4).all fun pi =>
@@ -619,7 +618,7 @@ private def checkWit5 : Bool :=
       let p := entry &&& 0xffffff
       if hhi : hi < 12 then checkPackedIso 5 (extendTourn 4 (host4 pi) ext.val) (host5 ⟨hi, hhi⟩) p else false
 
-private lemma checkWit5_ok : checkWit5 = true := by decide
+private lemma checkWit5_ok : checkWit5 = true := by decide +kernel
 
 private def checkWit6 : Bool :=
   (List.finRange 12).all fun pi =>
@@ -629,7 +628,7 @@ private def checkWit6 : Bool :=
       let p := entry &&& 0xffffff
       if hhi : hi < 56 then checkPackedIso 6 (extendTourn 5 (host5 pi) ext.val) (host6 ⟨hi, hhi⟩) p else false
 
-private lemma checkWit6_ok : checkWit6 = true := by decide
+private lemma checkWit6_ok : checkWit6 = true := by decide +kernel
 
 private def checkWit7Range (start len : Nat) : Bool :=
   (List.finRange len).all fun off =>
@@ -642,10 +641,10 @@ private def checkWit7Range (start len : Nat) : Bool :=
         if hhi : hi < 456 then checkPackedIso 7 (extendTourn 6 (host6 ⟨pi, hpi⟩) ext.val) (host7 ⟨hi, hhi⟩) p else false
     else false
 
-private lemma checkWit7_c0 : checkWit7Range 0 14 = true := by decide
-private lemma checkWit7_c1 : checkWit7Range 14 14 = true := by decide
-private lemma checkWit7_c2 : checkWit7Range 28 14 = true := by decide
-private lemma checkWit7_c3 : checkWit7Range 42 14 = true := by decide
+private lemma checkWit7_c0 : checkWit7Range 0 14 = true := by decide +kernel
+private lemma checkWit7_c1 : checkWit7Range 14 14 = true := by decide +kernel
+private lemma checkWit7_c2 : checkWit7Range 28 14 = true := by decide +kernel
+private lemma checkWit7_c3 : checkWit7Range 42 14 = true := by decide +kernel
 
 /-- Every tournament on `n` vertices equals `Tournament.ofBitmask n m` for an explicit `m < 2^(n*(n-1)/2)`. -/
 private def encodeBitmask4 (T : Tournament 4) : Nat :=
@@ -668,7 +667,7 @@ private lemma ofBitmask_encode4 (T : Tournament 4) : Tournament.ofBitmask 4 (enc
   dsimp only at hbits
   have h01 := htot 0 1 (by decide); have h02 := htot 0 2 (by decide); have h03 := htot 0 3 (by decide)
   have h12 := htot 1 2 (by decide); have h13 := htot 1 3 (by decide); have h23 := htot 2 3 (by decide)
-  congr 1; funext i j
+  unfold Tournament.ofBitmask; congr 1; funext i j
   fin_cases i <;> fin_cases j <;>
     simp only [Tournament.ofBitmask, Tournament.pairBitIndex, encodeBitmask4,
       Fin.val_zero, Fin.val_one, Fin.val_two, hirr, hbits.1, hbits.2.1, hbits.2.2.1,
@@ -734,8 +733,8 @@ private lemma iso_extend_of_iso_init {n : Nat} (T : Tournament (n + 1)) (H : Tou
                 Nat.add_mul_div_left _ _ (pow_pos (by decide) i.val)]
             rcases heven with ⟨q, hq⟩
             rw [hq, show S / 2 ^ i.val + 2 * q = S / 2 ^ i.val + 2 * q by rfl]
-            have hmod : (S / 2 ^ i.val + 2 * q) &&& 1 = (S / 2 ^ i.val) &&& 1 := by
-              rw [Nat.and_one_is_mod, Nat.and_one_is_mod, Nat.add_mul_mod_self_left]
+            have hmod : 1 &&& (S / 2 ^ i.val + 2 * q) = 1 &&& (S / 2 ^ i.val) := by
+              rw [Nat.and_comm, Nat.and_comm 1, Nat.and_one_is_mod, Nat.and_one_is_mod, Nat.add_mul_mod_self_left]
             rw [hmod]
             have hprev := ih (fun x => f x.castSucc) i
             rw [Nat.testBit, Nat.shiftRight_eq_div_pow] at hprev
@@ -766,12 +765,13 @@ private lemma iso_extend_of_iso_init {n : Nat} (T : Tournament (n + 1)) (H : Tou
     have heab := he ⟨a.val, ha⟩ ⟨b.val, hb⟩
     have hca : Fin.castSucc (⟨a.val, ha⟩ : Fin n) = a := Fin.ext rfl
     have hcb : Fin.castSucc (⟨b.val, hb⟩ : Fin n) = b := Fin.ext rfl
-    rw [← hca, ← hcb]; exact heab
+    have h1 : T.adj (Fin.castSucc ⟨a.val, ha⟩) (Fin.castSucc ⟨b.val, hb⟩) = T.adj a b := by rw [hca, hcb]
+    rw [← h1]; exact heab
   · have hfa : (f a).val < n := by simp [f, ha]
     have hfb : ¬ (f b).val < n := by simp [f, hb]
     have hfa_val : (f a).val = (e ⟨a.val, ha⟩).val := by simp [f, ha]
     simp only [extendTourn, hfa, hfb, ↓reduceDIte, hfa_val]
-    have hlast : b = Fin.last n := Fin.ext (by have := b.isLt; omega)
+    have hlast : b = Fin.last n := Fin.ext (by have := b.isLt; simp only [Fin.val_last]; omega)
     have hbit := hext_bit (e ⟨a.val, ha⟩)
     simp only [Equiv.symm_apply_apply] at hbit
     have hca : Fin.castSucc (⟨a.val, ha⟩ : Fin n) = a := Fin.ext rfl
@@ -780,12 +780,12 @@ private lemma iso_extend_of_iso_init {n : Nat} (T : Tournament (n + 1)) (H : Tou
     have hfb : (f b).val < n := by simp [f, hb]
     have hfb_val : (f b).val = (e ⟨b.val, hb⟩).val := by simp [f, hb]
     simp only [extendTourn, hfa, hfb, ↓reduceDIte, hfb_val]
-    have hlast : a = Fin.last n := Fin.ext (by have := a.isLt; omega)
+    have hlast : a = Fin.last n := Fin.ext (by have := a.isLt; simp only [Fin.val_last]; omega)
     have hbit := hext_bit (e ⟨b.val, hb⟩)
     simp only [Equiv.symm_apply_apply] at hbit
     have hcb : Fin.castSucc (⟨b.val, hb⟩ : Fin n) = b := Fin.ext rfl
     rw [hbit, hcb, hlast]
-    exact T.total (Fin.last n) b (fun h => hb (by rw [← h]; omega))
+    exact T.total (Fin.last n) b (fun h => by have hv := congrArg Fin.val h; simp only [Fin.val_last] at hv; omega)
   · have hfa : ¬ (f a).val < n := by simp [f, ha]
     have hfb : ¬ (f b).val < n := by simp [f, hb]
     simp only [extendTourn, hfa, hfb, ↓reduceDIte]
@@ -797,13 +797,13 @@ theorem exists_iso_host4 (T : Tournament 4) : ∃ i : Fin 4, T.IsIso (host4 i) :
   simp only [List.all_eq_true, List.mem_finRange, forall_true_left] at h
   have hm := h ⟨encodeBitmask4 T, encodeBitmask4_lt T⟩
   dsimp only at hm
-  by_cases hhi : (wit4Arr.getD (encodeBitmask4 T) 0) >>> 24 < 4
-  · simp only [hhi, ↓reduceDIte] at hm
+  split at hm
+  · rename_i hhi
     refine ⟨⟨_, hhi⟩, ?_⟩
     have hiso := isIso_of_checkPackedIso hm
     rw [ofBitmask_encode4 T] at hiso
     exact hiso
-  · simp [hhi] at hm
+  · cases hm
 
 theorem exists_iso_host5 (T : Tournament 5) : ∃ i : Fin 12, T.IsIso (host5 i) := by
   rcases exists_iso_host4 (T.induced Fin.castSucc (Fin.castSucc_injective 4)) with ⟨pi, hpi⟩
@@ -811,10 +811,10 @@ theorem exists_iso_host5 (T : Tournament 5) : ∃ i : Fin 12, T.IsIso (host5 i) 
   have h := checkWit5_ok; unfold checkWit5 at h
   simp only [List.all_eq_true, List.mem_finRange, forall_true_left] at h
   have hchk := h pi ⟨ext.val, ext.isLt⟩; dsimp only at hchk
-  by_cases hhi : (wit5Arr.getD (pi.val * 16 + ext.val) 0) >>> 24 < 12
-  · simp only [hhi, ↓reduceDIte] at hchk
+  split at hchk
+  · rename_i hhi
     exact ⟨⟨_, hhi⟩, hext.trans (isIso_of_checkPackedIso hchk)⟩
-  · simp [hhi] at hchk
+  · cases hchk
 
 theorem exists_iso_host6 (T : Tournament 6) : ∃ i : Fin 56, T.IsIso (host6 i) := by
   rcases exists_iso_host5 (T.induced Fin.castSucc (Fin.castSucc_injective 5)) with ⟨pi, hpi⟩
@@ -822,10 +822,10 @@ theorem exists_iso_host6 (T : Tournament 6) : ∃ i : Fin 56, T.IsIso (host6 i) 
   have h := checkWit6_ok; unfold checkWit6 at h
   simp only [List.all_eq_true, List.mem_finRange, forall_true_left] at h
   have hchk := h pi ⟨ext.val, ext.isLt⟩; dsimp only at hchk
-  by_cases hhi : (wit6ChunkGet (pi.val * 32 + ext.val)) >>> 24 < 56
-  · simp only [hhi, ↓reduceDIte] at hchk
+  split at hchk
+  · rename_i hhi
     exact ⟨⟨_, hhi⟩, hext.trans (isIso_of_checkPackedIso hchk)⟩
-  · simp [hhi] at hchk
+  · cases hchk
 
 /-- **Complete Classification of 7-Vertex Tournaments**:
 Every 7-vertex tournament is isomorphic to one of the 456 canonical hosts `host7 idx`. -/
