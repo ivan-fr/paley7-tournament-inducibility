@@ -177,7 +177,6 @@ theorem aut_T11_trivial :
       T11.adj i j == T11.adj (vec5 (e 0) (e 1) (e 2) (e 3) (e 4) i) (vec5 (e 0) (e 1) (e 2) (e 3) (e 4) j)) = true := by
     simp only [List.all_eq_true, List.mem_finRange, true_implies, beq_iff_eq]
     intro i j; rw [hvec i, hvec j]; exact he i j
-  dsimp only at hspec
   rw [hinj, hhom] at hspec
   simp only [Bool.and_self, Bool.not_true, Bool.false_or, Bool.and_eq_true, beq_iff_eq] at hspec
   rcases hspec with ⟨⟨⟨⟨h0, h1⟩, h2⟩, h3⟩, h4⟩
