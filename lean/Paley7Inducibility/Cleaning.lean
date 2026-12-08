@@ -229,13 +229,13 @@ private def checkPermSymm (σ : Fin 7 → Fin 7) (fl : Bool) : Bool :=
   let tBPerm := findT211Idx t211BSpecs σ fl
   (List.finRange d4Specs.length).all (fun i =>
     d4EntryMatches σ fl (d4Specs.get i) (d4Specs.get (d4Perm i)) &&
-    (List.finRange d4Specs.length).all (fun j => (d4Perm i == d4Perm j) → (i == j))) &&
+    (List.finRange d4Specs.length).all (fun j => !(d4Perm i == d4Perm j) || (i == j))) &&
   (List.finRange t211ASpecs.length).all (fun i =>
     t211EntryMatches σ fl (t211ASpecs.get i) (t211ASpecs.get (tAPerm i)) &&
-    (List.finRange t211ASpecs.length).all (fun j => (tAPerm i == tAPerm j) → (i == j))) &&
+    (List.finRange t211ASpecs.length).all (fun j => !(tAPerm i == tAPerm j) || (i == j))) &&
   (List.finRange t211BSpecs.length).all (fun i =>
     t211EntryMatches σ fl (t211BSpecs.get i) (t211BSpecs.get (tBPerm i)) &&
-    (List.finRange t211BSpecs.length).all (fun j => (tBPerm i == tBPerm j) → (i == j))) &&
+    (List.finRange t211BSpecs.length).all (fun j => !(tBPerm i == tBPerm j) || (i == j))) &&
   (List.finRange 7).all (fun r => (List.finRange 7).all (fun r2 =>
     r == r2 || (P7.adj (σ r) (σ r2) == xor (P7.adj r r2) fl)))
 
@@ -257,8 +257,9 @@ private lemma polyFull_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
         (maskFac4R p a b c d g0 + maskFac4R p a b c d g1 + maskFac4R p a b c d g2)).sum := by
     rw [list_map_sum_eq_fin_sum, list_map_sum_eq_fin_sum]
     have hinj : Function.Injective (findD4Idx σ) := fun i j hij => by
-      have h := (hd4 i).2 j; simp only [hij, beq_self_eq_true, forall_true_left, decide_eq_true_eq] at h
-      exact h
+      rcases (hd4 i).2 j with h1 | h2
+      · rw [hij] at h1; simp at h1
+      · exact h2
     refine Fintype.sum_bijective (findD4Idx σ) (Finite.injective_iff_bijective.mp hinj) _ _ fun i => ?_
     exact d4EntryMatches_sound (hd4 i).1 w p
   -- 2. Type 4-0 sum
@@ -275,8 +276,9 @@ private lemma polyFull_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
         bitFacR p a ba * bitFacR p b bb * x r).sum := by
     rw [list_map_sum_eq_fin_sum, list_map_sum_eq_fin_sum]
     have hinj : Function.Injective (findT211Idx t211ASpecs σ fl) := fun i j hij => by
-      have h := (htA i).2 j; simp only [hij, beq_self_eq_true, forall_true_left, decide_eq_true_eq] at h
-      exact h
+      rcases (htA i).2 j with h1 | h2
+      · rw [hij] at h1; simp at h1
+      · exact h2
     refine Fintype.sum_bijective (findT211Idx t211ASpecs σ fl) (Finite.injective_iff_bijective.mp hinj) _ _ fun i => ?_
     exact t211EntryMatches_sound (htA i).1 w p x
   -- 4. Type 2-1-1 B sum
@@ -288,8 +290,9 @@ private lemma polyFull_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
         bitFacR p a ba * bitFacR p b bb * (1 - x r)).sum := by
     rw [list_map_sum_eq_fin_sum, list_map_sum_eq_fin_sum]
     have hinj : Function.Injective (findT211Idx t211BSpecs σ fl) := fun i j hij => by
-      have h := (htB i).2 j; simp only [hij, beq_self_eq_true, forall_true_left, decide_eq_true_eq] at h
-      exact h
+      rcases (htB i).2 j with h1 | h2
+      · rw [hij] at h1; simp at h1
+      · exact h2
     refine Fintype.sum_bijective (findT211Idx t211BSpecs σ fl) (Finite.injective_iff_bijective.mp hinj) _ _ fun i => ?_
     exact t211EntryMatches_sound (htB i).1 w p (fun k => 1 - x k)
   -- 5. Type 3-1 sum
@@ -339,8 +342,9 @@ private lemma polyReor_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
         24 * w a * w b * w c * w d * gsum).sum := by
     rw [list_map_sum_eq_fin_sum, list_map_sum_eq_fin_sum]
     have hinj : Function.Injective (findD4Idx σ) := fun i j hij => by
-      have h := (hd4 i).2 j; simp only [hij, beq_self_eq_true, forall_true_left, decide_eq_true_eq] at h
-      exact h
+      rcases (hd4 i).2 j with h1 | h2
+      · rw [hij] at h1; simp at h1
+      · exact h2
     refine Fintype.sum_bijective (findD4Idx σ) (Finite.injective_iff_bijective.mp hinj) _ _ fun i => ?_
     have hm := (hd4 i).1
     have hbase := d4EntryMatches_sound hm w p
@@ -405,8 +409,9 @@ private lemma polyReor_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
         bitFacR p a ba * bitFacR p b bb * x r).sum := by
     rw [list_map_sum_eq_fin_sum, list_map_sum_eq_fin_sum]
     have hinj : Function.Injective (findT211Idx t211ASpecs σ fl) := fun i j hij => by
-      have h := (htA i).2 j; simp only [hij, beq_self_eq_true, forall_true_left, decide_eq_true_eq] at h
-      exact h
+      rcases (htA i).2 j with h1 | h2
+      · rw [hij] at h1; simp at h1
+      · exact h2
     refine Fintype.sum_bijective (findT211Idx t211ASpecs σ fl) (Finite.injective_iff_bijective.mp hinj) _ _ fun i => ?_
     exact t211EntryMatches_sound (htA i).1 w p x
   have h4 : (t211BSpecs.map fun (r, a, b, ba, bb) =>
@@ -417,8 +422,9 @@ private lemma polyReor_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
         bitFacR p a ba * bitFacR p b bb * (1 - x r)).sum := by
     rw [list_map_sum_eq_fin_sum, list_map_sum_eq_fin_sum]
     have hinj : Function.Injective (findT211Idx t211BSpecs σ fl) := fun i j hij => by
-      have h := (htB i).2 j; simp only [hij, beq_self_eq_true, forall_true_left, decide_eq_true_eq] at h
-      exact h
+      rcases (htB i).2 j with h1 | h2
+      · rw [hij] at h1; simp at h1
+      · exact h2
     refine Fintype.sum_bijective (findT211Idx t211BSpecs σ fl) (Finite.injective_iff_bijective.mp hinj) _ _ fun i => ?_
     exact t211EntryMatches_sound (htB i).1 w p (fun k => 1 - x k)
   have h5 : (∑ r : Fin 7, ∑ r2 : Fin 7, if r2 = r then 0 else

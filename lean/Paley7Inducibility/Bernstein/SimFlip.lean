@@ -2530,7 +2530,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                   have hsub4 : ({e1.1, e1.2, e2.1, e2.2} : Finset (Fin n)) ⊆ S := fun z hz => by
                     simp at hz; rcases hz with rfl | rfl | rfl | rfl; exact he1S.2.1; exact he1S.2.2; exact he2S.2.1; exact he2S.2.2
                   have hdiff1 : (S \ {e1.1, e1.2, e2.1, e2.2}).card = 1 := by
-                    rw [Finset.card_sdiff hsub4, hScard, hcard4]
+                    rw [Finset.card_sdiff_of_subset hsub4, hScard, hcard4]
                   rcases Finset.card_eq_one.mp hdiff1 with ⟨y, hy⟩
                   refine Finset.mem_image.mpr ⟨y, Finset.mem_univ _, ?_⟩
                   ext z; have := Finset.ext_iff.mp hy z; simp at this ⊢; tauto
@@ -2578,7 +2578,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
             have hu_not : u ∉ W3 := fun h => (Finset.mem_filter.mp (hW3B h)).2.1 rfl
             have hsub4 : insert u W3 ⊆ S := Finset.insert_subset huS hW3sub
             have hcard4 : (insert u W3).card = 4 := by rw [Finset.card_insert_of_notMem hu_not, hW3c]
-            have hdiff1 : (S \ insert u W3).card = 1 := by rw [Finset.card_sdiff hsub4, hScard, hcard4]
+            have hdiff1 : (S \ insert u W3).card = 1 := by rw [Finset.card_sdiff_of_subset hsub4, hScard, hcard4]
             rcases Finset.card_eq_one.mp hdiff1 with ⟨y, hy⟩
             refine Finset.mem_image.mpr ⟨y, Finset.mem_univ _, ?_⟩
             rw [← hEq]; ext z; have := Finset.ext_iff.mp hy z; simp at this ⊢; tauto

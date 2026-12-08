@@ -370,7 +370,7 @@ lemma sum_pos_dev_le {w : Fin 7 → ℝ} {bal : ℝ} (hsum : ∑ i : Fin 7, w i 
     rw [← hbal, add_comm]; exact Finset.sum_sdiff (Finset.subset_univ Spos)
   have hS_nn : 0 ≤ ∑ i ∈ Spos, (w i - 1 / 7) := Finset.sum_nonneg fun i hi => le_of_lt (Finset.mem_filter.mp hi).2
   have hcard_comp : (Finset.univ \ Spos).card = 7 - Spos.card := by
-    rw [Finset.card_sdiff (Finset.subset_univ Spos), Finset.card_univ, Fintype.card_fin]
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ Spos), Finset.card_univ, Fintype.card_fin]
   have hbal_nn : 0 ≤ bal := hbal ▸ Finset.sum_nonneg fun i _ => sq_nonneg _
   have hsq_bound : (∑ i ∈ Spos, (w i - 1 / 7)) ^ 2 ≤ (12 / 7 : ℝ) * bal := by
     by_cases h0 : Spos.card = 0

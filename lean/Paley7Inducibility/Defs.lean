@@ -37,14 +37,18 @@ lemma adj_antisymm {n : ℕ} (T : Tournament n) {i j : Fin n} (h : T.adj i j = t
   · subst hij; rw [T.irrefl] at h; cases h
   · have ht := T.total i j hij
     rw [h] at ht
-    cases hji : T.adj j i <;> simp_all
+    cases hji : T.adj j i
+    · rfl
+    · rw [hji] at ht; cases ht
 
 /-- In a tournament, if `i ≠ j` and `adj i j = false` then `adj j i = true`. -/
 lemma adj_of_ne_false {n : ℕ} (T : Tournament n) {i j : Fin n} (hij : i ≠ j)
     (h : T.adj i j = false) : T.adj j i = true := by
   have ht := T.total i j hij
   rw [h] at ht
-  cases hji : T.adj j i <;> simp_all
+  cases hji : T.adj j i
+  · rw [hji] at ht; cases ht
+  · rfl
 
 /-- Construct a tournament on `n` vertices from a bitmask encoding upper-triangular pairs `i < j`. -/
 def pairBitIndex (n i j : ℕ) : ℕ :=
@@ -100,6 +104,10 @@ def IsEmb {k n : ℕ} (H : Tournament k) (T : Tournament n) (f : Fin k → Fin n
 def Induces {k n : ℕ} (T : Tournament n) (H : Tournament k) (S : Finset (Fin n)) : Prop :=
   ∃ f : Fin k → Fin n, IsEmb H T f ∧ Finset.image f Finset.univ = S
 
+noncomputable instance instDecidableInduces {k n : ℕ} (T : Tournament n) (H : Tournament k)
+    (S : Finset (Fin n)) : Decidable (T.Induces H S) :=
+  Classical.propDecidable _
+
 /-- The number of `k`-subsets of `T` inducing `H`. -/
 noncomputable def countCopy {k n : ℕ} (H : Tournament k) (T : Tournament n) : ℕ :=
   ((Finset.univ : Finset (Fin n)).powersetCard k).filter (fun S => T.Induces H S) |>.card
@@ -119,9 +127,7 @@ def P7 : Tournament 7 where
 
 /-- The 5-vertex strongly connected prime tournament `T₁₁`, obtained by restricting `P₇` to `{0,1,2,3,4}`. -/
 def T11 : Tournament 5 :=
-  P7.induced (fun i : Fin 5 => ⟨i.val, by omega⟩) (fun i j h => by
-    have : i.val = j.val := congrArg Fin.val h
-    exact Fin.ext this)
+  P7.induced (fun i : Fin 5 => ⟨i.val, by omega⟩) (fun i j h => Fin.ext (by simpa using congrArg Fin.val h))
 
 /-- Number of induced copies of `T₁₁` in a tournament `T`. -/
 noncomputable def countT11 {n : ℕ} (T : Tournament n) : ℕ :=
@@ -131,22 +137,29 @@ noncomputable def countT11 {n : ℕ} (T : Tournament n) : ℕ :=
 noncomputable def maxCountT11 (n : ℕ) : ℕ :=
   sSup {c : ℕ | ∃ T : Tournament n, countT11 T = c}
 
-/-- Fast decidable check for whether a 5-tournament is isomorphic to `T₁₁`. -/
-def isT11Bool (T : Tournament 5) : Bool :=
-  (Finset.univ : Finset (Equiv.Perm (Fin 5))).any fun e =>
-    (Finset.univ : Finset (Fin 5)).all fun i =>
-      (Finset.univ : Finset (Fin 5)).all fun j =>
-        T.adj i j == T11.adj (e i) (e j)
+private def vec5 (p0 p1 p2 p3 p4 : Fin 5) : Fin 5 → Fin 5
+  | ⟨0, _⟩ => p0 | ⟨1, _⟩ => p1 | ⟨2, _⟩ => p2 | ⟨3, _⟩ => p3 | ⟨4, _⟩ => p4
 
-lemma isT11Bool_iff (T : Tournament 5) : isT11Bool T = true ↔ T.IsIso T11 := by
-  unfold isT11Bool Tournament.IsIso
-  simp only [Finset.any_eq_true, Finset.all_eq_true, Finset.mem_univ, true_and, beq_iff_eq]
+private lemma aut_T11_trivial_fn :
+    ∀ p0 p1 p2 p3 p4 : Fin 5,
+      let f := vec5 p0 p1 p2 p3 p4
+      (∀ i j : Fin 5, i ≠ j → f i ≠ f j) →
+      (∀ i j : Fin 5, T11.adj i j = T11.adj (f i) (f j)) →
+      p0 = 0 ∧ p1 = 1 ∧ p2 = 2 ∧ p3 = 3 ∧ p4 = 4 := by
+  decide
 
 /-- `T₁₁` has trivial automorphism group (`|Aut(T₁₁)| = 1`). -/
 theorem aut_T11_trivial :
     ∀ e : Equiv.Perm (Fin 5), (∀ i j : Fin 5, T11.adj i j = T11.adj (e i) (e j)) →
       e = Equiv.refl (Fin 5) := by
-  decide
+  intro e he
+  have hvec : ∀ i : Fin 5, vec5 (e 0) (e 1) (e 2) (e 3) (e 4) i = e i := by
+    intro i; fin_cases i <;> rfl
+  have hres := aut_T11_trivial_fn (e 0) (e 1) (e 2) (e 3) (e 4)
+    (fun i j hij => by rw [hvec i, hvec j]; exact fun h => hij (e.injective h))
+    (fun i j => by rw [hvec i, hvec j]; exact he i j)
+  ext i
+  fin_cases i <;> simp [hres]
 
 /-- Every embedding of `T₁₁` onto a given 5-subset `S` is unique. -/
 lemma emb_T11_unique {n : ℕ} (T : Tournament n) {f g : Fin 5 → Fin n}
@@ -181,34 +194,101 @@ lemma emb_T11_unique {n : ℕ} (T : Tournament n) {f g : Fin 5 → Fin n}
 def IsModule {n : ℕ} (T : Tournament n) (M : Finset (Fin n)) : Prop :=
   ∀ v : Fin n, v ∉ M → ∀ u₁ ∈ M, ∀ u₂ ∈ M, T.adj v u₁ = T.adj v u₂
 
+private def isModuleMask (m : Fin 32) : Bool :=
+  let inM (i : Fin 5) : Bool := ((m.val >>> i.val) &&& 1) != 0
+  (List.finRange 5).all fun v =>
+    if inM v then true
+    else (List.finRange 5).all fun u1 =>
+      if !inM u1 then true
+      else (List.finRange 5).all fun u2 =>
+        if !inM u2 then true
+        else T11.adj v u1 == T11.adj v u2
+
+private def popcount5 (m : Fin 32) : Nat :=
+  ((m.val &&& 1) + ((m.val >>> 1) &&& 1) + ((m.val >>> 2) &&& 1) +
+   ((m.val >>> 3) &&& 1) + ((m.val >>> 4) &&& 1))
+
+private lemma T11_prime_mask :
+    ∀ m : Fin 32, isModuleMask m = true →
+      popcount5 m = 0 ∨ popcount5 m = 1 ∨ popcount5 m = 5 := by
+  decide
+
 /-- `T₁₁` is prime (has no non-trivial modules of size 2, 3, or 4). -/
 theorem T11_prime :
     ∀ M : Finset (Fin 5), IsModule T11 M → M.card = 0 ∨ M.card = 1 ∨ M.card = 5 := by
-  decide
+  intro M hM
+  let b (i : Fin 5) : Nat := if i ∈ M then 1 else 0
+  let mv : Nat := b 0 + 2 * b 1 + 4 * b 2 + 8 * b 3 + 16 * b 4
+  have hlt : mv < 32 := by
+    have h0 : b 0 ≤ 1 := by dsimp [b]; split_ifs <;> omega
+    have h1 : b 1 ≤ 1 := by dsimp [b]; split_ifs <;> omega
+    have h2 : b 2 ≤ 1 := by dsimp [b]; split_ifs <;> omega
+    have h3 : b 3 ≤ 1 := by dsimp [b]; split_ifs <;> omega
+    have h4 : b 4 ≤ 1 := by dsimp [b]; split_ifs <;> omega
+    omega
+  let m : Fin 32 := ⟨mv, hlt⟩
+  have hbit : ∀ i : Fin 5, (((m.val >>> i.val) &&& 1) != 0) = decide (i ∈ M) := by
+    intro i; dsimp only [m, mv, b]
+    fin_cases i <;>
+      by_cases c0 : (0 : Fin 5) ∈ M <;> by_cases c1 : (1 : Fin 5) ∈ M <;>
+      by_cases c2 : (2 : Fin 5) ∈ M <;> by_cases c3 : (3 : Fin 5) ∈ M <;>
+      by_cases c4 : (4 : Fin 5) ∈ M <;> simp [c0, c1, c2, c3, c4]
+  have hcard : popcount5 m = M.card := by
+    have hsum : M.card = ∑ i : Fin 5, b i := by
+      dsimp [b]
+      rw [← Finset.sum_filter]
+      simp [Finset.filter_mem_eq_inter]
+    rw [hsum, Fin.sum_univ_five]
+    dsimp only [popcount5, m, mv, b]
+    by_cases c0 : (0 : Fin 5) ∈ M <;> by_cases c1 : (1 : Fin 5) ∈ M <;>
+    by_cases c2 : (2 : Fin 5) ∈ M <;> by_cases c3 : (3 : Fin 5) ∈ M <;>
+    by_cases c4 : (4 : Fin 5) ∈ M <;> simp [c0, c1, c2, c3, c4]
+  have hmod : isModuleMask m = true := by
+    unfold isModuleMask
+    simp only [List.all_eq_true, List.mem_finRange, true_implies]
+    intro v
+    rw [hbit v]
+    by_cases hv : v ∈ M
+    · simp [hv]
+    · simp only [hv, decide_false, Bool.false_eq_true, ↓reduceIte]
+      intro u1; rw [hbit u1]
+      by_cases hu1 : u1 ∈ M
+      · simp only [hu1, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+        intro u2; rw [hbit u2]
+        by_cases hu2 : u2 ∈ M
+        · simp only [hu2, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte, beq_iff_eq]
+          exact hM v hv u1 hu1 u2 hu2
+        · simp [hu2]
+      · simp [hu1]
+  rw [← hcard]
+  exact T11_prime_mask m hmod
 
 /-- `T₁₁` is strongly connected (every vertex reaches every other vertex in at most 4 steps). -/
 def reachesIn (T : Tournament 5) : ℕ → Fin 5 → Fin 5 → Bool
   | 0, u, v => u == v
   | k + 1, u, v =>
       reachesIn T k u v ||
-      (Finset.univ : Finset (Fin 5)).any fun w => T.adj u w && reachesIn T k w v
+      (List.finRange 5).any fun w => T.adj u w && reachesIn T k w v
 
 theorem T11_strongly_connected :
     ∀ u v : Fin 5, reachesIn T11 4 u v = true := by
   decide
 
+/-- Multiplier `{1, 2, 4}` for `Aut(P₇)`. -/
+def p7Mult : Fin 3 → Fin 7
+  | ⟨0, _⟩ => 1
+  | ⟨1, _⟩ => 2
+  | ⟨2, _⟩ => 4
+
 /-- For any two distinct vertices `u ≠ v` in `P₇`, there is an explicit embedding of `T₁₁`
-onto `Fin 7 \ {u, v}` (using the 21-element automorphism group of `P₇`!).
-Note: for any `{u, v} ⊂ Fin 7`, `P₇` is edge-transitive, so there exists `a ∈ {1, 2, 4}` and
-`b ∈ Fin 7` mapping `{5, 6}` to `{u, v}`! -/
+onto `Fin 7 \ {u, v}` (using the 21-element automorphism group of `P₇`!). -/
 def p7AutEmb (a b : Fin 7) (i : Fin 5) : Fin 7 :=
   ⟨(a.val * i.val + b.val) % 7, Nat.mod_lt _ (by decide)⟩
 
 lemma p7Aut_exists_for_pair :
     ∀ u v : Fin 7, u ≠ v →
       ∃ a : Fin 3, ∃ b : Fin 7,
-        let mult : Fin 7 := match a with | ⟨0, _⟩ => 1 | ⟨1, _⟩ => 2 | ⟨2, _⟩ => 4
-        let e := p7AutEmb mult b
+        let e := p7AutEmb (p7Mult a) b
         (∀ i j : Fin 5, i ≠ j → e i ≠ e j) ∧
         (∀ i : Fin 5, e i ≠ u ∧ e i ≠ v) ∧
         (∀ i j : Fin 5, T11.adj i j = P7.adj (e i) (e j)) := by
@@ -218,11 +298,10 @@ lemma p7Aut_exists_for_pair :
 theorem P7_subset5_induces_T11 (S : Finset (Fin 7)) (hcard : S.card = 5) :
     P7.Induces T11 S := by
   have hcompl_card : (Finset.univ \ S).card = 2 := by
-    rw [Finset.card_sdiff (Finset.subset_univ S), Finset.card_univ, Fintype.card_fin, hcard]
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ S), Finset.card_univ, Fintype.card_fin, hcard]
   rcases Finset.card_eq_two.mp hcompl_card with ⟨u, v, huv, hcompl⟩
   rcases p7Aut_exists_for_pair u v huv with ⟨a, b, hinj', hdisj, hadj⟩
-  let mult : Fin 7 := match a with | ⟨0, _⟩ => 1 | ⟨1, _⟩ => 2 | ⟨2, _⟩ => 4
-  let e := p7AutEmb mult b
+  let e := p7AutEmb (p7Mult a) b
   have hinj : Function.Injective e := fun i j hij => by
     by_contra hne
     exact hinj' i j hne hij

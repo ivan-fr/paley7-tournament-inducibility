@@ -289,7 +289,7 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
                 rw [Finset.sum_const, nsmul_eq_mul]
       have hcard_sdiff : (((GoodG φ ×ˢ GoodG φ) \ DisjPairs φ).card : Int) =
           ((GoodG φ).card : Int) ^ 2 - ((DisjPairs φ).card : Int) := by
-        rw [Finset.card_sdiff hsub, Finset.card_product, ← sq, Nat.cast_sub hcard_le, Nat.cast_pow]
+        rw [Finset.card_sdiff_of_subset hsub, Finset.card_product, ← sq, Nat.cast_sub hcard_le, Nat.cast_pow]
       have hsq0 : 0 ≤ (∑ g ∈ GoodG φ, val φ g) ^ 2 := sq_nonneg _
       nlinarith
     · simp only [hP, Bool.false_eq_true, ↓reduceIte]
