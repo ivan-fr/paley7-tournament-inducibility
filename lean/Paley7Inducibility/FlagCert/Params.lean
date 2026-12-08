@@ -373,6 +373,24 @@ def checkHostRange (start len : Nat) : Bool :=
     let hi := start + off.val
     if hhi : hi < 456 then decide (hostCertLHS (host7 ⟨hi, hhi⟩) ≤ certBoundNum) else false
 
+def checkHostOne (hi : Nat) : Bool :=
+  if hhi : hi < 456 then decide (hostCertLHS (host7 ⟨hi, hhi⟩) ≤ certBoundNum) else false
+
+lemma checkHostOne_of_mask {hi m : Nat} (hhi : hi < 456)
+    (hm : host7Mask ⟨hi, hhi⟩ = m)
+    (hok : decide (hostCertLHS (Tournament.ofBitmask 7 m) ≤ certBoundNum) = true) :
+    checkHostOne hi = true := by
+  unfold checkHostOne host7
+  simp only [hhi, ↓reduceDIte, hm, hok]
+
+lemma checkHostRange_of_ones (start len : Nat)
+    (h : ∀ off : Fin len, checkHostOne (start + off.val) = true) :
+    checkHostRange start len = true := by
+  unfold checkHostRange
+  rw [List.all_eq_true]
+  intro off _
+  exact h off
+
 /-- Verify soundness of `t11MaskTable`: every nonzero entry yields a true embedding `T₁₁ → ofBitmask 5 m`. -/
 private def checkT11TableSound : Bool :=
   (List.finRange 1024).all fun m =>
