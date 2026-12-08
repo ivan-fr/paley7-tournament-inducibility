@@ -131,7 +131,7 @@ def T11 : Tournament 5 :=
 
 /-- Number of induced copies of `T₁₁` in a tournament `T`. -/
 noncomputable def countT11 {n : ℕ} (T : Tournament n) : ℕ :=
-  T.countCopy T11
+  Tournament.countCopy T11 T
 
 /-- Maximum number of induced copies of `T₁₁` over all tournaments on `n` vertices. -/
 noncomputable def maxCountT11 (n : ℕ) : ℕ :=
@@ -142,9 +142,8 @@ private def vec5 (p0 p1 p2 p3 p4 : Fin 5) : Fin 5 → Fin 5
 
 private lemma aut_T11_trivial_fn :
     ∀ p0 p1 p2 p3 p4 : Fin 5,
-      let f := vec5 p0 p1 p2 p3 p4
-      (∀ i j : Fin 5, i ≠ j → f i ≠ f j) →
-      (∀ i j : Fin 5, T11.adj i j = T11.adj (f i) (f j)) →
+      (∀ i j : Fin 5, i ≠ j → vec5 p0 p1 p2 p3 p4 i ≠ vec5 p0 p1 p2 p3 p4 j) →
+      (∀ i j : Fin 5, T11.adj i j = T11.adj (vec5 p0 p1 p2 p3 p4 i) (vec5 p0 p1 p2 p3 p4 j)) →
       p0 = 0 ∧ p1 = 1 ∧ p2 = 2 ∧ p3 = 3 ∧ p4 = 4 := by
   decide
 
@@ -250,10 +249,12 @@ theorem T11_prime :
     rw [hbit v]
     by_cases hv : v ∈ M
     · simp [hv]
-    · simp only [hv, decide_false, Bool.false_eq_true, ↓reduceIte]
+    · simp only [hv, decide_false, Bool.false_eq_true, ↓reduceIte,
+        List.all_eq_true, List.mem_finRange, true_implies]
       intro u1; rw [hbit u1]
       by_cases hu1 : u1 ∈ M
-      · simp only [hu1, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+      · simp only [hu1, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
+          List.all_eq_true, List.mem_finRange, true_implies]
         intro u2; rw [hbit u2]
         by_cases hu2 : u2 ∈ M
         · simp only [hu2, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte, beq_iff_eq]
