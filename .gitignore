@@ -1,0 +1,25 @@
+# Build artifacts
+lean/.lake/
+*.olean
+*.ilean
+*.c
+*.o
+__pycache__/
+*.pyc
+.DS_Store
+
+# LaTeX build intermediates (keep paper/main.pdf!)
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.bbl
+paper/*.blg
+
+# Strictly block any local/private solver or search directories
+rust/
+engine/
+private/
+search/
+scratch/
+*.local.*

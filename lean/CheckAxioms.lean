@@ -1,0 +1,9 @@
+import Paley7Inducibility.Main
+
+#print axioms Paley7Inducibility.finite_upper_bound
+#print axioms Paley7Inducibility.maxCountT11_upper_bound
+#print axioms Paley7Inducibility.paley7_inducibility_exact
+#print axioms Paley7Inducibility.countT11_P7Iter
+#print axioms Paley7Inducibility.maxCountT11_lower_bound
+#print axioms Paley7Inducibility.FlagCert.exists_stable_T11_seed
+#print axioms Paley7Inducibility.extremal_is_clean_P7_blowup

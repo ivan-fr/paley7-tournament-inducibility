@@ -1,0 +1,379 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={The Inducibility of the 5-Vertex Paley Subtournament T_11 Is 3/20},
+  pdfauthor={Ivan Besevic (Independent Researcher)}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\T}{\mathcal{T}}
+\newcommand{\Pseven}{P_7}
+\newcommand{\Televen}{T_{11}}
+
+\title{The Inducibility of the 5-Vertex Paley Subtournament $T_{11}$ Is $3/20$:\\
+A Machine-Checked Proof via Quantitative Flag-Algebra Stability}
+
+\author{Ivan Besevic\\
+\small Independent Researcher\\
+\small ORCID: \href{https://orcid.org/0009-0004-4124-1465}{0009-0004-4124-1465}}
+
+\date{December 8, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Let $\Televen$ denote the unique $5$-vertex subtournament of the $7$-vertex Paley tournament $\Pseven$
+(the unique strongly connected, prime, $5$-vertex tournament with score sequence $(1,2,2,2,3)$ and trivial
+automorphism group). Coregliano, Parente, and Sato (2019) conjectured that the inducibility of $\Televen$
+equals $I(\Televen) = 3/20$, achieved asymptotically by iterated balanced blow-ups of $\Pseven$.
+This was the last remaining open strongly connected $5$-vertex tournament inducibility problem.
+
+We resolve this conjecture completely and unconditionally, proving both an explicit finite-order upper bound
+\[
+  800 \cdot \mathrm{count}_{\Televen}(T) \;\le\; n^5 + 7 \cdot 10^{15}\, n^4
+\]
+for every $n \in \N$ and every $n$-vertex tournament $T$, and the exact asymptotic inducibility
+\[
+  I(\Televen) \;=\; \lim_{n \to \infty} \frac{\max_{|V(T)|=n} \mathrm{count}_{\Televen}(T)}{\binom{n}{5}} \;=\; \frac{3}{20}.
+\]
+Our proof operates entirely in the finite setting without Szemeredi's Regularity Lemma, graphons, or
+compactness. It combines (i) an exact rational order-$7$ flag-algebra stability certificate across all $456$
+unlabeled $7$-vertex tournaments, (ii) a $25$-box $7$-dimensional degree-$2$ Bernstein certificate for
+vertex-deletion and single-vertex reorientation stability, (iii) a simultaneous edge-flip closure driven by
+a $32 \times 24$ exact integer contraction grid, and (iv) an exact rational sum-of-squares inequality on the
+$6$-simplex closing a strong induction on $n$. The entire proof has been formally verified in the pure
+kernel of Lean~4.36.0 using strictly the three standard axioms (\texttt{propext}, \texttt{Classical.choice},
+\texttt{Quot.sound}), with zero \texttt{sorry} and zero external trusted checkers.
+\end{abstract}
+
+\section{Introduction}
+
+The \emph{inducibility} $I(H)$ of a $k$-vertex tournament $H$, introduced for graphs by Pippenger and
+Golumbic~\cite{PG75} and studied extensively for tournaments, is the maximum asymptotic induced density of
+$H$ in large tournaments:
+\[
+  I(H) \;=\; \lim_{n \to \infty} \frac{\mathrm{maxCount}_H(n)}{\binom{n}{k}},
+  \qquad
+  \mathrm{maxCount}_H(n) \;=\; \max_{|V(T)|=n} \#\Bigl\{S \in \binom{V(T)}{k} : T[S] \cong H\Bigr\}.
+\]
+For $k \le 4$, the inducibility of every tournament is completely known (see~\cite{CPS19} and the
+references therein). On $5$ vertices there are $12$ isomorphism classes of tournaments, of which $6$ are
+strongly connected. Coregliano, Parente, and Sato~\cite{CPS19} determined or bounded the inducibility of
+small tournaments and formulated a natural conjecture for the unique $5$-vertex subtournament $\Televen$ of
+the $7$-vertex Paley tournament $\Pseven$: since every $5$-subset of $\Pseven$ induces $\Televen$, iterated
+balanced blow-ups of $\Pseven$ yield $I(\Televen) \ge 3/20$, and they conjectured equality.
+Recent work by Burke, Lidicky, Pfender, and Phillips~\cite{BLPP26} resolved the remaining open $5$-vertex
+cases except $\Televen$, establishing a numerical flag-algebra upper bound near $0.15001$ and leaving
+$I(\Televen) = 3/20$ as the final open strongly connected $5$-vertex tournament inducibility problem.
+
+\begin{theorem}[Main Theorem]\label{thm:main}
+For every $n \in \N$ and every tournament $T$ on $n$ vertices,
+\begin{equation}\label{eq:finite-ub}
+  800 \cdot \mathrm{count}_{\Televen}(T) \;\le\; n^5 + 7 \cdot 10^{15}\, n^4.
+\end{equation}
+Consequently, combining~\eqref{eq:finite-ub} with the iterated balanced $\Pseven$ blow-up lower bound
+$n^5 \le 800 \cdot \mathrm{maxCount}_{\Televen}(n) + 1000\, n^4$, we obtain
+\begin{equation}\label{eq:exact-ind}
+  I(\Televen) \;=\; \lim_{n \to \infty} \frac{\mathrm{maxCount}_{\Televen}(n)}{\binom{n}{5}} \;=\; \frac{3}{20}.
+\end{equation}
+\end{theorem}
+
+\subsection{Why a Direct Flag-Algebra Bound Does Not Suffice}
+In an iterated blow-up of $\Pseven$, the extremal density $3/20$ is attained only as a geometric series
+$\frac{21/7^5}{1 - 7/7^5} = \frac{21}{16800} = \frac{1}{800} \cdot 120 = \frac{3}{20}$ over infinitely many
+recursive levels. Any finite-order flag-algebra relaxation sees only bounded-size subtournaments and cannot
+directly distinguish an infinite iterated blow-up from a slightly perturbed finite-level construction
+without incurring a small positive gap (such as $0.15001 - 0.15 = 10^{-5}$).
+
+To obtain the \emph{exact} value $3/20$, we instead use an order-$7$ flag-algebra certificate to prove
+\emph{quantitative structural stability}: every large tournament with $\Televen$-density at least $3/20$
+admits a nearly balanced $7$-partition whose crossing arcs almost everywhere match $\Pseven$. We then
+execute a completely explicit, finite-$n$ stability-to-exact cleaning argument proving that any minimal
+counterexample to~\eqref{eq:finite-ub} with $n \ge N_0 := 10^{15}$ must be a \emph{clean} blow-up of
+$\Pseven$ with all $7$ parts strictly smaller than $n$. Strong induction on $n$, coupled with an exact
+$6$-simplex inequality for the fifth elementary symmetric polynomial, immediately yields a contradiction.
+
+\section{Preliminaries, Blow-Up Decomposition, and the 6-Simplex Inequality}
+
+Let $\Pseven$ be the $7$-vertex Paley tournament on $\Z/7\Z$, where $i \to j$ if and only if
+$j - i \in \{1, 2, 4\} \pmod 7$. Let $\Televen = \Pseven[\{0,1,2,3,4\}]$. Direct finite verification
+(certified by \texttt{decide} in Lean~4) establishes the following elementary structural facts:
+\begin{itemize}
+  \item $\mathrm{Aut}(\Televen) = \{\mathrm{id}\}$, and $\Televen$ is strongly connected and \emph{prime}
+  (it admits no module of size $2$, $3$, or $4$).
+  \item Every $5$-element subset $S \subset \Z/7\Z$ induces a copy of $\Televen$ in $\Pseven$; hence
+  $\mathrm{count}_{\Televen}(\Pseven) = \binom{7}{5} = 21$.
+\end{itemize}
+
+A tournament $T$ on $V$ is a \emph{clean $\Pseven$ blow-up} along a partition $c : V \to \Z/7\Z$ if
+$T(u,v) = \Pseven(c(u), c(v))$ whenever $c(u) \neq c(v)$. Write $A_i = c^{-1}(i)$ and $a_i = |A_i|$.
+Because $\Televen$ is prime, every induced copy of $\Televen$ in a clean $\Pseven$ blow-up either lies
+entirely inside a single fiber $A_i$ or meets $5$ distinct fibers (a \emph{rainbow} $5$-subset), and
+conversely every rainbow $5$-subset induces $\Televen$. Therefore:
+
+\begin{lemma}[Exact Blow-Up Identity]\label{lem:blowup}
+If $T$ is a clean $\Pseven$ blow-up with part sizes $a_0,\dots,a_6$, then
+\[
+  \mathrm{count}_{\Televen}(T) \;=\; e_5(a_0,\dots,a_6) + \sum_{i=0}^{6} \mathrm{count}_{\Televen}(T[A_i]),
+\]
+where $e_5(a_0,\dots,a_6) = \sum_{0 \le i_1 < \dots < i_5 \le 6} a_{i_1} a_{i_2} a_{i_3} a_{i_4} a_{i_5}$.
+\end{lemma}
+
+Iterating balanced $7$-partitions (splitting $n$ into $\lfloor n/7 \rfloor$ and $\lceil n/7 \rceil$ parts)
+gives a concrete tournament $\mathrm{P7Balanced}(n)$ satisfying
+$n^5 \le 800 \cdot \mathrm{count}_{\Televen}(\mathrm{P7Balanced}(n)) + 1000\, n^4$ for all $n \in \N$,
+and exact equality $800 \cdot \mathrm{count}_{\Televen}(\mathrm{P7Iter}(k)) = 7^{5k} - 7^k$ on $n = 7^k$
+vertices.
+
+To close the upper-bound induction over clean $\Pseven$ blow-ups with arbitrary part sizes, we need the
+following sharp inequality on the $6$-simplex.
+
+\begin{lemma}[Exact 6-Simplex Inequality]\label{lem:simplex}
+For all nonnegative integers (or rationals) $a_0,\dots,a_6 \ge 0$,
+\begin{equation}\label{eq:simplex}
+  800\, e_5(a_0,\dots,a_6) + \sum_{i=0}^{6} a_i^5 \;\le\; \Bigl(\sum_{i=0}^{6} a_i\Bigr)^5.
+\end{equation}
+\end{lemma}
+\begin{proof}[Proof outline]
+By homogeneity, let $S = \sum_{i=0}^6 a_i$. Expressing $S^5 - \sum a_i^5 - 800\, e_5(a)$ in symmetric
+variables around the uniform point $a_i = S/7$, we verify an explicit nonnegative rational identity in
+terms of sums of squares of quadratic differences $(a_i - a_j)^2$ and monomials with strictly positive
+coefficients. The identity is verified symbolically by \texttt{ring} and \texttt{positivity} in
+\texttt{SimplexIneq.lean}.
+\end{proof}
+
+\section{Order-7 Flag-Algebra Stability Certificate}
+
+For a tournament $T$ on $n$ vertices and a $5$-vertex embedding $y : [5] \hookrightarrow V(T)$ of
+$\Televen$ (a \emph{$\Televen$-seed}), define an induced $7$-partition
+$P_y = (V_0, \dots, V_6; B)$ of $V(T)$ as follows: assign $y(k) \in V_k$ for $k \in \{0,1,2,3,4\}$, and
+for every $v \notin \mathrm{im}(y)$, inspect its $5$-bit out-neighborhood signature relative to
+$(y(0),\dots,y(4))$. If this signature matches the out-neighborhood of a unique vertex $i \in \Z/7\Z$ in
+$\Pseven$ restricted to $\{0,1,2,3,4\}$, place $v \in V_i$; otherwise place $v \in B$ (the set of
+\emph{bad vertices}). Write
+\[
+  w_i = \frac{|V_i|}{n}, \qquad
+  \varepsilon_B = \frac{|B|}{n}, \qquad
+  \varepsilon_E = \frac{|\{(u,v) \in (V\setminus B)^2 : c(u)\neq c(v),\; T(u,v) \neq \Pseven(c(u),c(v))\}|}{n^2},
+\]
+and $\mathrm{bal} = \sum_{i=0}^6 (w_i - 1/7)^2$.
+
+Every unordered $7$-vertex subtournament is isomorphic to one of $456$ canonical unlabeled $7$-vertex
+tournaments. In \texttt{Classify7.lean} we verify by pure-kernel \texttt{decide} that all $456$ canonical
+tournaments are pairwise non-isomorphic and that every $7$-vertex tournament is isomorphic to a unique
+representative via an explicit permutation witness.
+
+On the $456$ unlabeled $7$-vertex hosts, we construct an exact integer sum-of-squares flag-algebra
+certificate across $15$ typed flag blocks (3 blocks of type size $3$ and $12$ blocks of type size $5$,
+total rank $65$, with every integer entry bounded in magnitude by $10^8$). With multiplier
+$\mu = 160000 / 1000000 = 4/25$ and common integer scale $S = 50000$, the certificate verifies on all
+$456$ canonical $7$-vertex hosts $H$ the exact integer inequality
+\begin{equation}\label{eq:flag-cert}
+  \mathrm{defect}(H) + \mu \cdot \bigl(p_{\Televen}(H) - \tfrac{3}{20}\bigr) + \mathrm{SOS}(H)
+  \;\le\; \frac{4396693559}{900000000000}.
+\end{equation}
+Here $\mathrm{defect}(H)$ is the exact $7$-vertex local density encoding
+$\mathbb{E}_{y}[8\,\varepsilon_B(P_y) + 50\,\varepsilon_E(P_y) + 140\,\mathrm{bal}(P_y)]$
+weighted by the indicator that $y$ is a $\Televen$-seed. The exact certificate is stored in \texttt{certs/t11\_stability\_cert.json} (SHA-256 digest
+\texttt{\footnotesize b60973809001434b1b599614350d08d3f8e13d9d060a7a14a0dd5ea86107b387}),
+sharded into $12$ Lean modules (\texttt{Shard01.lean}--\texttt{Shard12.lean}), and independently verified
+in pure Python rational arithmetic by \texttt{verifier/verify\_cert.py}.
+
+Averaging~\eqref{eq:flag-cert} over all ordered embeddings $f : [7] \hookrightarrow V(T)$ via finite
+double counting (bounding the $O(1/n)$ flag-overlap error from the $65$ rank-$1$ terms explicitly using the
+$10^8$ entry bound) yields:
+
+\begin{proposition}[Finite-$n$ Quantitative Stability]\label{prop:stability}
+Let $n \ge N_0 := 10^{15}$ and let $T$ be an $n$-vertex tournament with
+$20 \cdot \mathrm{count}_{\Televen}(T) \ge 3 \binom{n}{5}$. Then there exists a $7$-partition
+$P = (V_0,\dots,V_6; B)$ of $V(T)$ such that
+\begin{equation}\label{eq:stability}
+  8\,\varepsilon_B + 50\,\varepsilon_E + 140 \sum_{i=0}^{6} \left(w_i - \frac{1}{7}\right)^2
+  \;\le\; \frac{1}{30}.
+\end{equation}
+\end{proposition}
+In particular,~\eqref{eq:stability} immediately forces $\varepsilon_B \le 1/240$,
+$\varepsilon_E \le 1/1500$, and $D := \sqrt{\mathrm{bal}} \le 1/64$.
+
+\section{Stability-to-Exact Cleaning via 25-Box 7D Bernstein Certification}
+
+Suppose for contradiction that~\eqref{eq:finite-ub} fails, and let $n \ge N_0$ be minimal (note that for
+$n < N_0$, $800 \cdot \mathrm{count}_{\Televen}(T) \le 800 \binom{n}{5} \le 7 n^5 \le 7 N_0 n^4$ holds
+trivially). Let $T$ be an $n$-vertex tournament maximizing $\mathrm{count}_{\Televen}(T)$, so
+$800 \cdot \mathrm{count}_{\Televen}(T) > n^5 + 7 N_0 n^4$. For every vertex $v \in V(T)$, applying the
+induction hypothesis to $T - v$ gives
+\[
+  800 \cdot \deg_{\Televen}(T, v) \;>\;
+  \bigl(n^5 - (n-1)^5\bigr) + 7 N_0 \bigl(n^4 - (n-1)^4\bigr) \;>\; 5 n^4,
+\]
+that is, $24 \cdot \deg_{\Televen}(T, v) / n^4 > 3/20$ for \emph{every} vertex $v \in V(T)$. Moreover,
+maximality of $T$ implies $\mathrm{count}_{\Televen}(T') \le \mathrm{count}_{\Televen}(T)$ for every
+tournament $T'$ obtained by reorienting arcs of $T$.
+
+\subsection{5-Type Vertex-Degree and Single-Vertex Reorientation Polynomials}
+Given a partition $P = (V_0,\dots,V_6;B)$ and a vertex $v$, let $p_r \in [0,1]$ be the out-degree fraction
+of $v$ into $V_r \setminus \{v\}$ (normalized by $|V_r|$), and let $x_r \in [0,1]$ be the arc density from
+$N^+(v) \cap V_r$ to $N^-(v) \cap V_r$. Classifying every $4$-subset $S \subset V \setminus (B \cup \{v\})$
+with no internal bad crossing arcs according to its part-multiplicity profile ($1\text{-}1\text{-}1\text{-}1$,
+$4\text{-}0$, $2\text{-}1\text{-}1$, $2\text{-}2$, or $3\text{-}1$---noting that profile $2\text{-}2$
+contributes zero copies of $\Televen$ because $\Televen$ is prime!) yields two explicit degree-$4$
+polynomials $F_{\mathrm{full}}(w, p, x)$ and $G_{\mathrm{reor}}(w, p, x)$ (formalized in
+\texttt{Bernstein/Soundness.lean} and \texttt{Bernstein/VertexDeg.lean}) satisfying:
+\begin{align}
+  \frac{24\,\deg_{\Televen}(T,v)}{n^4} &\;\le\;
+    F_{\mathrm{full}}(w, p, x) + 4\,\varepsilon_B + 6\,\varepsilon_E, \label{eq:pass1-ub} \\
+  \frac{24\,(\deg_{\Televen}(T,v) - \deg_{\Televen}(T'_0,v))}{n^4} &\;\le\;
+    G_{\mathrm{reor}}(w, p, x) + 12\,\varepsilon_B\bigl(\tfrac{1}{7}+D\bigr) B_S(p)
+    + 8\,\varepsilon_E + \frac{360}{n}, \label{eq:reorV-ub}
+\end{align}
+where $T'_0$ is obtained from $T$ by reorienting only the crossing arcs between $v$ and $V_1,\dots,V_6$ to
+match vertex $0$ of $\Pseven$, and $B_S(p) = \sum_{j=1}^6 q_j$ with $q_j = 1 - p_j$ for $j \in \{1,2,4\}$
+and $q_j = p_j$ for $j \in \{3,5,6\}$. When $B = \emptyset$ and every vertex has at most $d_0 n$ bad
+crossing neighbors, a tighter counting bound on bad-arc $4$-subsets replaces~\eqref{eq:reorV-ub} by
+\begin{equation}\label{eq:reorA-ub}
+  \frac{24\,(\deg_{\Televen}(T,v) - \deg_{\Televen}(T'_0,v))}{n^4} \;\le\;
+    G_{\mathrm{reor}}(w, p, x) + \Bigl(192\bigl(\tfrac{1}{7}+D\bigr)^2 + 48\, d_0\Bigr) \varepsilon_E.
+\end{equation}
+
+Crucially, $F_{\mathrm{full}}$ is algebraically invariant under the $42$-element symmetry group
+$G = \mathrm{Aut}(\Pseven) \times \{\mathrm{id}, \mathrm{negFlip}\}$ (where $\mathrm{negFlip}$ sends
+$j \mapsto -j$, $p_j \mapsto 1 - p_{-j}$, $x_j \mapsto x_{-j}$), while $G_{\mathrm{reor}}$ and $B_S$ are
+invariant under the $6$-element stabilizer $G_0 = \{j \mapsto \pm a j : a \in \{1,2,4\}\}$.
+
+\subsection{Pure-Integer 7D Degree-2 Bernstein Verification (25 Boxes)}
+On any axis-aligned box $B = \prod_{j=0}^6 [A_j/K, B_j/K] \subset [0,1]^7$, each variable $p_j$ enters
+$F_{\mathrm{full}}$ and $G_{\mathrm{reor}}$ with degree at most $2$ after maximizing each $x_r \in [0,1]$
+via the exact integer quadratic upper bound $\lceil \max_{x\in[0,1]}(Ax + B(1-x) + Cx(1-x))\rceil$ (for
+$C \ge 0$). Expanding in the $7$-dimensional tensor-product degree-$2$ Bernstein basis reduces global
+polynomial bounds over $B$ to exact integer inequalities on the $3^7 = 2187$ Bernstein control points,
+verified directly by \texttt{decide} in Lean~4 (\texttt{Bernstein/Engine.lean},
+\texttt{Pass1Boxes1--2.lean}, \texttt{ShellBoxes1--3.lean}, \texttt{CubeBoxes.lean}):
+
+\begin{center}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Stage & Region / Orbits & Boxes & Certified Bound / Role \\
+\midrule
+Pass 1 (Non-$\Pseven$) & $5$ half-cube $G$-orbits $\{0,1,3,7,13\}$ & $5$ & $F_{\mathrm{full}} + 4\varepsilon_B + 6\varepsilon_E < 3/20$ \\
+Pass 1 ($\Pseven$ high dev.) & $|S| \in \{4,5,6\}$ ($6$ $G_0$-orbits) & $6$ & $F_{\mathrm{full}} + 4\varepsilon_B + 6\varepsilon_E < 3/20$ \\
+Shells on $V$ & $|S| \in \{1,2,3\}$ ($8$ $G_0$-orbits) & $8$ & RHS of~\eqref{eq:reorV-ub} $\le -1/2401 + 360/n$ \\
+Inner Shell on $V$ & $q_1 \in [1/6, 1/4]$, $q_j \le 1/4$ & $1$ & RHS of~\eqref{eq:reorV-ub} $\le -1/2401 + 360/n$ \\
+Cube on $V$ & $[0, 1/6]^6$ & $1$ & Slope $(57 - 2040 D - 520 \varepsilon_B)/2401$ \\
+Shells on $A$ & $[1/8, 1/4]$ and $[1/10, 1/8]$ & $2$ & $(13 - 270 D_A)/2401$, $(10.8 - 255 D_A)/2401$ \\
+Cubes on $A$ & $[0, 1/8]^6$ and $[0, 1/10]^6$ & $2$ & $(66 - 2150 D_A)/2401$, $(72 - 2200 D_A)/2401$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Partition Cleaning and Simultaneous-Flip Closure}
+By Pass~1 and the $9$ Shell boxes on $V$, every vertex $v \in V(T)$ lies in the $[0, 1/6]^6$-neighborhood
+of a unique $\Pseven$-corner $c(v) \in \Z/7\Z$. Applying the $[0,1/6]^6$ contraction slope bounds each
+vertex's bad crossing degree into $V$ by $d_V n$. Defining the clean $7$-partition $A_k = c^{-1}(k)$
+(with empty bad set $B_A = \emptyset$), every vertex that moves from $V_i$ to $A_k$ ($k \neq i$) disagrees
+with $\Pseven$ on at least $3$ parts outside $\{i,k\}$, yielding tight bounds on the moved fraction, the
+new bad-arc density $\varepsilon_{E,A}$, the new $\ell_2$ balance defect $D_A \le 1/60$, and uniform
+per-part deviations $q_j^A(v) \le 1/4$.
+
+On $A$, a pure-kernel $32 \times 24$ integer grid over $(D, \varepsilon_B) \in [0, 1/64] \times [0, 1/240]$
+($533$ feasible cells intersecting $8\varepsilon_B + 140 D^2 \le 1/30$) simultaneously certifies:
+\begin{enumerate}
+  \item Elimination of $[1/8, 1/4]$, followed by two contraction iterations on $[0, 1/8]^6$ yielding $d_{8,2}$.
+  \item Elimination of $[1/10, 1/8]$ using $d_{8,2}$, followed by two contraction iterations on $[0, 1/10]^6$
+  yielding $d_{\max} = d_{10,2}$.
+  \item Strict positivity of the Stage~B simultaneous-flip margin:
+  \begin{equation}\label{eq:simflip-margin}
+    3\,\varepsilon_{E,A} + 2\, d_{\max}^2 + 129\bigl(\tfrac{1}{7}+D_A\bigr)^2 d_{\max}
+    \;<\;
+    \frac{2836}{34300} - \frac{121}{100}\, D_A - 16\, D_A^2 - 100\, D_A^3.
+  \end{equation}
+\end{enumerate}
+
+Let $T'$ be the clean $\Pseven$ blow-up obtained from $T$ by simultaneously flipping all $E_{\mathrm{bad}}$
+bad crossing arcs of $A$ to match $\Pseven$. In \texttt{Bernstein/SimFlip.lean} we prove that flipping any
+single bad crossing arc $(u,v)$ in a clean $\Pseven$ blow-up increases $\mathrm{count}_{\Televen}$ by at
+least $(\frac{2836}{34300} - \frac{121}{100} D_A - 16 D_A^2 - 100 D_A^3) n^3$ (using an exact $24 \times 24$
+integer interval grid bounding the projected gradient norm of the single-arc gain polynomial by $121/100$),
+while the total interference of all $5$-subsets containing two or more bad crossing arcs is bounded above
+by $E_{\mathrm{bad}} \cdot (3\,\varepsilon_{E,A} + 2 d_{\max}^2 + 129(1/7+D_A)^2 d_{\max}) n^3$.
+Hence~\eqref{eq:simflip-margin} implies $\mathrm{count}_{\Televen}(T) < \mathrm{count}_{\Televen}(T')$
+whenever $E_{\mathrm{bad}} > 0$, contradicting maximality of $T$.
+
+Therefore $E_{\mathrm{bad}} = 0$: $T$ is a clean $\Pseven$ blow-up with all $7$ part sizes
+$a_i \le (\frac{1}{7} + \frac{1}{60}) n < n$. Applying Lemma~\ref{lem:blowup}, the strong induction
+hypothesis on each $T[A_i]$, Lemma~\ref{lem:simplex}, and $\sum_{i=0}^6 a_i^4 \le (\sum_{i=0}^6 a_i)^4 = n^4$
+yields
+\[
+  800 \cdot \mathrm{count}_{\Televen}(T)
+  \;\le\; 800\, e_5(a) + \sum_{i=0}^{6} \bigl(a_i^5 + 7 N_0 a_i^4\bigr)
+  \;\le\; n^5 + 7 N_0 n^4,
+\]
+contradicting our assumption on $T$ and completing the proof of Theorem~\ref{thm:main}.
+
+\section{Formal Verification in Lean 4.36.0}
+
+The entire proof is formalized in Lean~4.36.0 with Mathlib~v4.36.0 in the public repository
+\url{https://github.com/ivan-fr/paley7-tournament-inducibility}. Every finite combinatorial check
+(classification of all $456$ order-$7$ tournaments, all $12$ flag-algebra shards, all $25$ Bernstein boxes,
+the $24 \times 24$ gradient grid, and the $32 \times 24$ cleaning grid) is executed inside the pure Lean
+kernel via \texttt{decide} (with zero \texttt{native\_decide}, zero \texttt{sorry}, and zero custom axioms).
+Running \texttt{lake env lean CheckAxioms.lean} confirms that all seven exported theorems---including
+\texttt{finite\_upper\_bound} and \texttt{paley7\_inducibility\_exact} in namespace
+\texttt{Paley7Inducibility}---depend strictly on the standard Lean axioms
+\texttt{[propext, Classical.choice, Quot.sound]}.
+
+\paragraph{Acknowledgments.}
+The author acknowledges assistance from Google Gemini Neon during the formalization and verification
+engineering of the Lean~4 proof.
+
+\begin{thebibliography}{9}
+
+\bibitem{BLPP26}
+E.~Burke, B.~Lidicky, F.~Pfender, and M.~Phillips,
+\emph{Inducibility of 5-vertex tournaments},
+arXiv:2602.18625 (2026).
+
+\bibitem{CPS19}
+L.~N.~Coregliano, R.~F.~Parente, and C.~M.~Sato,
+\emph{On the maximum density of fixed strongly connected subtournaments},
+Electronic Journal of Combinatorics \textbf{26}(1) (2019), \#P1.44;
+arXiv:1505.05200.
+
+\bibitem{PG75}
+N.~Pippenger and M.~C.~Golumbic,
+\emph{The inducibility of graphs},
+Journal of Combinatorial Theory, Series B \textbf{19}(3) (1975), 189--203.
+
+\bibitem{Raz07}
+A.~A.~Razborov,
+\emph{Flag algebras},
+Journal of Symbolic Logic \textbf{72}(4) (2007), 1239--1282.
+
+\end{thebibliography}
+
+\end{document}
