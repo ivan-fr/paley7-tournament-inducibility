@@ -11,11 +11,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Cache Lean core build
+        id: cache-core
+        uses: actions/cache@v4
+        with:
+          path: lean/.lake/build
+          key: lean-core-v1-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json', 'lean/Paley7Inducibility/Defs.lean', 'lean/Paley7Inducibility/SimplexIneq.lean', 'lean/Paley7Inducibility/LowerBound.lean', 'lean/Paley7Inducibility/Classify7.lean', 'lean/Paley7Inducibility/FlagCert/Params.lean', 'lean/Paley7Inducibility/Bernstein/Engine.lean') }}
       - name: Install elan
+        if: steps.cache-core.outputs.cache-hit != 'true'
         run: |
           curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
       - name: Fetch Mathlib cache and build core modules
+        if: steps.cache-core.outputs.cache-hit != 'true'
         working-directory: lean
         run: |
           lake exe cache get
@@ -44,57 +52,86 @@ jobs:
         include:
           - shard: flag-01
             targets: Paley7Inducibility.FlagCert.Shard01
+            file: lean/Paley7Inducibility/FlagCert/Shard01.lean
           - shard: flag-02
             targets: Paley7Inducibility.FlagCert.Shard02
+            file: lean/Paley7Inducibility/FlagCert/Shard02.lean
           - shard: flag-03
             targets: Paley7Inducibility.FlagCert.Shard03
+            file: lean/Paley7Inducibility/FlagCert/Shard03.lean
           - shard: flag-04
             targets: Paley7Inducibility.FlagCert.Shard04
+            file: lean/Paley7Inducibility/FlagCert/Shard04.lean
           - shard: flag-05
             targets: Paley7Inducibility.FlagCert.Shard05
+            file: lean/Paley7Inducibility/FlagCert/Shard05.lean
           - shard: flag-06
             targets: Paley7Inducibility.FlagCert.Shard06
+            file: lean/Paley7Inducibility/FlagCert/Shard06.lean
           - shard: flag-07
             targets: Paley7Inducibility.FlagCert.Shard07
+            file: lean/Paley7Inducibility/FlagCert/Shard07.lean
           - shard: flag-08
             targets: Paley7Inducibility.FlagCert.Shard08
+            file: lean/Paley7Inducibility/FlagCert/Shard08.lean
           - shard: flag-09
             targets: Paley7Inducibility.FlagCert.Shard09
+            file: lean/Paley7Inducibility/FlagCert/Shard09.lean
           - shard: flag-10
             targets: Paley7Inducibility.FlagCert.Shard10
+            file: lean/Paley7Inducibility/FlagCert/Shard10.lean
           - shard: flag-11
             targets: Paley7Inducibility.FlagCert.Shard11
+            file: lean/Paley7Inducibility/FlagCert/Shard11.lean
           - shard: flag-12
             targets: Paley7Inducibility.FlagCert.Shard12
+            file: lean/Paley7Inducibility/FlagCert/Shard12.lean
           - shard: pass1-1
             targets: Paley7Inducibility.Bernstein.Pass1Boxes1
+            file: lean/Paley7Inducibility/Bernstein/Pass1Boxes1.lean
           - shard: pass1-2
             targets: Paley7Inducibility.Bernstein.Pass1Boxes2
+            file: lean/Paley7Inducibility/Bernstein/Pass1Boxes2.lean
           - shard: shell-1
             targets: Paley7Inducibility.Bernstein.ShellBoxes1
+            file: lean/Paley7Inducibility/Bernstein/ShellBoxes1.lean
           - shard: shell-2
             targets: Paley7Inducibility.Bernstein.ShellBoxes2
+            file: lean/Paley7Inducibility/Bernstein/ShellBoxes2.lean
           - shard: shell-3
             targets: Paley7Inducibility.Bernstein.ShellBoxes3
+            file: lean/Paley7Inducibility/Bernstein/ShellBoxes3.lean
           - shard: cube
             targets: Paley7Inducibility.Bernstein.CubeBoxes
+            file: lean/Paley7Inducibility/Bernstein/CubeBoxes.lean
           - shard: soundness
             targets: Paley7Inducibility.Bernstein.Soundness
+            file: lean/Paley7Inducibility/Bernstein/Soundness.lean
     steps:
       - uses: actions/checkout@v4
+      - name: Cache Lean shard build
+        id: cache-shard
+        uses: actions/cache@v4
+        with:
+          path: /tmp/shard-build
+          key: lean-shard-v1-${{ matrix.shard }}-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json', 'lean/Paley7Inducibility/Defs.lean', 'lean/Paley7Inducibility/SimplexIneq.lean', 'lean/Paley7Inducibility/LowerBound.lean', 'lean/Paley7Inducibility/Classify7.lean', 'lean/Paley7Inducibility/FlagCert/Params.lean', 'lean/Paley7Inducibility/Bernstein/Engine.lean', matrix.file) }}
       - name: Install elan
+        if: steps.cache-shard.outputs.cache-hit != 'true'
         run: |
           curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
       - name: Fetch Mathlib cache
+        if: steps.cache-shard.outputs.cache-hit != 'true'
         working-directory: lean
         run: lake exe cache get
       - name: Download core build artifacts
+        if: steps.cache-shard.outputs.cache-hit != 'true'
         uses: actions/download-artifact@v4
         with:
           name: lean-build-core
           path: lean/.lake/build
       - name: Build shard targets and stage delta
+        if: steps.cache-shard.outputs.cache-hit != 'true'
         working-directory: lean
         run: |
           python3 -c '
@@ -140,20 +177,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Cache Lean flag-avg build
+        id: cache-flag-avg
+        uses: actions/cache@v4
+        with:
+          path: /tmp/shard-build
+          key: lean-flag-avg-v1-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json', 'lean/Paley7Inducibility/Defs.lean', 'lean/Paley7Inducibility/SimplexIneq.lean', 'lean/Paley7Inducibility/LowerBound.lean', 'lean/Paley7Inducibility/Classify7.lean', 'lean/Paley7Inducibility/FlagCert/*.lean', 'lean/Paley7Inducibility/Bernstein/Engine.lean', 'lean/Paley7Inducibility/Bernstein/CombTables.lean') }}
       - name: Install elan
+        if: steps.cache-flag-avg.outputs.cache-hit != 'true'
         run: |
           curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
       - name: Fetch Mathlib cache
+        if: steps.cache-flag-avg.outputs.cache-hit != 'true'
         working-directory: lean
         run: lake exe cache get
       - name: Download core and flag shard artifacts
+        if: steps.cache-flag-avg.outputs.cache-hit != 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: lean-build-*
           path: lean/.lake/build
           merge-multiple: true
       - name: Build CanonBridge and FiniteAvg
+        if: steps.cache-flag-avg.outputs.cache-hit != 'true'
         working-directory: lean
         run: |
           python3 -c '
@@ -200,20 +247,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Cache Lean vertex-simflip build
+        id: cache-vertex-simflip
+        uses: actions/cache@v4
+        with:
+          path: /tmp/shard-build
+          key: lean-vertex-simflip-v1-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json', 'lean/Paley7Inducibility/Defs.lean', 'lean/Paley7Inducibility/SimplexIneq.lean', 'lean/Paley7Inducibility/LowerBound.lean', 'lean/Paley7Inducibility/Classify7.lean', 'lean/Paley7Inducibility/FlagCert/*.lean', 'lean/Paley7Inducibility/Bernstein/*.lean') }}
       - name: Install elan
+        if: steps.cache-vertex-simflip.outputs.cache-hit != 'true'
         run: |
           curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
       - name: Fetch Mathlib cache
+        if: steps.cache-vertex-simflip.outputs.cache-hit != 'true'
         working-directory: lean
         run: lake exe cache get
       - name: Download prior build artifacts
+        if: steps.cache-vertex-simflip.outputs.cache-hit != 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: lean-build-*
           path: lean/.lake/build
           merge-multiple: true
       - name: Build VertexDeg and SimFlip
+        if: steps.cache-vertex-simflip.outputs.cache-hit != 'true'
         working-directory: lean
         run: |
           python3 -c '
