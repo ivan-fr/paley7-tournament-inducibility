@@ -37,8 +37,8 @@ def cleanBlowupOf {n : ℕ} (T : Tournament n) (part : Fin n → Fin 7) : Tourna
   irrefl u := by simp [T.irrefl]
   total u v huv := by
     by_cases hp : part u = part v
-    · simp only [hp, hp.symm, ↓reduceIte]; exact T.total u v huv
-    · simp only [hp, Ne.symm hp, ↓reduceIte]; exact P7.total (part u) (part v) hp
+    · rw [if_pos hp, if_pos hp.symm]; exact T.total u v huv
+    · rw [if_neg hp, if_neg (Ne.symm hp)]; exact P7.total (part u) (part v) hp
 
 lemma cleanBlowupOf_isClean {n : ℕ} (T : Tournament n) (part : Fin n → Fin 7) :
     IsCleanP7Blowup (cleanBlowupOf T part) part := by
@@ -54,30 +54,34 @@ def badNeighOf {n : ℕ} (T : Tournament n) (part : Fin n → Fin 7) (u : Fin n)
   (Finset.univ : Finset (Fin n)).filter fun w =>
     part u ≠ part w ∧ T.adj u w ≠ P7.adj (part u) (part w)
 
+private lemma flip_ne_adj' {n : ℕ} (T : Tournament n) (part : Fin n → Fin 7) {u v : Fin n}
+    (hp : part u ≠ part v) (h : T.adj u v ≠ P7.adj (part u) (part v)) :
+    T.adj v u ≠ P7.adj (part v) (part u) := by
+  have huv : u ≠ v := fun heq => hp (by rw [heq])
+  rw [T.total v u (Ne.symm huv), P7.total (part v) (part u) (Ne.symm hp)]
+  intro heq; exact h (Bool.not_inj.mp heq)
+
+private lemma ne_bool_eq_not {a b : Bool} (h : a ≠ b) : a = !b := by
+  cases a <;> cases b <;> simp at h ⊢
+
 lemma sum_card_badNeighOf_eq {n : ℕ} (T : Tournament n) (part : Fin n → Fin 7) :
     (∑ u : Fin n, (badNeighOf T part u).card) = 2 * (badEdges T part).card := by
   let AllBad := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
     part uv.1 ≠ part uv.2 ∧ T.adj uv.1 uv.2 ≠ P7.adj (part uv.1) (part uv.2)
   have hsum : ∑ u : Fin n, (badNeighOf T part u).card = AllBad.card := by
-    simp only [badNeighOf, AllBad, Finset.card_filter, Finset.sum_product]
+    simp only [badNeighOf, AllBad, Finset.card_filter]
+    exact (Fintype.sum_prod_type (fun uv : Fin n × Fin n =>
+      if part uv.1 ≠ part uv.2 ∧ T.adj uv.1 uv.2 ≠ P7.adj (part uv.1) (part uv.2) then 1 else 0)).symm
   rw [hsum]
   let GtBad := AllBad.filter fun uv => uv.2.val < uv.1.val
   have hgt_eq : GtBad.card = (badEdges T part).card := by
     refine Finset.card_bij (fun uv _ => (uv.2, uv.1)) ?_ ?_ ?_
     · intro uv huv; rcases Finset.mem_filter.mp huv with ⟨hB, hlt⟩
       rcases (Finset.mem_filter.mp hB).2 with ⟨hp, hadj⟩
-      have hne : uv.1 ≠ uv.2 := fun h => hp (by rw [h])
-      have hadj' : T.adj uv.2 uv.1 ≠ P7.adj (part uv.2) (part uv.1) := by
-        rcases T.total_cases uv.1 uv.2 hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-          rcases P7.total_cases (part uv.1) (part uv.2) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, Ne.symm hp, hadj'⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, Ne.symm hp, flip_ne_adj' T part hp hadj⟩
     · intro p1 _ p2 _ h; rcases Prod.mk.inj h with ⟨h2, h1⟩; exact Prod.ext h1 h2
     · intro uv huv; rcases (Finset.mem_filter.mp huv).2 with ⟨hlt, hp, hadj⟩
-      have hne : uv.1 ≠ uv.2 := fun h => hp (by rw [h])
-      have hadj' : T.adj uv.2 uv.1 ≠ P7.adj (part uv.2) (part uv.1) := by
-        rcases T.total_cases uv.1 uv.2 hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-          rcases P7.total_cases (part uv.1) (part uv.2) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
-      exact ⟨(uv.2, uv.1), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, Ne.symm hp, hadj'⟩, hlt⟩, rfl⟩
+      exact ⟨(uv.2, uv.1), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, Ne.symm hp, flip_ne_adj' T part hp hadj⟩, hlt⟩, rfl⟩
   have hdisj : Disjoint (badEdges T part) GtBad := by
     rw [Finset.disjoint_left]; intro uv h1 h2
     have a1 := (Finset.mem_filter.mp h1).2.1; have a2 := (Finset.mem_filter.mp h2).2; omega
@@ -162,37 +166,26 @@ private lemma iv_mem_scale {a : Int × Int} (c : Int) {x : ℝ}
   unfold ivScale; split_ifs with hc
   · have hcR : (0 : ℝ) ≤ (c : ℝ) := by exact_mod_cast hc
     simp only [Int.cast_mul]; constructor <;> nlinarith
-  · have hcR : (c : ℝ) ≤ 0 := by have : c ≤ 0 := by omega; exact_mod_cast this
+  · have hc0 : c ≤ 0 := by omega
+    have hcR : (c : ℝ) ≤ 0 := by exact_mod_cast hc0
     simp only [Int.cast_mul]; constructor <;> nlinarith
 
 private lemma iv_mem_mul {a b : Int × Int} {x y : ℝ}
     (hx : (a.1 : ℝ) ≤ x ∧ x ≤ (a.2 : ℝ)) (hy : (b.1 : ℝ) ≤ y ∧ y ≤ (b.2 : ℝ)) :
     ((ivMul a b).1 : ℝ) ≤ x * y ∧ x * y ≤ ((ivMul a b).2 : ℝ) := by
   unfold ivMul; dsimp only
-  have hlo : min (min ((a.1 : ℝ) * b.1) ((a.1 : ℝ) * b.2)) (min ((a.2 : ℝ) * b.1) ((a.2 : ℝ) * b.2)) ≤ x * y := by
-    have h1 : 0 ≤ (x - a.1) * (y - b.1) := by nlinarith
-    have h2 : 0 ≤ (x - a.1) * (b.2 - y) := by nlinarith
-    have h3 : 0 ≤ (a.2 - x) * (y - b.1) := by nlinarith
-    have h4 : 0 ≤ (a.2 - x) * (b.2 - y) := by nlinarith
-    by_cases hx0 : 0 ≤ x <;> by_cases hy0 : 0 ≤ y
-    · exact le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (by nlinarith))
-    · by_cases ha2 : 0 ≤ (a.2 : ℝ)
-      · exact le_trans (min_le_right _ _) (le_trans (min_le_left _ _) (by nlinarith))
-      · exact le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (by nlinarith))
-    · by_cases hb2 : 0 ≤ (b.2 : ℝ)
-      · exact le_trans (min_le_left _ _) (le_trans (min_le_right _ _) (by nlinarith))
-      · exact le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (by nlinarith))
-    · exact le_trans (min_le_right _ _) (le_trans (min_le_right _ _) (by nlinarith))
-  have hhi : x * y ≤ max (max ((a.1 : ℝ) * b.1) ((a.1 : ℝ) * b.2)) (max ((a.2 : ℝ) * b.1) ((a.2 : ℝ) * b.2)) := by
-    by_cases hx0 : 0 ≤ x <;> by_cases hy0 : 0 ≤ y
-    · exact le_trans (by nlinarith) (le_trans (le_max_right _ _) (le_max_right _ _))
-    · by_cases ha1 : 0 ≤ (a.1 : ℝ)
-      · exact le_trans (by nlinarith) (le_trans (le_max_right _ _) (le_max_left _ _))
-      · exact le_trans (by nlinarith) (le_trans (le_max_left _ _) (le_max_left _ _))
-    · by_cases hb1 : 0 ≤ (b.1 : ℝ)
-      · exact le_trans (by nlinarith) (le_trans (le_max_left _ _) (le_max_right _ _))
-      · exact le_trans (by nlinarith) (le_trans (le_max_left _ _) (le_max_left _ _))
-    · exact le_trans (by nlinarith) (le_trans (le_max_left _ _) (le_max_left _ _))
+  have hstep1 : min ((a.1 : ℝ) * y) ((a.2 : ℝ) * y) ≤ x * y ∧ x * y ≤ max ((a.1 : ℝ) * y) ((a.2 : ℝ) * y) := by
+    by_cases hy0 : 0 ≤ y
+    · exact ⟨le_trans (min_le_left _ _) (by nlinarith), le_trans (by nlinarith) (le_max_right _ _)⟩
+    · exact ⟨le_trans (min_le_right _ _) (by nlinarith), le_trans (by nlinarith) (le_max_left _ _)⟩
+  have hstep2 : ∀ c : ℝ, min (c * (b.1 : ℝ)) (c * (b.2 : ℝ)) ≤ c * y ∧ c * y ≤ max (c * (b.1 : ℝ)) (c * (b.2 : ℝ)) := by
+    intro c; by_cases hc0 : 0 ≤ c
+    · exact ⟨le_trans (min_le_left _ _) (by nlinarith), le_trans (by nlinarith) (le_max_right _ _)⟩
+    · exact ⟨le_trans (min_le_right _ _) (by nlinarith), le_trans (by nlinarith) (le_max_left _ _)⟩
+  have hlo : min (min ((a.1 : ℝ) * b.1) ((a.1 : ℝ) * b.2)) (min ((a.2 : ℝ) * b.1) ((a.2 : ℝ) * b.2)) ≤ x * y :=
+    le_trans (min_le_min (hstep2 a.1).1 (hstep2 a.2).1) hstep1.1
+  have hhi : x * y ≤ max (max ((a.1 : ℝ) * b.1) ((a.1 : ℝ) * b.2)) (max ((a.2 : ℝ) * b.1) ((a.2 : ℝ) * b.2)) :=
+    le_trans hstep1.2 (max_le_max (hstep2 a.1).2 (hstep2 a.2).2)
   exact ⟨by push_cast; exact hlo, by push_cast; exact hhi⟩
 
 private lemma iv_sq_le_sqMax {a : Int × Int} {x : ℝ}
@@ -205,6 +198,7 @@ private lemma iv_sq_le_sqMax {a : Int × Int} {x : ℝ}
 
 /-- Exact single-arc cubic drop inequality on the simplex `∑ w_r = 1`, `∑ (w_r - 1/7)^2 ≤ DA^2`:
   `2836 / 34300 - (121 / 100) * DA - 16 * DA^2 - 100 * DA^3 ≤ rain(w) - nr(w, p0, p1)`. -/
+set_option maxHeartbeats 800000 in
 theorem simFlip_singleArc_poly_lb {w : Fin 7 → ℝ} {DA p0 p1 : ℝ}
     (hwsum : ∑ r : Fin 7, w r = 1)
     (hDA0 : 0 ≤ DA) (hbal : ∑ r : Fin 7, (w r - 1 / 7) ^ 2 ≤ DA ^ 2)
@@ -232,27 +226,15 @@ theorem simFlip_singleArc_poly_lb {w : Fin 7 → ℝ} {DA p0 p1 : ℝ}
     have h1 : δ r ^ 2 ≤ DA ^ 2 := le_trans (Finset.single_le_sum (fun j _ => sq_nonneg (δ j)) (Finset.mem_univ r)) hδ_sq
     rw [abs_le]; constructor <;> nlinarith [sq_nonneg (δ r - DA), sq_nonneg (δ r + DA)]
   have hprod2 : ∀ a b : Fin 7, |δ a * δ b| ≤ (δ a ^ 2 + δ b ^ 2) / 2 := fun a b => by
-    rw [abs_mul, abs_le]; constructor <;> nlinarith [sq_nonneg (|δ a| - |δ b|), sq_abs (δ a), sq_abs (δ b)]
-  have hq3 : ∀ a b c : Fin 7, |δ a * δ b + δ a * δ c + δ b * δ c| ≤ DA ^ 2 := fun a b c => by
-    have h1 := hprod2 a b; have h2 := hprod2 a c; have h3 := hprod2 b c
-    have hsq : ∀ r, δ r ^ 2 ≤ DA ^ 2 := fun r => le_trans (Finset.single_le_sum (fun j _ => sq_nonneg (δ j)) (Finset.mem_univ r)) hδ_sq
-    have hle : δ a ^ 2 + δ b ^ 2 + δ c ^ 2 ≤ 3 * DA ^ 2 := by linarith [hsq a, hsq b, hsq c]
-    -- Even tighter when a, b, c distinct: `δ a^2 + δ b^2 + δ c^2 ≤ DA^2`; and when repeated: `≤ 3*DA^2`!
-    -- Wait: we need `|δ a*δ b + δ a*δ c + δ b*δ c| ≤ δ a^2 + δ b^2 + δ c^2` (ALWAYS TRUE by AM-GM!),
-    -- so we'll prove that sharper version below!
-    linarith [abs_add_le (δ a * δ b) (δ a * δ c + δ b * δ c), abs_add_le (δ a * δ c) (δ b * δ c),
-      show δ a ^ 2 + δ b ^ 2 + δ c ^ 2 ≤ 3 * DA ^ 2 from hle]
-  -- Actually prove the sharp `|δ a * δ b + δ a * δ c + δ b * δ c| ≤ δ a^2 + δ b^2 + δ c^2` and `|δ a * δ b * δ c| ≤ DA^3`!
+    rw [abs_mul]; nlinarith [sq_nonneg (|δ a| - |δ b|), sq_abs (δ a), sq_abs (δ b)]
   have hq3_sharp : ∀ a b c : Fin 7, |δ a * δ b + δ a * δ c + δ b * δ c| ≤ δ a ^ 2 + δ b ^ 2 + δ c ^ 2 := fun a b c => by
     have h1 := hprod2 a b; have h2 := hprod2 a c; have h3 := hprod2 b c
-    have htri := le_trans (abs_add_le (δ a * δ b) (δ a * δ c + δ b * δ c))
-      (add_le_add_left (abs_add_le (δ a * δ c) (δ b * δ c)) _)
-    linarith
+    linarith [abs_add_le (δ a * δ b) (δ a * δ c + δ b * δ c), abs_add_le (δ a * δ c) (δ b * δ c)]
   have hc3 : ∀ a b c : Fin 7, |δ a * δ b * δ c| ≤ DA ^ 3 := fun a b c => by
     rw [abs_mul, abs_mul]
     have ha := hδ_le a; have hb := hδ_le b; have hc := hδ_le c
     have h1 : |δ a| * |δ b| ≤ DA * DA := mul_le_mul ha hb (abs_nonneg _) hDA0
-    have h2 : |δ a| * |δ b| * |δ c| ≤ DA * DA * DA := mul_le_mul h1 hc (abs_nonneg _) (by positivity)
+    have h2 : |δ a| * |δ b| * |δ c| ≤ DA * DA * DA := mul_le_mul h1 hc (abs_nonneg _) (mul_nonneg hDA0 hDA0)
     linarith [show DA * DA * DA = DA ^ 3 by ring]
   -- Define exact linear gradient `g : Fin 7 → ℝ` (times 49):
   let g : Fin 7 → ℝ := fun r => match r with
@@ -364,13 +346,13 @@ theorem simFlip_singleArc_poly_lb {w : Fin 7 → ℝ} {DA p0 p1 : ℝ}
     -- Now let `cShift : ℝ := (c14 : ℝ) / (14 * (M3 : ℝ))`: since `∑ δ_r = 0`, `∑ g_r * δ_r = ∑ (g_r - cShift) * δ_r`!
     let cShift : ℝ := (c14 : ℝ) / (14 * (M3 : ℝ))
     have hsq_sum : ∑ r : Fin 7, (g r - cShift) ^ 2 ≤ ((49 * (121 / 100 : ℝ)) ^ 2) := by
-      have hd0 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg0m) (a := (c14, c14)) ⟨le_refl _, le_refl _⟩)
-      have hd1 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg1m) (a := (c14, c14)) ⟨le_refl _, le_refl _⟩)
-      have hd2 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg2m) (a := (c14, c14)) ⟨le_refl _, le_refl _⟩)
-      have hd3 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg3m) (a := (c14, c14)) ⟨le_refl _, le_refl _⟩)
-      have hd4 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg4m) (a := (c14, c14)) ⟨le_refl _, le_refl _⟩)
-      have hd5 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg5m) (a := (c14, c14)) ⟨le_refl _, le_refl _⟩)
-      have hd6 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg6m) (a := (c14, c14)) ⟨le_refl _, le_refl _⟩)
+      have hd0 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg0m) (b := (c14, c14)) ⟨le_refl _, le_refl _⟩)
+      have hd1 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg1m) (b := (c14, c14)) ⟨le_refl _, le_refl _⟩)
+      have hd2 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg2m) (b := (c14, c14)) ⟨le_refl _, le_refl _⟩)
+      have hd3 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg3m) (b := (c14, c14)) ⟨le_refl _, le_refl _⟩)
+      have hd4 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg4m) (b := (c14, c14)) ⟨le_refl _, le_refl _⟩)
+      have hd5 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg5m) (b := (c14, c14)) ⟨le_refl _, le_refl _⟩)
+      have hd6 := iv_sq_le_sqMax (iv_mem_sub (iv_mem_scale 14 hg6m) (b := (c14, c14)) ⟨le_refl _, le_refl _⟩)
       have hcellR : (10000 : ℝ) * ((ivSqMax (ivSub (ivScale 14 g0I) (c14, c14)) : ℝ) +
           (ivSqMax (ivSub (ivScale 14 g1I) (c14, c14)) : ℝ) +
           (ivSqMax (ivSub (ivScale 14 g2I) (c14, c14)) : ℝ) +
@@ -398,7 +380,7 @@ theorem simFlip_singleArc_poly_lb {w : Fin 7 → ℝ} {DA p0 p1 : ℝ}
     have hcs : (∑ r : Fin 7, (g r - cShift) * δ r) ^ 2 ≤ (∑ r : Fin 7, (g r - cShift) ^ 2) * (∑ r : Fin 7, δ r ^ 2) :=
       Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun r => g r - cShift) δ
     have hprod_le : (∑ r : Fin 7, (g r - cShift) * δ r) ^ 2 ≤ ((49 * (121 / 100 : ℝ)) * DA) ^ 2 := by
-      have h1 := mul_le_mul hsq_sum hδ_sq (Finset.sum_nonneg fun r _ => sq_nonneg _) (by positivity)
+      have h1 := mul_le_mul hsq_sum hδ_sq (Finset.sum_nonneg fun r _ => sq_nonneg _) (sq_nonneg _)
       nlinarith
     rw [hshift_eq]
     nlinarith [sq_nonneg (-(∑ r : Fin 7, (g r - cShift) * δ r) - 49 * (121 / 100 : ℝ) * DA)]
@@ -551,6 +533,7 @@ and `T.adj w u = true`), let:
 * `NR1(e)` = ALL non-rainbow 5-subsets `S` containing `{u, w}` with `e` as the UNIQUE bad edge in `S`
   that induce `T₁₁` in `T`.
 Then `6 * (|Rain(e)| - |NR1(e)|) ≥ n^3 * (2836/34300 - (121/100)*DA - 16*DA^2 - 100*DA^3)`! -/
+set_option maxHeartbeats 1600000 in
 lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : Fin n → Fin 7)
     {u w : Fin n} (hpuw : P7.adj (part u) (part w) = true) (hTwu : T.adj w u = true)
     {DA : ℝ} (hDA0 : 0 ≤ DA)
@@ -570,10 +553,13 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
   have hTuv_f : T.adj u w = false := T.adj_antisymm hTwu
   -- Apply `p7_arc_transitive` to obtain an automorphism `σ : Fin 7 ≃ Fin 7` of `P₇` with `σ 0 = part u`, `σ 1 = part w`!
   rcases p7_arc_transitive (part u) (part w) hpuw with ⟨a, b, hσ_inj, hσ_adj, hσ0, hσ1⟩
-  let mult : Fin 7 := match a with | ⟨0, _⟩ => 1 | ⟨1, _⟩ => 2 | ⟨2, _⟩ => 4
-  let σFn : Fin 7 → Fin 7 := fun x => ⟨(mult.val * x.val + b.val) % 7, Nat.mod_lt _ (by decide)⟩
-  let σ : Equiv.Perm (Fin 7) := Equiv.ofBijective σFn (Finite.injective_iff_bijective.mp hσ_inj)
-  have hσ_eq : ∀ x y : Fin 7, P7.adj (σ x) (σ y) = P7.adj x y := hσ_adj
+  dsimp only at hσ_inj hσ_adj hσ0 hσ1
+  let σFn : Fin 7 → Fin 7 := fun x =>
+    ⟨((match a with | ⟨0, _⟩ => (1 : Fin 7) | ⟨1, _⟩ => 2 | ⟨2, _⟩ => 4).val * x.val + b.val) % 7,
+      Nat.mod_lt _ (by decide)⟩
+  have hσ_inj' : Function.Injective σFn := fun x y h => hσ_inj x y h
+  let σ : Equiv.Perm (Fin 7) := Equiv.ofBijective σFn (Finite.injective_iff_bijective.mp hσ_inj')
+  have hσ_eq : ∀ x y : Fin 7, P7.adj (σ x) (σ y) = P7.adj x y := fun x y => hσ_adj x y
   have hσ_0 : σ 0 = part u := hσ0
   have hσ_1 : σ 1 = part w := hσ1
   -- Define relabeled partition `qPart v := σ.symm (part v)`: then `qPart u = 0`, `qPart w = 1`, and `P7.adj (qPart x) (qPart y) = P7.adj (part x) (part y)`!
@@ -629,7 +615,8 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
           have hxw : x ≠ w := (Finset.mem_erase.mp hx).1
           have hq0 : qPart x ≠ 0 := fun h => hxu (hSinj x hxS u huS (σ.symm.injective (h.trans hqu.symm)))
           have hq1 : qPart x ≠ 1 := fun h => hxw (hSinj x hxS w hwS (σ.symm.injective (h.trans hqw.symm)))
-          generalize qPart x = r' at hq0 hq1 ⊢; fin_cases r' <;> simp_all
+          generalize qPart x = r' at hq0 hq1 ⊢
+          fin_cases r' <;> first | exact absurd rfl hq0 | exact absurd rfl hq1 | decide
         · rw [Finset.card_image_of_injOn (fun x hx y hy h =>
             hSinj x (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx))
                   y (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hy)) (σ.symm.injective h)), hcard3]
@@ -856,6 +843,22 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
         · intro t ht; rcases Finset.mem_image.mp ht with ⟨k, _, rfl⟩; fin_cases k <;> assumption
         · rw [hScard, Finset.card_image_of_injective _ hf5, Finset.card_fin]
       exact ⟨hf5, (induces_T11_iff_isT11Fn T S f5 hf5 himg).mp hSind⟩
+    have hclean_f5 : ∀ (f5 : Fin 5 → Fin n),
+        f5 0 = u → f5 1 = w → (∀ k, f5 k ∈ S) → Function.Injective f5 →
+        ∀ p q : Fin 5, qPart (f5 p) ≠ qPart (f5 q) → ¬ (p = 0 ∧ q = 1) → ¬ (p = 1 ∧ q = 0) →
+        T.adj (f5 p) (f5 q) = P7.adj (qPart (f5 p)) (qPart (f5 q)) := by
+      intro f5 hf0 hf1 hfS hfinj p q hqp h01 h10
+      apply hclean_q (f5 p) (f5 q) (hfS p) (hfS q) hqp
+      intro hEq
+      have m1 : f5 p ∈ ({u, w} : Finset (Fin n)) := hEq ▸ by simp
+      have m2 : f5 q ∈ ({u, w} : Finset (Fin n)) := hEq ▸ by simp
+      simp only [Finset.mem_insert, Finset.mem_singleton, ← hf0, ← hf1] at m1 m2
+      have hpq : p ≠ q := fun h => hqp (by rw [h])
+      rcases m1 with h1 | h1 <;> rcases m2 with h2 | h2
+      · exact hpq (hfinj (h1.trans h2.symm))
+      · exact h01 ⟨hfinj h1, hfinj h2⟩
+      · exact h10 ⟨hfinj h1, hfinj h2⟩
+      · exact hpq (hfinj (h1.trans h2.symm))
     -- First rule out ANY repeated part `r ∉ {0, 1}` among `{x, y, z}` via `simFlip_nonrainbow_other_impossible`!
     have hno_rep_out : ∀ a b c : Fin n, ({a, b, c} : Finset (Fin n)) = {x, y, z} →
         a ≠ b → a ≠ c → b ≠ c → qPart a = qPart b → qPart a ≠ 0 → qPart a ≠ 1 → False := by
@@ -882,22 +885,8 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
         rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · have := (this p).mp (by simp); simp [h1, h2] at this
         · have := (this q).mp (by simp); simp [h1, h2] at this
-      have hadj_eq : (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj =
-          fun p q =>
-            let parts : Fin 5 → Fin 7 | 0 => 0 | 1 => 1 | 2 => r | 3 => r | 4 => f
-            if p == q then false
-            else match p, q with
-            | 0, 1 => false | 1, 0 => true
-            | 2, 3 => e23 | 3, 2 => !e23
-            | 2, 4 => if f == r then e24 else P7.adj r f
-            | 4, 2 => if f == r then !e24 else P7.adj f r
-            | 3, 4 => if f == r then e34 else P7.adj r f
-            | 4, 3 => if f == r then !e34 else P7.adj f r
-            | 0, 4 => if f == 0 then e24 else P7.adj 0 f
-            | 4, 0 => if f == 0 then !e24 else P7.adj f 0
-            | 1, 4 => if f == 1 then e24 else P7.adj 1 f
-            | 4, 1 => if f == 1 then !e24 else P7.adj f 1
-            | _, _ => P7.adj (parts p) (parts q) := by
+      have hfalse : isT11Fn (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj = false := by
+        convert simFlip_nonrainbow_other_impossible r r f e23 e24 e34 hqa0 hqa1 rfl using 2
         funext p q
         fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
         all_goals first
@@ -920,8 +909,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
           | (simpa [hqu, hqab] using hclean_q b u hbS huS (by rw [hqu, ← hqab]; exact hqa0) (hne_pair _ _ hbS huS (Or.inl ⟨hbu, hbw⟩)))
           | (simpa [hqw, hqab] using hclean_q w b hwS hbS (by rw [hqw, ← hqab]; exact Ne.symm hqa1) (hne_pair _ _ hwS hbS (Or.inr ⟨hbu, hbw⟩)))
           | (simpa [hqw, hqab] using hclean_q b w hbS hwS (by rw [hqw, ← hqab]; exact hqa1) (hne_pair _ _ hbS hwS (Or.inl ⟨hbu, hbw⟩)))
-      rw [hadj_eq, simFlip_nonrainbow_other_impossible r r f e23 e24 e34 hqa0 hqa1 rfl] at ht11
-      cases ht11
+      rw [hfalse] at ht11; cases ht11
     -- Count how many of `{x, y, z}` lie in `A₀` (`c0`) and `A₁` (`c1`)!
     let R0 := ({x, y, z} : Finset (Fin n)).filter fun t => qPart t = 0
     let R1 := ({x, y, z} : Finset (Fin n)).filter fun t => qPart t = 1
@@ -946,13 +934,14 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
       have hyo := (Finset.mem_filter.mp (hRo_eq.symm ▸ by simp : y ∈ Ro)).2
       have hzo := (Finset.mem_filter.mp (hRo_eq.symm ▸ by simp : z ∈ Ro)).2
       have hqxy : qPart x ≠ qPart y := fun h => hno_rep_out x y z rfl hxy hxz hyz h hxo.1 hxo.2
-      have hqxz : qPart x ≠ qPart z := fun h => hno_rep_out x z y (by ext t; simp; tauto) hxz hxy (Ne.symm hyz) h hxo.1 hxo.2
-      have hqyz : qPart y ≠ qPart z := fun h => hno_rep_out y z x (by ext t; simp; tauto) hyz (Ne.symm hxy) (Ne.symm hxz) h hyo.1 hyo.2
+      have hqxz : qPart x ≠ qPart z := fun h => hno_rep_out x z y (by ext t; simp only [Finset.mem_insert, Finset.mem_singleton]; exact ⟨by rintro (rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl) <;> simp⟩) hxz hxy (Ne.symm hyz) h hxo.1 hxo.2
+      have hqyz : qPart y ≠ qPart z := fun h => hno_rep_out y z x (by ext t; simp only [Finset.mem_insert, Finset.mem_singleton]; exact ⟨by rintro (rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl) <;> simp⟩) hyz (Ne.symm hxy) (Ne.symm hxz) h hyo.1 hyo.2
       apply hNotRain; intro a ha b hb hp
       have hq : qPart a = qPart b := by dsimp [qPart]; rw [hp]
       rw [← hS_eq] at ha hb; simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
       rcases ha with rfl | rfl | rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl | rfl | rfl
-      all_goals first | rfl | (rw [hqu, hqw] at hq; cases hq) | (rw [hqw, hqu] at hq; cases hq)
+      all_goals first
+        | rfl | (rw [hqu, hqw] at hq; cases hq) | (rw [hqw, hqu] at hq; cases hq)
         | exact absurd hq.symm hxo.1 | exact absurd hq hxo.1 | exact absurd hq.symm hxo.2 | exact absurd hq hxo.2
         | exact absurd hq.symm hyo.1 | exact absurd hq hyo.1 | exact absurd hq.symm hyo.2 | exact absurd hq hyo.2
         | exact absurd hq.symm hzo.1 | exact absurd hq hzo.1 | exact absurd hq.symm hzo.2 | exact absurd hq hzo.2
@@ -972,21 +961,11 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
       have hqy : qPart y = 0 := (Finset.mem_filter.mp (hR0_eq.symm ▸ by simp : y ∈ R0)).2
       have hqz : qPart z = 0 := (Finset.mem_filter.mp (hR0_eq.symm ▸ by simp : z ∈ R0)).2
       rcases hmk_t11 x y z hxS hyS hzS hxne.1 hxne.2 hyne.1 hyne.2 hzne.1 hzne.2 hxy hxz hyz with ⟨hf5, ht11⟩
-      have hadj_eq : (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => x | 3 => y | 4 => z) hf5).adj =
-          fun p q =>
-            if p == q then false
-            else match p, q with
-            | 0, 1 => false | 1, 0 => true
-            | 2, 1 | 3, 1 | 4, 1 => true | 1, 2 | 1, 3 | 1, 4 => false
-            | 0, 2 => T.adj u x | 2, 0 => !(T.adj u x)
-            | 0, 3 => T.adj u y | 3, 0 => !(T.adj u y)
-            | 0, 4 => T.adj u z | 4, 0 => !(T.adj u z)
-            | 2, 3 => T.adj x y | 3, 2 => !(T.adj x y)
-            | 2, 4 => T.adj x z | 4, 2 => !(T.adj x z)
-            | 3, 4 => T.adj y z | 4, 3 => !(T.adj y z)
-            | _, _ => false := by
+      have hcnt2 := (simFlip_nonrainbow_41 (T.adj u x) (T.adj u y) (T.adj u z) (T.adj x y) (T.adj x z) (T.adj y z)).1 (by
+        convert ht11 using 2; symm
         funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
-        all_goals first | rfl | exact hTuv_f | exact hTwu
+        all_goals first
+          | rfl | exact hTuv_f | exact hTwu
           | exact hnot_T u x (Ne.symm hxne.1) | exact hnot_T u y (Ne.symm hyne.1) | exact hnot_T u z (Ne.symm hzne.1)
           | exact hnot_T x y hxy | exact hnot_T x z hxz | exact hnot_T y z hyz
           | (have h1 := hclean_q x w hxS hwS (by rw [hqx, hqw]; decide) (hne_pair _ _ hxS hwS (Or.inl hxne)); rw [hqx, hqw] at h1; exact h1.trans (by decide))
@@ -994,9 +973,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
           | (have h1 := hclean_q z w hzS hwS (by rw [hqz, hqw]; decide) (hne_pair _ _ hzS hwS (Or.inl hzne)); rw [hqz, hqw] at h1; exact h1.trans (by decide))
           | (have h1 := hclean_q w x hwS hxS (by rw [hqx, hqw]; decide) (hne_pair _ _ hwS hxS (Or.inr hxne)); rw [hqx, hqw] at h1; exact h1.trans (by decide))
           | (have h1 := hclean_q w y hwS hyS (by rw [hqy, hqw]; decide) (hne_pair _ _ hwS hyS (Or.inr hyne)); rw [hqy, hqw] at h1; exact h1.trans (by decide))
-          | (have h1 := hclean_q w z hwS hzS (by rw [hqz, hqw]; decide) (hne_pair _ _ hwS hzS (Or.inr hzne)); rw [hqz, hqw] at h1; exact h1.trans (by decide))
-      rw [hadj_eq] at ht11
-      have hcnt2 := (simFlip_nonrainbow_41 (T.adj u x) (T.adj u y) (T.adj u z) (T.adj x y) (T.adj x z) (T.adj y z)).1 ht11
+          | (have h1 := hclean_q w z hwS hzS (by rw [hqz, hqw]; decide) (hne_pair _ _ hwS hzS (Or.inr hzne)); rw [hqz, hqw] at h1; exact h1.trans (by decide)))
       -- Exactly 2 of `{x, y, z}` are in `A0out` and 1 is in `A0in` -> `S ∈ B_000`!
       have hmem_B000 : S ∈ B_000 := by
         have hfx : x ∈ (partFiber qPart 0).erase u := Finset.mem_erase.mpr ⟨hxne.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hqx⟩⟩
@@ -1004,14 +981,20 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
         have hfz : z ∈ (partFiber qPart 0).erase u := Finset.mem_erase.mpr ⟨hzne.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hqz⟩⟩
         cases hux : T.adj u x <;> cases huy : T.adj u y <;> cases huz : T.adj u z <;> simp [hux, huy, huz] at hcnt2
         · refine Finset.mem_image.mpr ⟨({y, z}, x), Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨fun t ht => by
-            simp at ht; rcases ht with rfl | rfl <;> exact Finset.mem_filter.mpr ⟨by assumption, by assumption⟩, by simp [hyz]⟩,
-            Finset.mem_filter.mpr ⟨hfx, T.adj_of_ne_false (Ne.symm hxne.1) hux⟩⟩, ?_⟩; rw [← hS_eq]; ext t; simp; tauto
+            simp at ht; rcases ht with rfl | rfl; exact Finset.mem_filter.mpr ⟨hfy, huy⟩; exact Finset.mem_filter.mpr ⟨hfz, huz⟩, by simp [hyz]⟩,
+            Finset.mem_filter.mpr ⟨hfx, T.adj_of_ne_false (Ne.symm hxne.1) hux⟩⟩, ?_⟩
+          rw [← hS_eq]; ext t; simp only [Finset.mem_insert, Finset.mem_singleton]
+          exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
         · refine Finset.mem_image.mpr ⟨({x, z}, y), Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨fun t ht => by
-            simp at ht; rcases ht with rfl | rfl <;> exact Finset.mem_filter.mpr ⟨by assumption, by assumption⟩, by simp [hxz]⟩,
-            Finset.mem_filter.mpr ⟨hfy, T.adj_of_ne_false (Ne.symm hyne.1) huy⟩⟩, ?_⟩; rw [← hS_eq]; ext t; simp; tauto
+            simp at ht; rcases ht with rfl | rfl; exact Finset.mem_filter.mpr ⟨hfx, hux⟩; exact Finset.mem_filter.mpr ⟨hfz, huz⟩, by simp [hxz]⟩,
+            Finset.mem_filter.mpr ⟨hfy, T.adj_of_ne_false (Ne.symm hyne.1) huy⟩⟩, ?_⟩
+          rw [← hS_eq]; ext t; simp only [Finset.mem_insert, Finset.mem_singleton]
+          exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
         · refine Finset.mem_image.mpr ⟨({x, y}, z), Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨fun t ht => by
-            simp at ht; rcases ht with rfl | rfl <;> exact Finset.mem_filter.mpr ⟨by assumption, by assumption⟩, by simp [hxy]⟩,
-            Finset.mem_filter.mpr ⟨hfz, T.adj_of_ne_false (Ne.symm hzne.1) huz⟩⟩, ?_⟩; rw [← hS_eq]; ext t; simp; tauto
+            simp at ht; rcases ht with rfl | rfl; exact Finset.mem_filter.mpr ⟨hfx, hux⟩; exact Finset.mem_filter.mpr ⟨hfy, huy⟩, by simp [hxy]⟩,
+            Finset.mem_filter.mpr ⟨hfz, T.adj_of_ne_false (Ne.symm hzne.1) huz⟩⟩, ?_⟩
+          rw [← hS_eq]; ext t; simp only [Finset.mem_insert, Finset.mem_singleton]
+          exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
       exact Finset.mem_union_left _ (Finset.mem_union_right _ hmem_B000)
     -- Case 2: `(0, 3)` -> `B_111` (via `simFlip_nonrainbow_41.2`)
     · by_cases h03 : R1.card = 3
@@ -1020,21 +1003,11 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
         have hqy : qPart y = 1 := (Finset.mem_filter.mp (hR1_eq.symm ▸ by simp : y ∈ R1)).2
         have hqz : qPart z = 1 := (Finset.mem_filter.mp (hR1_eq.symm ▸ by simp : z ∈ R1)).2
         rcases hmk_t11 x y z hxS hyS hzS hxne.1 hxne.2 hyne.1 hyne.2 hzne.1 hzne.2 hxy hxz hyz with ⟨hf5, ht11⟩
-        have hadj_eq : (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => x | 3 => y | 4 => z) hf5).adj =
-            fun p q =>
-              if p == q then false
-              else match p, q with
-              | 0, 1 => false | 1, 0 => true
-              | 0, 2 | 0, 3 | 0, 4 => true | 2, 0 | 3, 0 | 4, 0 => false
-              | 1, 2 => T.adj w x | 2, 1 => !(T.adj w x)
-              | 1, 3 => T.adj w y | 3, 1 => !(T.adj w y)
-              | 1, 4 => T.adj w z | 4, 1 => !(T.adj w z)
-              | 2, 3 => T.adj x y | 3, 2 => !(T.adj x y)
-              | 2, 4 => T.adj x z | 4, 2 => !(T.adj x z)
-              | 3, 4 => T.adj y z | 4, 3 => !(T.adj y z)
-              | _, _ => false := by
+        have hcnt1 := (simFlip_nonrainbow_41 (T.adj w x) (T.adj w y) (T.adj w z) (T.adj x y) (T.adj x z) (T.adj y z)).2 (by
+          convert ht11 using 2; symm
           funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
-          all_goals first | rfl | exact hTuv_f | exact hTwu
+          all_goals first
+            | rfl | exact hTuv_f | exact hTwu
             | exact hnot_T w x (Ne.symm hxne.2) | exact hnot_T w y (Ne.symm hyne.2) | exact hnot_T w z (Ne.symm hzne.2)
             | exact hnot_T x y hxy | exact hnot_T x z hxz | exact hnot_T y z hyz
             | (have h1 := hclean_q u x huS hxS (by rw [hqx, hqu]; decide) (hne_pair _ _ huS hxS (Or.inr hxne)); rw [hqx, hqu] at h1; exact h1.trans (by decide))
@@ -1042,23 +1015,33 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
             | (have h1 := hclean_q u z huS hzS (by rw [hqz, hqu]; decide) (hne_pair _ _ huS hzS (Or.inr hzne)); rw [hqz, hqu] at h1; exact h1.trans (by decide))
             | (have h1 := hclean_q x u hxS huS (by rw [hqx, hqu]; decide) (hne_pair _ _ hxS huS (Or.inl hxne)); rw [hqx, hqu] at h1; exact h1.trans (by decide))
             | (have h1 := hclean_q y u hyS huS (by rw [hqy, hqu]; decide) (hne_pair _ _ hyS huS (Or.inl hyne)); rw [hqy, hqu] at h1; exact h1.trans (by decide))
-            | (have h1 := hclean_q z u hzS huS (by rw [hqz, hqu]; decide) (hne_pair _ _ hzS huS (Or.inl hzne)); rw [hqz, hqu] at h1; exact h1.trans (by decide))
-        rw [hadj_eq] at ht11
-        have hcnt1 := (simFlip_nonrainbow_41 (T.adj w x) (T.adj w y) (T.adj w z) (T.adj x y) (T.adj x z) (T.adj y z)).2 ht11
+            | (have h1 := hclean_q z u hzS huS (by rw [hqz, hqu]; decide) (hne_pair _ _ hzS huS (Or.inl hzne)); rw [hqz, hqu] at h1; exact h1.trans (by decide)))
         have hmem_B111 : S ∈ B_111 := by
           have hfx : x ∈ (partFiber qPart 1).erase w := Finset.mem_erase.mpr ⟨hxne.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hqx⟩⟩
           have hfy : y ∈ (partFiber qPart 1).erase w := Finset.mem_erase.mpr ⟨hyne.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hqy⟩⟩
           have hfz : z ∈ (partFiber qPart 1).erase w := Finset.mem_erase.mpr ⟨hzne.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hqz⟩⟩
           cases hwx : T.adj w x <;> cases hwy : T.adj w y <;> cases hwz : T.adj w z <;> simp [hwx, hwy, hwz] at hcnt1
           · refine Finset.mem_image.mpr ⟨({x, y}, z), Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨fun t ht => by
-              simp at ht; rcases ht with rfl | rfl <;> exact Finset.mem_filter.mpr ⟨by assumption, T.adj_of_ne_false (by assumption) (by assumption)⟩, by simp [hxy]⟩,
-              Finset.mem_filter.mpr ⟨hfz, hwz⟩⟩, ?_⟩; rw [← hS_eq]; ext t; simp; tauto
+              simp at ht; rcases ht with rfl | rfl
+              · exact Finset.mem_filter.mpr ⟨hfx, T.adj_of_ne_false (Ne.symm hxne.2) hwx⟩
+              · exact Finset.mem_filter.mpr ⟨hfy, T.adj_of_ne_false (Ne.symm hyne.2) hwy⟩, by simp [hxy]⟩,
+              Finset.mem_filter.mpr ⟨hfz, hwz⟩⟩, ?_⟩
+            rw [← hS_eq]; ext t; simp only [Finset.mem_insert, Finset.mem_singleton]
+            exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
           · refine Finset.mem_image.mpr ⟨({x, z}, y), Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨fun t ht => by
-              simp at ht; rcases ht with rfl | rfl <;> exact Finset.mem_filter.mpr ⟨by assumption, T.adj_of_ne_false (by assumption) (by assumption)⟩, by simp [hxz]⟩,
-              Finset.mem_filter.mpr ⟨hfy, hwy⟩⟩, ?_⟩; rw [← hS_eq]; ext t; simp; tauto
+              simp at ht; rcases ht with rfl | rfl
+              · exact Finset.mem_filter.mpr ⟨hfx, T.adj_of_ne_false (Ne.symm hxne.2) hwx⟩
+              · exact Finset.mem_filter.mpr ⟨hfz, T.adj_of_ne_false (Ne.symm hzne.2) hwz⟩, by simp [hxz]⟩,
+              Finset.mem_filter.mpr ⟨hfy, hwy⟩⟩, ?_⟩
+            rw [← hS_eq]; ext t; simp only [Finset.mem_insert, Finset.mem_singleton]
+            exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
           · refine Finset.mem_image.mpr ⟨({y, z}, x), Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨fun t ht => by
-              simp at ht; rcases ht with rfl | rfl <;> exact Finset.mem_filter.mpr ⟨by assumption, T.adj_of_ne_false (by assumption) (by assumption)⟩, by simp [hyz]⟩,
-              Finset.mem_filter.mpr ⟨hfx, hwx⟩⟩, ?_⟩; rw [← hS_eq]; ext t; simp; tauto
+              simp at ht; rcases ht with rfl | rfl
+              · exact Finset.mem_filter.mpr ⟨hfy, T.adj_of_ne_false (Ne.symm hyne.2) hwy⟩
+              · exact Finset.mem_filter.mpr ⟨hfz, T.adj_of_ne_false (Ne.symm hzne.2) hwz⟩, by simp [hyz]⟩,
+              Finset.mem_filter.mpr ⟨hfx, hwx⟩⟩, ?_⟩
+            rw [← hS_eq]; ext t; simp only [Finset.mem_insert, Finset.mem_singleton]
+            exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
         exact Finset.mem_union_right _ hmem_B111
       -- Case 3: `(2, 1)` or `(1, 2)` -> IMPOSSIBLE by `simFlip_nonrainbow_32_impossible`!
       · by_cases h21 : R0.card = 2 ∧ R1.card = 1
@@ -1080,20 +1063,11 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
           have hac : a ≠ c := fun h => by rw [h, hc1] at ha0; cases ha0
           have hbc : b ≠ c := fun h => by rw [h, hc1] at hb0; cases hb0
           rcases hmk_t11 a b c haS hbS hcS hane.1 hane.2 hbne.1 hbne.2 hcne.1 hcne.2 hab hac hbc with ⟨hf5, ht11⟩
-          have hadj_eq : (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj =
-              fun p q =>
-                if p == q then false
-                else match p, q with
-                | 0, 1 => false | 1, 0 => true
-                | 0, 2 => T.adj u a | 2, 0 => !(T.adj u a)
-                | 0, 3 => T.adj u b | 3, 0 => !(T.adj u b)
-                | 2, 3 => T.adj a b | 3, 2 => !(T.adj a b)
-                | 1, 4 => T.adj w c | 4, 1 => !(T.adj w c)
-                | 0, 4 | 2, 1 | 2, 4 | 3, 1 | 3, 4 => true
-                | 4, 0 | 1, 2 | 4, 2 | 1, 3 | 4, 3 => false
-                | _, _ => false := by
+          have hfalse : isT11Fn (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj = false := by
+            convert (simFlip_nonrainbow_32_impossible (T.adj u a) (T.adj u b) (T.adj a b) (T.adj w c)).1 using 2
             funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
-            all_goals first | rfl | exact hTuv_f | exact hTwu
+            all_goals first
+              | rfl | exact hTuv_f | exact hTwu
               | exact hnot_T u a (Ne.symm hane.1) | exact hnot_T u b (Ne.symm hbne.1) | exact hnot_T a b hab | exact hnot_T w c (Ne.symm hcne.2)
               | (have h1 := hclean_q u c huS hcS (by rw [hqu, hc1]; decide) (hne_pair _ _ huS hcS (Or.inr hcne)); rw [hqu, hc1] at h1; exact h1.trans (by decide))
               | (have h1 := hclean_q c u hcS huS (by rw [hqu, hc1]; decide) (hne_pair _ _ hcS huS (Or.inl hcne)); rw [hqu, hc1] at h1; exact h1.trans (by decide))
@@ -1105,7 +1079,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
               | (have h1 := hclean_q w b hwS hbS (by rw [hb0, hqw]; decide) (hne_pair _ _ hwS hbS (Or.inr hbne)); rw [hb0, hqw] at h1; exact h1.trans (by decide))
               | (have h1 := hclean_q b c hbS hcS (by rw [hb0, hc1]; decide) (hne_pair _ _ hbS hcS (Or.inl hbne)); rw [hb0, hc1] at h1; exact h1.trans (by decide))
               | (have h1 := hclean_q c b hcS hbS (by rw [hb0, hc1]; decide) (hne_pair _ _ hcS hbS (Or.inl hcne)); rw [hb0, hc1] at h1; exact h1.trans (by decide))
-          rw [hadj_eq, (simFlip_nonrainbow_32_impossible _ _ _ _).1] at ht11; cases ht11
+          rw [hfalse] at ht11; cases ht11
         · by_cases h12 : R0.card = 1 ∧ R1.card = 2
           · exfalso
             rcases Finset.card_eq_two.mp h12.2 with ⟨a, b, hab, hR1ab⟩
@@ -1125,20 +1099,11 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
             have hac : a ≠ c := fun h => by rw [h, hc0] at ha1; cases ha1
             have hbc : b ≠ c := fun h => by rw [h, hc0] at hb1; cases hb1
             rcases hmk_t11 a b c haS hbS hcS hane.1 hane.2 hbne.1 hbne.2 hcne.1 hcne.2 hab hac hbc with ⟨hf5, ht11⟩
-            have hadj_eq : (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj =
-                fun p q =>
-                  if p == q then false
-                  else match p, q with
-                  | 0, 1 => false | 1, 0 => true
-                  | 1, 2 => T.adj w a | 2, 1 => !(T.adj w a)
-                  | 1, 3 => T.adj w b | 3, 1 => !(T.adj w b)
-                  | 2, 3 => T.adj a b | 3, 2 => !(T.adj a b)
-                  | 0, 4 => T.adj u c | 4, 0 => !(T.adj u c)
-                  | 0, 2 | 0, 3 | 4, 1 | 4, 2 | 4, 3 => true
-                  | 2, 0 | 3, 0 | 1, 4 | 2, 4 | 3, 4 => false
-                  | _, _ => false := by
+            have hfalse : isT11Fn (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj = false := by
+              convert (simFlip_nonrainbow_32_impossible (T.adj w a) (T.adj w b) (T.adj a b) (T.adj u c)).2 using 2
               funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
-              all_goals first | rfl | exact hTuv_f | exact hTwu
+              all_goals first
+                | rfl | exact hTuv_f | exact hTwu
                 | exact hnot_T w a (Ne.symm hane.2) | exact hnot_T w b (Ne.symm hbne.2) | exact hnot_T a b hab | exact hnot_T u c (Ne.symm hcne.1)
                 | (have h1 := hclean_q u a huS haS (by rw [hqu, ha1]; decide) (hne_pair _ _ huS haS (Or.inr hane)); rw [hqu, ha1] at h1; exact h1.trans (by decide))
                 | (have h1 := hclean_q a u haS huS (by rw [hqu, ha1]; decide) (hne_pair _ _ haS huS (Or.inl hane)); rw [hqu, ha1] at h1; exact h1.trans (by decide))
@@ -1150,7 +1115,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
                 | (have h1 := hclean_q a c haS hcS (by rw [hc0, ha1]; decide) (hne_pair _ _ haS hcS (Or.inl hane)); rw [hc0, ha1] at h1; exact h1.trans (by decide))
                 | (have h1 := hclean_q c b hcS hbS (by rw [hc0, hb1]; decide) (hne_pair _ _ hcS hbS (Or.inl hcne)); rw [hc0, hb1] at h1; exact h1.trans (by decide))
                 | (have h1 := hclean_q b c hbS hcS (by rw [hc0, hb1]; decide) (hne_pair _ _ hbS hcS (Or.inl hbne)); rw [hc0, hb1] at h1; exact h1.trans (by decide))
-            rw [hadj_eq, (simFlip_nonrainbow_32_impossible _ _ _ _).2] at ht11; cases ht11
+            rw [hfalse] at ht11; cases ht11
           -- Case 4: `(2, 0)` -> `B_003 ∪ B_005` (via `simFlip_nonrainbow_311.1`)
           · by_cases h20 : R0.card = 2
             · have hRo1 : Ro.card = 1 := by omega
@@ -1172,27 +1137,24 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
               have hbc : b ≠ c := fun h => hco.1 (h ▸ hb0)
               rcases hmk_t11 a b c haS hbS hcS hane.1 hane.2 hbne.1 hbne.2 hcne.1 hcne.2 hab hac hbc with ⟨hf5, ht11⟩
               let f := qPart c
-              have hadj_eq : (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj =
-                  fun p q =>
-                    let parts : Fin 5 → Fin 7 | 0 => 0 | 1 => 1 | 2 => 0 | 3 => 0 | 4 => f
-                    if p == q then false
-                    else match p, q with
-                    | 0, 1 => false | 1, 0 => true
-                    | 0, 2 => T.adj u a | 2, 0 => !(T.adj u a)
-                    | 0, 3 => T.adj u b | 3, 0 => !(T.adj u b)
-                    | 2, 3 => T.adj a b | 3, 2 => !(T.adj a b)
-                    | _, _ => P7.adj (parts p) (parts q) := by
-                funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
-                all_goals first | rfl | exact hTuv_f | exact hTwu
+              let f5 : Fin 5 → Fin n | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c
+              have hf5S : ∀ k, f5 k ∈ S := fun k => by fin_cases k <;> assumption
+              rcases (simFlip_nonrainbow_311 f (T.adj u a) (T.adj u b) (T.adj a b) hco.1 hco.2).1 (by
+                convert ht11 using 2; symm
+                funext p q
+                have hcl_pq := hclean_f5 f5 rfl rfl hf5S hf5 p q
+                fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
+                all_goals first
+                  | rfl | exact hTuv_f | exact hTwu
                   | exact hnot_T u a (Ne.symm hane.1) | exact hnot_T u b (Ne.symm hbne.1) | exact hnot_T a b hab
-                  | (simpa [hqu, hqw, ha0, hb0] using hclean_q _ _ (by assumption) (by assumption) (by simp [hqu, hqw, ha0, hb0, hco.1, hco.2, Ne.symm hco.1, Ne.symm hco.2]) (hne_pair _ _ (by assumption) (by assumption) (by tauto)))
-              rw [hadj_eq] at ht11
-              rcases (simFlip_nonrainbow_311 f (T.adj u a) (T.adj u b) (T.adj a b) hco.1 hco.2).1 ht11 with ⟨hf35, hne_ab⟩
+                  | (simpa [f5, hqu, hqw, ha0, hb0] using hcl_pq (by simp [f5, hqu, hqw, ha0, hb0, hco.1, hco.2, Ne.symm hco.1, Ne.symm hco.2]) (by decide) (by decide))) with ⟨hf35, hne_ab⟩
               have hSabc : mkS3 a b c = S := by
                 apply Finset.eq_of_subset_of_card_le
                 · intro t ht; simp [mkS3] at ht; rcases ht with rfl | rfl | rfl | rfl | rfl <;> assumption
                 · rw [hScard]; simp [mkS3, huv, Ne.symm hane.1, Ne.symm hbne.1, Ne.symm hcne.1, Ne.symm hane.2, Ne.symm hbne.2, Ne.symm hcne.2, hab, hac, hbc]
-              have hSbac : mkS3 b a c = S := by rw [← hSabc]; ext t; simp [mkS3]; tauto
+              have hSbac : mkS3 b a c = S := by
+                rw [← hSabc]; ext t; simp only [mkS3, Finset.mem_insert, Finset.mem_singleton]
+                exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
               have hfa : a ∈ (partFiber qPart 0).erase u := Finset.mem_erase.mpr ⟨hane.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha0⟩⟩
               have hfb : b ∈ (partFiber qPart 0).erase u := Finset.mem_erase.mpr ⟨hbne.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb0⟩⟩
               have hpair_mem : (a, b) ∈ A0out ×ˢ A0in ∨ (b, a) ∈ A0out ×ˢ A0in := by
@@ -1231,27 +1193,24 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
                 have hbc : b ≠ c := fun h => hco.2 (h ▸ hb1)
                 rcases hmk_t11 a b c haS hbS hcS hane.1 hane.2 hbne.1 hbne.2 hcne.1 hcne.2 hab hac hbc with ⟨hf5, ht11⟩
                 let f := qPart c
-                have hadj_eq : (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj =
-                    fun p q =>
-                      let parts : Fin 5 → Fin 7 | 0 => 0 | 1 => 1 | 2 => 1 | 3 => 1 | 4 => f
-                      if p == q then false
-                      else match p, q with
-                      | 0, 1 => false | 1, 0 => true
-                      | 1, 2 => T.adj w a | 2, 1 => !(T.adj w a)
-                      | 1, 3 => T.adj w b | 3, 1 => !(T.adj w b)
-                      | 2, 3 => T.adj a b | 3, 2 => !(T.adj a b)
-                      | _, _ => P7.adj (parts p) (parts q) := by
-                  funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
-                  all_goals first | rfl | exact hTuv_f | exact hTwu
+                let f5 : Fin 5 → Fin n | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c
+                have hf5S : ∀ k, f5 k ∈ S := fun k => by fin_cases k <;> assumption
+                rcases (simFlip_nonrainbow_311 f (T.adj w a) (T.adj w b) (T.adj a b) hco.1 hco.2).2 (by
+                  convert ht11 using 2; symm
+                  funext p q
+                  have hcl_pq := hclean_f5 f5 rfl rfl hf5S hf5 p q
+                  fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
+                  all_goals first
+                    | rfl | exact hTuv_f | exact hTwu
                     | exact hnot_T w a (Ne.symm hane.2) | exact hnot_T w b (Ne.symm hbne.2) | exact hnot_T a b hab
-                    | (simpa [hqu, hqw, ha1, hb1] using hclean_q _ _ (by assumption) (by assumption) (by simp [hqu, hqw, ha1, hb1, hco.1, hco.2, Ne.symm hco.1, Ne.symm hco.2]) (hne_pair _ _ (by assumption) (by assumption) (by tauto)))
-                rw [hadj_eq] at ht11
-                rcases (simFlip_nonrainbow_311 f (T.adj w a) (T.adj w b) (T.adj a b) hco.1 hco.2).2 ht11 with ⟨hf35, hne_ab⟩
+                    | (simpa [f5, hqu, hqw, ha1, hb1] using hcl_pq (by simp [f5, hqu, hqw, ha1, hb1, hco.1, hco.2, Ne.symm hco.1, Ne.symm hco.2]) (by decide) (by decide))) with ⟨hf35, hne_ab⟩
                 have hSabc : mkS3 a b c = S := by
                   apply Finset.eq_of_subset_of_card_le
                   · intro t ht; simp [mkS3] at ht; rcases ht with rfl | rfl | rfl | rfl | rfl <;> assumption
                   · rw [hScard]; simp [mkS3, huv, Ne.symm hane.1, Ne.symm hbne.1, Ne.symm hcne.1, Ne.symm hane.2, Ne.symm hbne.2, Ne.symm hcne.2, hab, hac, hbc]
-                have hSbac : mkS3 b a c = S := by rw [← hSabc]; ext t; simp [mkS3]; tauto
+                have hSbac : mkS3 b a c = S := by
+                  rw [← hSabc]; ext t; simp only [mkS3, Finset.mem_insert, Finset.mem_singleton]
+                  exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
                 have hfa : a ∈ (partFiber qPart 1).erase w := Finset.mem_erase.mpr ⟨hane.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha1⟩⟩
                 have hfb : b ∈ (partFiber qPart 1).erase w := Finset.mem_erase.mpr ⟨hbne.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb1⟩⟩
                 have hpair_mem : (a, b) ∈ A1out ×ˢ A1in ∨ (b, a) ∈ A1out ×ˢ A1in := by
@@ -1292,21 +1251,17 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
                   have hbc : b ≠ c := fun h => hco.2 (h ▸ hb1)
                   rcases hmk_t11 a b c haS hbS hcS hane.1 hane.2 hbne.1 hbne.2 hcne.1 hcne.2 hab hac hbc with ⟨hf5, ht11⟩
                   let f := qPart c
-                  have hadj_eq : (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj =
-                      fun p q =>
-                        let parts : Fin 5 → Fin 7 | 0 => 0 | 1 => 1 | 2 => 0 | 3 => 1 | 4 => f
-                        if p == q then false
-                        else match p, q with
-                        | 0, 1 => false | 1, 0 => true
-                        | 0, 2 => T.adj u a | 2, 0 => !(T.adj u a)
-                        | 1, 3 => T.adj w b | 3, 1 => !(T.adj w b)
-                        | _, _ => P7.adj (parts p) (parts q) := by
-                    funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
-                    all_goals first | rfl | exact hTuv_f | exact hTwu
+                  let f5 : Fin 5 → Fin n | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c
+                  have hf5S : ∀ k, f5 k ∈ S := fun k => by fin_cases k <;> assumption
+                  rcases simFlip_nonrainbow_221 f (T.adj u a) (T.adj w b) hco.1 hco.2 (by
+                    convert ht11 using 2; symm
+                    funext p q
+                    have hcl_pq := hclean_f5 f5 rfl rfl hf5S hf5 p q
+                    fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
+                    all_goals first
+                      | rfl | exact hTuv_f | exact hTwu
                       | exact hnot_T u a (Ne.symm hane.1) | exact hnot_T w b (Ne.symm hbne.2)
-                      | (simpa [hqu, hqw, ha0, hb1] using hclean_q _ _ (by assumption) (by assumption) (by simp [hqu, hqw, ha0, hb1, hco.1, hco.2, Ne.symm hco.1, Ne.symm hco.2]) (hne_pair _ _ (by assumption) (by assumption) (by tauto)))
-                  rw [hadj_eq] at ht11
-                  rcases simFlip_nonrainbow_221 f (T.adj u a) (T.adj w b) hco.1 hco.2 ht11 with ⟨hf35, heq_ab⟩
+                      | (simpa [f5, hqu, hqw, ha0, hb1] using hcl_pq (by simp [f5, hqu, hqw, ha0, hb1, hco.1, hco.2, Ne.symm hco.1, Ne.symm hco.2]) (by decide) (by decide))) with ⟨hf35, heq_ab⟩
                   have hSabc : mkS3 a b c = S := by
                     apply Finset.eq_of_subset_of_card_le
                     · intro t ht; simp [mkS3] at ht; rcases ht with rfl | rfl | rfl | rfl | rfl <;> assumption
@@ -1352,24 +1307,23 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
                     have hqbc : qPart b ≠ qPart c := fun h => hno_rep_out b c a hEq3 hbc (Ne.symm hab) (Ne.symm hac) h hbo.1 hbo.2
                     rcases hmk_t11 a b c haS hbS hcS hane.1 hane.2 hbne.1 hbne.2 hcne.1 hcne.2 hab hac hbc with ⟨hf5, ht11⟩
                     let d := qPart b; let f := qPart c
-                    have hadj_eq : (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj =
-                        fun p q =>
-                          let parts : Fin 5 → Fin 7 | 0 => 0 | 1 => 1 | 2 => 0 | 3 => d | 4 => f
-                          if p == q then false
-                          else match p, q with
-                          | 0, 1 => false | 1, 0 => true
-                          | 0, 2 => T.adj u a | 2, 0 => !(T.adj u a)
-                          | _, _ => P7.adj (parts p) (parts q) := by
-                      funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
-                      all_goals first | rfl | exact hTuv_f | exact hTwu | exact hnot_T u a (Ne.symm hane.1)
-                        | (simpa [hqu, hqw, ha0] using hclean_q _ _ (by assumption) (by assumption) (by simp [hqu, hqw, ha0, hbo.1, hbo.2, hco.1, hco.2, Ne.symm hbo.1, Ne.symm hbo.2, Ne.symm hco.1, Ne.symm hco.2, hqbc, Ne.symm hqbc]) (hne_pair _ _ (by assumption) (by assumption) (by tauto)))
-                    rw [hadj_eq] at ht11
-                    have hres := (simFlip_nonrainbow_2111 0 d f (T.adj u a) hbo.1 hbo.2 hco.1 hco.2 hqbc).1 ht11
+                    let f5 : Fin 5 → Fin n | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c
+                    have hf5S : ∀ k, f5 k ∈ S := fun k => by fin_cases k <;> assumption
+                    have hres := (simFlip_nonrainbow_2111 0 d f (T.adj u a) hbo.1 hbo.2 hco.1 hco.2 hqbc).1 (by
+                      convert ht11 using 2; symm
+                      funext p q
+                      have hcl_pq := hclean_f5 f5 rfl rfl hf5S hf5 p q
+                      fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
+                      all_goals first
+                        | rfl | exact hTuv_f | exact hTwu | exact hnot_T u a (Ne.symm hane.1)
+                        | (simpa [f5, hqu, hqw, ha0] using hcl_pq (by simp [f5, hqu, hqw, ha0, hbo.1, hbo.2, hco.1, hco.2, Ne.symm hbo.1, Ne.symm hbo.2, Ne.symm hco.1, Ne.symm hco.2, hqbc, Ne.symm hqbc]) (by decide) (by decide)))
                     have hSabc : mkS3 a b c = S := by
                       apply Finset.eq_of_subset_of_card_le
                       · intro t ht; simp [mkS3] at ht; rcases ht with rfl | rfl | rfl | rfl | rfl <;> assumption
                       · rw [hScard]; simp [mkS3, huv, Ne.symm hane.1, Ne.symm hbne.1, Ne.symm hcne.1, Ne.symm hane.2, Ne.symm hbne.2, Ne.symm hcne.2, hab, hac, hbc]
-                    have hSacb : mkS3 a c b = S := by rw [← hSabc]; ext t; simp [mkS3]; tauto
+                    have hSacb : mkS3 a c b = S := by
+                      rw [← hSabc]; ext t; simp only [mkS3, Finset.mem_insert, Finset.mem_singleton]
+                      exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
                     have hfa : a ∈ (partFiber qPart 0).erase u := Finset.mem_erase.mpr ⟨hane.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha0⟩⟩
                     rcases hres with ⟨(⟨hd2, hf3⟩ | ⟨hd3, hf2⟩ | ⟨hd4, hf6⟩ | ⟨hd6, hf4⟩), hua⟩ | ⟨(⟨hd4, hf5_⟩ | ⟨hd5, hf4⟩), hua⟩
                     · have hm : S ∈ B_023 := Finset.mem_image.mpr ⟨((a, b), c), Finset.mem_product.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨hfa, hua⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd2⟩⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hf3⟩⟩, hSabc⟩
@@ -1413,24 +1367,23 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
                     have hqbc : qPart b ≠ qPart c := fun h => hno_rep_out b c a hEq3 hbc (Ne.symm hab) (Ne.symm hac) h hbo.1 hbo.2
                     rcases hmk_t11 a b c haS hbS hcS hane.1 hane.2 hbne.1 hbne.2 hcne.1 hcne.2 hab hac hbc with ⟨hf5, ht11⟩
                     let d := qPart b; let f := qPart c
-                    have hadj_eq : (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj =
-                        fun p q =>
-                          let parts : Fin 5 → Fin 7 | 0 => 0 | 1 => 1 | 2 => 1 | 3 => d | 4 => f
-                          if p == q then false
-                          else match p, q with
-                          | 0, 1 => false | 1, 0 => true
-                          | 1, 2 => T.adj w a | 2, 1 => !(T.adj w a)
-                          | _, _ => P7.adj (parts p) (parts q) := by
-                      funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
-                      all_goals first | rfl | exact hTuv_f | exact hTwu | exact hnot_T w a (Ne.symm hane.2)
-                        | (simpa [hqu, hqw, ha1] using hclean_q _ _ (by assumption) (by assumption) (by simp [hqu, hqw, ha1, hbo.1, hbo.2, hco.1, hco.2, Ne.symm hbo.1, Ne.symm hbo.2, Ne.symm hco.1, Ne.symm hco.2, hqbc, Ne.symm hqbc]) (hne_pair _ _ (by assumption) (by assumption) (by tauto)))
-                    rw [hadj_eq] at ht11
-                    have hres := (simFlip_nonrainbow_2111 1 d f (T.adj w a) hbo.1 hbo.2 hco.1 hco.2 hqbc).2 ht11
+                    let f5 : Fin 5 → Fin n | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c
+                    have hf5S : ∀ k, f5 k ∈ S := fun k => by fin_cases k <;> assumption
+                    have hres := (simFlip_nonrainbow_2111 1 d f (T.adj w a) hbo.1 hbo.2 hco.1 hco.2 hqbc).2 (by
+                      convert ht11 using 2; symm
+                      funext p q
+                      have hcl_pq := hclean_f5 f5 rfl rfl hf5S hf5 p q
+                      fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true]
+                      all_goals first
+                        | rfl | exact hTuv_f | exact hTwu | exact hnot_T w a (Ne.symm hane.2)
+                        | (simpa [f5, hqu, hqw, ha1] using hcl_pq (by simp [f5, hqu, hqw, ha1, hbo.1, hbo.2, hco.1, hco.2, Ne.symm hbo.1, Ne.symm hbo.2, Ne.symm hco.1, Ne.symm hco.2, hqbc, Ne.symm hqbc]) (by decide) (by decide)))
                     have hSabc : mkS3 a b c = S := by
                       apply Finset.eq_of_subset_of_card_le
                       · intro t ht; simp [mkS3] at ht; rcases ht with rfl | rfl | rfl | rfl | rfl <;> assumption
                       · rw [hScard]; simp [mkS3, huv, Ne.symm hane.1, Ne.symm hbne.1, Ne.symm hcne.1, Ne.symm hane.2, Ne.symm hbne.2, Ne.symm hcne.2, hab, hac, hbc]
-                    have hSacb : mkS3 a c b = S := by rw [← hSabc]; ext t; simp [mkS3]; tauto
+                    have hSacb : mkS3 a c b = S := by
+                      rw [← hSabc]; ext t; simp only [mkS3, Finset.mem_insert, Finset.mem_singleton]
+                      exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
                     have hfa : a ∈ (partFiber qPart 1).erase w := Finset.mem_erase.mpr ⟨hane.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha1⟩⟩
                     rcases hres with ⟨(⟨hd3, hf4⟩ | ⟨hd4, hf3⟩), hwa⟩ | ⟨(⟨hd2, hf4⟩ | ⟨hd4, hf2⟩ | ⟨hd5, hf6⟩ | ⟨hd6, hf5_⟩), hwa⟩
                     · have hm : S ∈ B_134 := Finset.mem_image.mpr ⟨((a, b), c), Finset.mem_product.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨hfa, hwa⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd3⟩⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hf4⟩⟩, hSabc⟩
@@ -1569,6 +1522,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
 /-- **Main Stage B Simultaneous-Flip Closure**:
 If a clean 7-partition `part : Fin n → Fin 7` has `E_bad > 0` bad crossing arcs and
 satisfies the strict margin inequality, then `countT11 T < countT11 (cleanBlowupOf T part)`. -/
+set_option maxHeartbeats 1600000 in
 theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
     (T : Tournament n) (part : Fin n → Fin 7)
     (hbad_pos : 0 < (badEdges T part).card)
@@ -1610,9 +1564,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
         · have he : (a, b) ∈ badIn S := Finset.mem_filter.mpr
             ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, hp, Ne.symm hbad⟩, ha, hb⟩
           have := Finset.card_pos.mpr ⟨(a, b), he⟩; omega
-        · have hbad' : T.adj b a ≠ P7.adj (part b) (part a) := by
-            rcases T.total_cases a b hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-              rcases P7.total_cases (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+        · have hbad' : T.adj b a ≠ P7.adj (part b) (part a) := flip_ne_adj' T part hp (Ne.symm hbad)
           have he : (b, a) ∈ badIn S := Finset.mem_filter.mpr
             ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, Ne.symm hp, hbad'⟩, hb, ha⟩
           have := Finset.card_pos.mpr ⟨(b, a), he⟩; omega
@@ -1629,9 +1581,11 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
     have h1 := Finset.sum_filter_add_sum_filter_not All5 (fun S => (badIn S).card = 0) diff5
     have h2 := Finset.sum_filter_add_sum_filter_not (All5.filter fun S => ¬ (badIn S).card = 0) (fun S => (badIn S).card = 1) diff5
     have hK1_eq : (All5.filter fun S => ¬ (badIn S).card = 0).filter (fun S => (badIn S).card = 1) = K1 := by
-      ext S; simp [K1]; omega
+      ext S; simp only [K1, Finset.mem_filter]
+      exact ⟨fun ⟨⟨h1, _⟩, h2⟩ => ⟨h1, h2⟩, fun ⟨h1, h2⟩ => ⟨⟨h1, by omega⟩, h2⟩⟩
     have hK2_eq : (All5.filter fun S => ¬ (badIn S).card = 0).filter (fun S => ¬ (badIn S).card = 1) = K2 := by
-      ext S; simp [K2]; omega
+      ext S; simp only [K2, Finset.mem_filter]
+      exact ⟨fun ⟨⟨h1, h0⟩, h2⟩ => ⟨h1, by omega⟩, fun ⟨h1, h2⟩ => ⟨⟨h1, by omega⟩, by omega⟩⟩
     rw [hK0_zero, zero_add] at h1; rw [hK1_eq, hK2_eq] at h2; linarith
   -- Define `isRain S` and the exact inclusion-exclusion excess on `K2`:
   --   * On `K1`: if `isRain S`, `diff5 S = -1 = -(badIn S).card`; if `¬ isRain S`, `diff5 S = 1_T(S)` (since `1_{T'}(S) = 0` for non-mono non-rainbow!).
@@ -1669,23 +1623,27 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
     have hex_uw : ∃ u w : Fin n, u ∈ S ∧ w ∈ S ∧ P7.adj (part u) (part w) = true ∧ T.adj w u = true ∧ ({u, w} : Finset (Fin n)) = {e.1, e.2} := by
       have hne12 : e.1 ≠ e.2 := fun h => hpne (by rw [h])
       rcases P7.total_cases (part e.1) (part e.2) hpne with ⟨p1, p2⟩ | ⟨p1, p2⟩
-      · have ht : T.adj e.1 e.2 = false := by cases h : T.adj e.1 e.2 <;> simp_all
+      · have ht : T.adj e.1 e.2 = false := by rw [ne_bool_eq_not hbad, p1]; rfl
         exact ⟨e.1, e.2, he1S, he2S, p1, T.adj_of_ne_false hne12 ht, rfl⟩
-      · have ht : T.adj e.2 e.1 = false := by
-          have ht1 : T.adj e.1 e.2 = true := by cases h : T.adj e.1 e.2 <;> simp_all
-          exact T.adj_antisymm ht1
-        exact ⟨e.2, e.1, he2S, he1S, p2, T.adj_of_ne_false (Ne.symm hne12) ht, Finset.pair_comm _ _⟩
+      · have ht1 : T.adj e.1 e.2 = true := by rw [ne_bool_eq_not hbad, p1]; rfl
+        exact ⟨e.2, e.1, he2S, he1S, p2, T.adj_of_ne_false (Ne.symm hne12) (T.adj_antisymm ht1), Finset.pair_comm _ _⟩
     rcases hex_uw with ⟨u, w, huS, hwS, hpuw, hTwu, hpair_eq⟩
     have huv : u ≠ w := fun h => by rw [h, P7.irrefl] at hpuw; cases hpuw
     rcases p7_arc_transitive (part u) (part w) hpuw with ⟨a, b, hσ_inj, hσ_adj, hσ0, hσ1⟩
-    let mult : Fin 7 := match a with | ⟨0, _⟩ => 1 | ⟨1, _⟩ => 2 | ⟨2, _⟩ => 4
-    let σFn : Fin 7 → Fin 7 := fun x => ⟨(mult.val * x.val + b.val) % 7, Nat.mod_lt _ (by decide)⟩
-    let σ : Equiv.Perm (Fin 7) := Equiv.ofBijective σFn (Finite.injective_iff_bijective.mp hσ_inj)
+    dsimp only at hσ_inj hσ_adj hσ0 hσ1
+    let σFn : Fin 7 → Fin 7 := fun x =>
+      ⟨((match a with | ⟨0, _⟩ => (1 : Fin 7) | ⟨1, _⟩ => 2 | ⟨2, _⟩ => 4).val * x.val + b.val) % 7,
+        Nat.mod_lt _ (by decide)⟩
+    have hσ_inj' : Function.Injective σFn := fun x y h => hσ_inj x y h
+    let σ : Equiv.Perm (Fin 7) := Equiv.ofBijective σFn (Finite.injective_iff_bijective.mp hσ_inj')
+    have hσ_eq : ∀ x y : Fin 7, P7.adj (σ x) (σ y) = P7.adj x y := fun x y => hσ_adj x y
+    have hσ_0 : σ 0 = part u := hσ0
+    have hσ_1 : σ 1 = part w := hσ1
     let qPart : Fin n → Fin 7 := fun x => σ.symm (part x)
-    have hqu : qPart u = 0 := by dsimp [qPart]; rw [← hσ0]; exact Equiv.symm_apply_apply σ 0
-    have hqw : qPart w = 1 := by dsimp [qPart]; rw [← hσ1]; exact Equiv.symm_apply_apply σ 1
+    have hqu : qPart u = 0 := by dsimp [qPart]; rw [← hσ_0, Equiv.symm_apply_apply]
+    have hqw : qPart w = 1 := by dsimp [qPart]; rw [← hσ_1, Equiv.symm_apply_apply]
     have hqAdj : ∀ x y : Fin n, P7.adj (qPart x) (qPart y) = P7.adj (part x) (part y) := fun x y => by
-      dsimp [qPart]; rw [← hσ_adj, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+      dsimp [qPart]; rw [← hσ_eq, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
     have hw_er : w ∈ S.erase u := Finset.mem_erase.mpr ⟨Ne.symm huv, hwS⟩
     have hrem3 : ((S.erase u).erase w).card = 3 := by
       rw [Finset.card_erase_of_mem hw_er, Finset.card_erase_of_mem huS, hScard]
@@ -1740,31 +1698,42 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
       · have hmem' : (f5 p, f5 q) ∈ badIn S := Finset.mem_filter.mpr
           ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt', hne_part, hbad'⟩, hpS, hqS⟩
         rw [he_eq, Finset.mem_singleton] at hmem'
-        exact hne_pair (by rw [hmem'])
-      · have hbad'' : T.adj (f5 q) (f5 p) ≠ P7.adj (part (f5 q)) (part (f5 p)) := by
-          rcases T.total_cases (f5 p) (f5 q) hne_fg with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-            rcases P7.total_cases (part (f5 p)) (part (f5 q)) hne_part with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+        rcases Prod.mk.inj hmem' with ⟨h1, h2⟩
+        exact hne_pair (by rw [h1, h2])
+      · have hbad'' : T.adj (f5 q) (f5 p) ≠ P7.adj (part (f5 q)) (part (f5 p)) := flip_ne_adj' T part hne_part hbad'
         have hmem' : (f5 q, f5 p) ∈ badIn S := Finset.mem_filter.mpr
           ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt', Ne.symm hne_part, hbad''⟩, hqS, hpS⟩
         rw [he_eq, Finset.mem_singleton] at hmem'
-        exact hne_pair (by rw [Finset.pair_comm, hmem'])
-    have hadj_eq : (T.induced f5 hf5).adj =
-        fun p q =>
-          let parts : Fin 5 → Fin 7 | 0 => 0 | 1 => 1 | 2 => qPart x | 3 => qPart y | 4 => qPart z
-          if p == q then false
-          else if p == 0 && q == 1 then false
-          else if p == 1 && q == 0 then true
-          else P7.adj (parts p) (parts q) := by
-      funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_self_eq_true, ↓reduceIte, Fin.reduceBEq, Bool.false_eq_true, Bool.and_true, Bool.and_false, Bool.false_and]
-      all_goals first | rfl | exact T.adj_antisymm hTwu | exact hTwu
-        | (simpa [f5, hqu, hqw] using hclean_other _ _ (by decide) (by decide) (by decide))
-    rw [hadj_eq, simFlip_rainbow_all_lost (qPart x) (qPart y) (qPart z)
-      (by simpa [f5, hqu] using hq_inj 2 0 (by decide)) (by simpa [f5, hqw] using hq_inj 2 1 (by decide))
-      (by simpa [f5, hqu] using hq_inj 3 0 (by decide)) (by simpa [f5, hqw] using hq_inj 3 1 (by decide))
-      (by simpa [f5, hqu] using hq_inj 4 0 (by decide)) (by simpa [f5, hqw] using hq_inj 4 1 (by decide))
-      (by simpa [f5] using hq_inj 2 3 (by decide)) (by simpa [f5] using hq_inj 2 4 (by decide))
-      (by simpa [f5] using hq_inj 3 4 (by decide))] at ht11
-    cases ht11
+        rcases Prod.mk.inj hmem' with ⟨h1, h2⟩
+        exact hne_pair (by rw [Finset.pair_comm, h1, h2])
+    have hfalse : isT11Fn (T.induced f5 hf5).adj = false := by
+      convert simFlip_rainbow_all_lost (qPart x) (qPart y) (qPart z)
+        (by simpa [f5, hqu] using hq_inj 2 0 (by decide)) (by simpa [f5, hqw] using hq_inj 2 1 (by decide))
+        (by simpa [f5, hqu] using hq_inj 3 0 (by decide)) (by simpa [f5, hqw] using hq_inj 3 1 (by decide))
+        (by simpa [f5, hqu] using hq_inj 4 0 (by decide)) (by simpa [f5, hqw] using hq_inj 4 1 (by decide))
+        (by simpa [f5] using hq_inj 2 3 (by decide)) (by simpa [f5] using hq_inj 2 4 (by decide))
+        (by simpa [f5] using hq_inj 3 4 (by decide)) using 2
+      funext p q
+      by_cases hpq : p = q
+      · subst hpq; simp [Tournament.induced, T.irrefl]
+      · have hbeq : (p == q) = false := beq_false_of_ne hpq
+        simp only [Tournament.induced, hbeq, Bool.false_eq_true, ↓reduceIte]
+        by_cases h01 : p = 0 ∧ q = 1
+        · rcases h01 with ⟨rfl, rfl⟩; simp [f5, T.adj_antisymm hTwu]
+        · by_cases h10 : p = 1 ∧ q = 0
+          · rcases h10 with ⟨rfl, rfl⟩; simp [f5, hTwu]
+          · have h01b : (p == 0 && q == 1) = false := by
+              rcases Bool.eq_false_or_eq_true (p == 0 && q == 1) with h | h; exact h
+              simp only [Bool.and_eq_true, beq_iff_eq] at h; exact absurd h h01
+            have h10b : (p == 1 && q == 0) = false := by
+              rcases Bool.eq_false_or_eq_true (p == 1 && q == 0) with h | h; exact h
+              simp only [Bool.and_eq_true, beq_iff_eq] at h; exact absurd h h10
+            rw [if_neg (by simp [h01b]), if_neg (by simp [h10b])]
+            have hparts : ∀ k : Fin 5, (match k with | 0 => (0 : Fin 7) | 1 => 1 | 2 => qPart x | 3 => qPart y | 4 => qPart z) = qPart (f5 k) := by
+              intro k; fin_cases k <;> simp [f5, hqu, hqw]
+            rw [hparts p, hparts q]
+            exact hclean_other p q hpq h01 h10
+    rw [hfalse] at ht11; cases ht11
   -- Exact decomposition: `∑_{K1} diff5 + ∑_{K2} diff5 = ∑_{e ∈ Ebad} (|NR1(e)| - |Rain(e)|) + ∑_{K2} excess`!
   let RainOf (e : Fin n × Fin n) : Finset (Finset (Fin n)) :=
     All5.filter fun S => e.1 ∈ S ∧ e.2 ∈ S ∧ isRain S
@@ -1793,9 +1762,11 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
       have h0 : ∑ S ∈ K0, (if isRain S then ((badIn S).card : ℝ) else 0) = 0 :=
         Finset.sum_eq_zero fun S hS => by rw [(Finset.mem_filter.mp hS).2]; simp
       have hK1_eq : (All5.filter fun S => ¬ (badIn S).card = 0).filter (fun S => (badIn S).card = 1) = K1 := by
-        ext S; simp [K1]; omega
+        ext S; simp only [K1, Finset.mem_filter]
+        exact ⟨fun ⟨⟨h1, _⟩, h2⟩ => ⟨h1, h2⟩, fun ⟨h1, h2⟩ => ⟨⟨h1, by omega⟩, h2⟩⟩
       have hK2_eq : (All5.filter fun S => ¬ (badIn S).card = 0).filter (fun S => ¬ (badIn S).card = 1) = K2 := by
-        ext S; simp [K2]; omega
+        ext S; simp only [K2, Finset.mem_filter]
+        exact ⟨fun ⟨⟨h1, h0⟩, h2⟩ => ⟨h1, by omega⟩, fun ⟨h1, h2⟩ => ⟨⟨h1, by omega⟩, by omega⟩⟩
       have h1_eq : ∑ S ∈ K1, (if isRain S then ((badIn S).card : ℝ) else 0) = ∑ S ∈ K1, if isRain S then (1 : ℝ) else 0 :=
         Finset.sum_congr rfl fun S hS => by rw [(Finset.mem_filter.mp hS).2]; simp
       rw [h0, zero_add] at h1; rw [hK1_eq, hK2_eq, h1_eq] at h2; linarith
@@ -1838,14 +1809,14 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
             · have hmem : (x, y) ∈ Ebad.filter (fun e' => e'.1 ∈ S ∧ e'.2 ∈ S) :=
                 Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt', hpxy, hbad'⟩, hx, hy⟩
               rw [hsing, Finset.mem_singleton] at hmem
-              exact hne_pair (by rw [hmem])
-            · have hbad'' : T.adj y x ≠ P7.adj (part y) (part x) := by
-                rcases T.total_cases x y hne_xy with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-                  rcases P7.total_cases (part x) (part y) hpxy with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+              rcases Prod.mk.inj hmem with ⟨h1, h2⟩
+              exact hne_pair (by rw [h1, h2])
+            · have hbad'' : T.adj y x ≠ P7.adj (part y) (part x) := flip_ne_adj' T part hpxy hbad'
               have hmem : (y, x) ∈ Ebad.filter (fun e' => e'.1 ∈ S ∧ e'.2 ∈ S) :=
                 Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt', Ne.symm hpxy, hbad''⟩, hy, hx⟩
               rw [hsing, Finset.mem_singleton] at hmem
-              exact hne_pair (by rw [Finset.pair_comm, hmem])
+              rcases Prod.mk.inj hmem with ⟨h1, h2⟩
+              exact hne_pair (by rw [Finset.pair_comm, h1, h2])
         have hstep : ∑ e ∈ Ebad, (NR1Of e).card = ∑ e ∈ Ebad, ∑ S ∈ All5, if e ∈ badIn S ∧ (badIn S).card = 1 ∧ ¬ isRain S ∧ T.Induces T11 S then 1 else 0 := by
           refine Finset.sum_congr rfl fun e he => ?_
           have hfilt : NR1Of e = All5.filter (fun S => e ∈ badIn S ∧ (badIn S).card = 1 ∧ ¬ isRain S ∧ T.Induces T11 S) := by
@@ -1899,17 +1870,19 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
       rcases (Finset.mem_filter.mp he).2 with ⟨hlt, hpne, hbad⟩
       have hne12 : e.1 ≠ e.2 := fun h => hpne (by rw [h])
       rcases P7.total_cases (part e.1) (part e.2) hpne with ⟨p1, p2⟩ | ⟨p1, p2⟩
-      · have hTwu : T.adj e.2 e.1 = true := T.adj_of_ne_false hne12 (by cases h : T.adj e.1 e.2 <;> simp_all)
+      · have hTwu : T.adj e.2 e.1 = true := T.adj_of_ne_false hne12 (by rw [ne_bool_eq_not hbad, p1]; rfl)
         have hdrop := simFlip_singleArc_drop hn T part p1 hTwu hDA0 hbal
         linarith
-      · have hTwu : T.adj e.1 e.2 = true := by cases h : T.adj e.1 e.2 <;> simp_all
+      · have hTwu : T.adj e.1 e.2 = true := by rw [ne_bool_eq_not hbad, p1]; rfl
         have hdrop := simFlip_singleArc_drop hn T part p2 hTwu hDA0 hbal
         have hReq : RainOf e = All5.filter (fun S => e.2 ∈ S ∧ e.1 ∈ S ∧ isRain S) := by
-          ext S; simp [RainOf]; tauto
+          ext S; simp only [RainOf, Finset.mem_filter]
+          exact ⟨fun ⟨hS, h1, h2, hr⟩ => ⟨hS, h2, h1, hr⟩, fun ⟨hS, h2, h1, hr⟩ => ⟨hS, h1, h2, hr⟩⟩
         have hNReq : NR1Of e = All5.filter (fun S => e.2 ∈ S ∧ e.1 ∈ S ∧ ¬ isRain S ∧
             (∀ x ∈ S, ∀ y ∈ S, part x ≠ part y → ({x, y} : Finset (Fin n)) ≠ {e.2, e.1} → T.adj x y = P7.adj (part x) (part y)) ∧
             T.Induces T11 S) := by
-          ext S; simp [NR1Of, Finset.pair_comm]; tauto
+          ext S; simp only [NR1Of, Finset.mem_filter, Finset.pair_comm e.1 e.2]
+          exact ⟨fun ⟨hS, h1, h2, hrest⟩ => ⟨hS, h2, h1, hrest⟩, fun ⟨hS, h2, h1, hrest⟩ => ⟨hS, h1, h2, hrest⟩⟩
         rw [hReq, hNReq]; linarith
     rw [Finset.mul_sum]
     calc ∑ e ∈ Ebad, 6 * (((NR1Of e).card : ℝ) - (RainOf e).card)
@@ -1966,7 +1939,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
       have hp2_ge_1_of_rain : isRain S → ∀ t ∈ ordPath2 S, (1 : ℝ) ≤ p2W S t.1 t.2.1 t.2.2 := by
         intro hrain t ht
         rcases Finset.mem_filter.mp ht with ⟨_, huS, hw1S, hw2S, hlt12, hw1B, hw2B⟩
-        have hne12 : t.2.1 ≠ t.2.2 := fun h => by subst h; omega
+        have hne12 : t.2.1 ≠ t.2.2 := fun h => by rw [h] at hlt12; exact lt_irrefl _ hlt12
         have hneu1 : t.1 ≠ t.2.1 := fun h => (Finset.mem_filter.mp hw1B).2.1 (by rw [h])
         have hneu2 : t.1 ≠ t.2.2 := fun h => (Finset.mem_filter.mp hw2B).2.1 (by rw [h])
         have hw1_er : t.2.1 ∈ S.erase t.1 := Finset.mem_erase.mpr ⟨Ne.symm hneu1, hw1S⟩
@@ -1982,7 +1955,9 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
           have h1 : insert t.1 (insert t.2.1 (insert t.2.2 ({x, y} : Finset (Fin n)))) = S := by
             rw [← hrem_eq, Finset.insert_erase hw2_er, Finset.insert_erase hw1_er, Finset.insert_erase huS]
           simpa using h1
-        have hSyx : ({t.1, t.2.1, t.2.2, y, x} : Finset (Fin n)) = S := by rw [← hSxy]; ext z; simp; tauto
+        have hSyx : ({t.1, t.2.1, t.2.2, y, x} : Finset (Fin n)) = S := by
+          rw [← hSxy]; ext z; simp only [Finset.mem_insert, Finset.mem_singleton]
+          exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
         have hmem1 : (x, y) ∈ (Finset.univ : Finset (Fin n × Fin n)).filter fun xy =>
             xy.1 ≠ xy.2 ∧ xy.1 ≠ t.1 ∧ xy.1 ≠ t.2.1 ∧ xy.1 ≠ t.2.2 ∧ xy.2 ≠ t.1 ∧ xy.2 ≠ t.2.1 ∧ xy.2 ≠ t.2.2 ∧
             ({t.1, t.2.1, t.2.2, xy.1, xy.2} : Finset (Fin n)) = S :=
@@ -2056,9 +2031,8 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
             have hmk_bad : ∀ a b : Fin n, a.val < b.val → part a ≠ part b → T.adj a b ≠ P7.adj (part a) (part b) →
                 b ∈ badNeighOf T part a ∧ a ∈ badNeighOf T part b := by
               intro a b hlt hp hb
-              refine ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp, hb⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Ne.symm hp, ?_⟩⟩
-              have hne : a ≠ b := fun h => by subst h; omega
-              rcases T.total_cases a b hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+              exact ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp, hb⟩,
+                Finset.mem_filter.mpr ⟨Finset.mem_univ _, Ne.symm hp, flip_ne_adj' T part hp hb⟩⟩
             have hb1' := hmk_bad e1.1 e1.2 hlt1 hp1 hb1
             have hb2' := hmk_bad e2.1 e2.2 hlt2 hp2 hb2
             have hbuild : ∀ u a b : Fin n, u ∈ S → a ∈ S → b ∈ S → a ≠ b →
@@ -2077,11 +2051,13 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
             · have hne : e1.2 ≠ e2.2 := fun h2 => he12 (Prod.ext h h2)
               exact hbuild e1.1 e1.2 e2.2 he11S he12S he22S hne hb1'.1 (h ▸ hb2'.1) (by
                 have h2 : e1.1.val < e2.2.val := h ▸ hlt2; simp [hlt1, h2, h])
-            · have hne : e1.2 ≠ e2.1 := fun h2 => by omega
+            · have hne : e1.2 ≠ e2.1 := fun h2 => by
+                have hv1 := congrArg Fin.val h; have hv2 := congrArg Fin.val h2; omega
               exact hbuild e1.1 e1.2 e2.1 he11S he12S he21S hne hb1'.1 (h ▸ hb2'.2) (by
-                have h2 : ¬ (e1.1.val < e2.1.val) := by omega
+                have h2 : ¬ (e1.1.val < e2.1.val) := by have hv := congrArg Fin.val h; omega
                 simp [hlt1, h2, h])
-            · have hne : e1.1 ≠ e2.2 := fun h2 => by omega
+            · have hne : e1.1 ≠ e2.2 := fun h2 => by
+                have hv1 := congrArg Fin.val h; have hv2 := congrArg Fin.val h2; omega
               exact hbuild e1.2 e1.1 e2.2 he12S he11S he22S hne hb1'.2 (h ▸ hb2'.1) (by
                 have h1 : ¬ (e1.2.val < e1.1.val) := by omega
                 have h2 : e1.2.val < e2.2.val := h ▸ hlt2
@@ -2089,7 +2065,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
             · have hne : e1.1 ≠ e2.1 := fun h2 => he12 (Prod.ext h2 h)
               exact hbuild e1.2 e1.1 e2.1 he12S he11S he21S hne hb1'.2 (h ▸ hb2'.2) (by
                 have h1 : ¬ (e1.2.val < e1.1.val) := by omega
-                have h2 : ¬ (e1.2.val < e2.1.val) := by omega
+                have h2 : ¬ (e1.2.val < e2.1.val) := by have hv := congrArg Fin.val h; omega
                 simp [h1, h2, h])
           have hsub : NonDisj ⊆ (ordPath2 S).image fun t =>
               ({if t.1.val < t.2.1.val then (t.1, t.2.1) else (t.2.1, t.1),
@@ -2132,7 +2108,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
             · rw [hk_eq2, if_pos hT11]
               have hp2_ge2 : (2 : ℝ) ≤ p2W S t.1 t.2.1 t.2.2 := by
                 rcases Finset.mem_filter.mp ht with ⟨_, huS, hw1S, hw2S, hlt12, hw1B, hw2B⟩
-                have hne12 : t.2.1 ≠ t.2.2 := fun h => by subst h; omega
+                have hne12 : t.2.1 ≠ t.2.2 := fun h => by rw [h] at hlt12; exact lt_irrefl _ hlt12
                 have hneu1 : t.1 ≠ t.2.1 := fun h => (Finset.mem_filter.mp hw1B).2.1 (by rw [h])
                 have hneu2 : t.1 ≠ t.2.2 := fun h => (Finset.mem_filter.mp hw2B).2.1 (by rw [h])
                 have hw1_er : t.2.1 ∈ S.erase t.1 := Finset.mem_erase.mpr ⟨Ne.symm hneu1, hw1S⟩
@@ -2148,7 +2124,9 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                   have h1 : insert t.1 (insert t.2.1 (insert t.2.2 ({x, y} : Finset (Fin n)))) = S := by
                     rw [← hrem_eq, Finset.insert_erase hw2_er, Finset.insert_erase hw1_er, Finset.insert_erase huS]
                   simpa using h1
-                have hSyx : ({t.1, t.2.1, t.2.2, y, x} : Finset (Fin n)) = S := by rw [← hSxy]; ext z; simp; tauto
+                have hSyx : ({t.1, t.2.1, t.2.2, y, x} : Finset (Fin n)) = S := by
+                  rw [← hSxy]; ext z; simp only [Finset.mem_insert, Finset.mem_singleton]
+                  exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
                 -- Since `badIn S` has card 2, its ONLY 2 elements are the 2 edges `(t.1, t.2.1)` and `(t.1, t.2.2)`!
                 let eA : Fin n × Fin n := if t.1.val < t.2.1.val then (t.1, t.2.1) else (t.2.1, t.1)
                 let eB : Fin n × Fin n := if t.1.val < t.2.2.val then (t.1, t.2.2) else (t.2.2, t.1)
@@ -2160,15 +2138,13 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                   split_ifs with hlt
                   · exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, hp, hb⟩, huS, hwS⟩
                   · have hgt : w.val < t.1.val := by have : t.1.val ≠ w.val := fun h => hne (Fin.ext h); omega
-                    have hb' : T.adj w t.1 ≠ P7.adj (part w) (part t.1) := by
-                      rcases T.total_cases t.1 w hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part t.1) (part w) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
-                    exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, Ne.symm hp, hb'⟩, hwS, huS⟩
+                    exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, Ne.symm hp, flip_ne_adj' T part hp hb⟩, hwS, huS⟩
                 have heAB : eA ≠ eB := by
                   intro hEq; dsimp only [eA, eB] at hEq
                   split_ifs at hEq with h1 h2 h2
                   · exact hne12 (Prod.mk.inj hEq).2
-                  · exact absurd (Prod.mk.inj hEq).1 (by omega)
-                  · exact absurd (Prod.mk.inj hEq).2 (by omega)
+                  · have hv := congrArg Fin.val (Prod.mk.inj hEq).1; omega
+                  · have hv := congrArg Fin.val (Prod.mk.inj hEq).2; omega
                   · exact hne12 (Prod.mk.inj hEq).1
                 have hbad_eq : badIn S = {eA, eB} := Finset.eq_of_subset_of_card_le
                   (fun e he => by simp at he; rcases he with rfl | rfl; exact hmem_e _ hw1S hw1B; exact hmem_e _ hw2S hw2B)
@@ -2194,78 +2170,6 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                   · intro z hz; rcases Finset.mem_image.mp hz with ⟨k, _, rfl⟩; fin_cases k <;> assumption
                   · rw [hScard, Finset.card_image_of_injective _ hf5, Finset.card_fin]
                 have ht11 := (induces_T11_iff_isT11Fn T S f5 hf5 himg).mp hT11
-                have hadj_eq : (T.induced f5 hf5).adj =
-                    fun p q =>
-                      let parts : Fin 5 → Fin 7 | 0 => part t.1 | 1 => part t.2.1 | 2 => part t.2.2 | 3 => part x | 4 => part y
-                      if p == q then false
-                      else if (p == 0 && q == 1) || (p == 1 && q == 0) || (p == 0 && q == 2) || (p == 2 && q == 0) then
-                        !(P7.adj (parts p) (parts q))
-                      else P7.adj (parts p) (parts q) := by
-                  funext p q
-                  by_cases hpq : p = q
-                  · subst hpq; simp [Tournament.induced, T.irrefl]
-                  · have hne_fg : f5 p ≠ f5 q := hf5.ne hpq
-                    have hpS : f5 p ∈ S := himg ▸ Finset.mem_image_of_mem f5 (Finset.mem_univ p)
-                    have hqS : f5 q ∈ S := himg ▸ Finset.mem_image_of_mem f5 (Finset.mem_univ q)
-                    have hne_part : part (f5 p) ≠ part (f5 q) := fun h => hne_fg (hrain _ hpS _ hqS h)
-                    have hbeq : (p == q) = false := beq_false_of_ne hpq
-                    simp only [Tournament.induced, hbeq, Bool.false_eq_true, ↓reduceIte]
-                    by_cases hfl : ((p == 0 && q == 1) || (p == 1 && q == 0) || (p == 0 && q == 2) || (p == 2 && q == 0)) = true
-                    · rw [if_pos hfl]
-                      have hbad_pq : T.adj (f5 p) (f5 q) ≠ P7.adj (part (f5 p)) (part (f5 q)) := by
-                        have h1 := (Finset.mem_filter.mp hw1B).2.2
-                        have h2 := (Finset.mem_filter.mp hw2B).2.2
-                        have hrev : ∀ a b : Fin n, a ≠ b → part a ≠ part b → T.adj a b ≠ P7.adj (part a) (part b) →
-                            T.adj b a ≠ P7.adj (part b) (part a) := fun a b hab hp hb => by
-                          rcases T.total_cases a b hab with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
-                        fin_cases p <;> fin_cases q <;> simp at hfl
-                        · exact h1
-                        · exact h2
-                        · exact hrev t.1 t.2.1 hneu1 (Finset.mem_filter.mp hw1B).2.1 h1
-                        · exact hrev t.1 t.2.2 hneu2 (Finset.mem_filter.mp hw2B).2.1 h2
-                      have hparts_pq : (fun k : Fin 5 => match k with | 0 => part t.1 | 1 => part t.2.1 | 2 => part t.2.2 | 3 => part x | 4 => part y) p = part (f5 p) ∧
-                          (fun k : Fin 5 => match k with | 0 => part t.1 | 1 => part t.2.1 | 2 => part t.2.2 | 3 => part x | 4 => part y) q = part (f5 q) := by
-                        constructor <;> (fin_cases p <;> fin_cases q <;> rfl)
-                      rw [hparts_pq.1, hparts_pq.2]
-                      cases h1 : T.adj (f5 p) (f5 q) <;> cases h2 : P7.adj (part (f5 p)) (part (f5 q)) <;> simp_all
-                    · rw [if_neg hfl]
-                      have hparts_pq : (fun k : Fin 5 => match k with | 0 => part t.1 | 1 => part t.2.1 | 2 => part t.2.2 | 3 => part x | 4 => part y) p = part (f5 p) ∧
-                          (fun k : Fin 5 => match k with | 0 => part t.1 | 1 => part t.2.1 | 2 => part t.2.2 | 3 => part x | 4 => part y) q = part (f5 q) := by
-                        constructor <;> (fin_cases p <;> fin_cases q <;> rfl)
-                      rw [hparts_pq.1, hparts_pq.2]
-                      by_contra hbad'
-                      have hnot_pair : ({f5 p, f5 q} : Finset (Fin n)) ≠ {t.1, t.2.1} ∧ ({f5 p, f5 q} : Finset (Fin n)) ≠ {t.1, t.2.2} := by
-                        have : ∀ u1 u2 : Fin 5, u1 ≠ u2 → ({f5 p, f5 q} : Finset (Fin n)) = {f5 u1, f5 u2} → (p = u1 ∧ q = u2) ∨ (p = u2 ∧ q = u1) := by
-                          intro u1 u2 _ hEq
-                          have m1 : f5 p ∈ ({f5 u1, f5 u2} : Finset (Fin n)) := hEq ▸ by simp
-                          have m2 : f5 q ∈ ({f5 u1, f5 u2} : Finset (Fin n)) := hEq ▸ by simp
-                          simp only [Finset.mem_insert, Finset.mem_singleton] at m1 m2
-                          rcases m1 with h1 | h1 <;> rcases m2 with h2 | h2
-                          · exact absurd (hf5 (h1.trans h2.symm)) hpq
-                          · exact Or.inl ⟨hf5 h1, hf5 h2⟩
-                          · exact Or.inr ⟨hf5 h1, hf5 h2⟩
-                          · exact absurd (hf5 (h1.trans h2.symm)) hpq
-                        constructor <;> intro hEq
-                        · rcases this 0 1 (by decide) hEq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp at hfl
-                        · rcases this 0 2 (by decide) hEq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp at hfl
-                      have heA_set : ({eA.1, eA.2} : Finset (Fin n)) = {t.1, t.2.1} := by dsimp [eA]; split_ifs <;> [rfl; exact Finset.pair_comm _ _]
-                      have heB_set : ({eB.1, eB.2} : Finset (Fin n)) = {t.1, t.2.2} := by dsimp [eB]; split_ifs <;> [rfl; exact Finset.pair_comm _ _]
-                      rcases lt_or_gt_of_ne (fun h => hne_fg (Fin.ext h)) with hlt' | hgt'
-                      · have hm : (f5 p, f5 q) ∈ badIn S := Finset.mem_filter.mpr
-                          ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt', hne_part, hbad'⟩, hpS, hqS⟩
-                        rw [hbad_eq, Finset.mem_insert, Finset.mem_singleton] at hm
-                        rcases hm with h1 | h2
-                        · exact hnot_pair.1 (by rw [← heA_set, ← h1])
-                        · exact hnot_pair.2 (by rw [← heB_set, ← h2])
-                      · have hbad'' : T.adj (f5 q) (f5 p) ≠ P7.adj (part (f5 q)) (part (f5 p)) := by
-                          rcases T.total_cases (f5 p) (f5 q) hne_fg with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-                            rcases P7.total_cases (part (f5 p)) (part (f5 q)) hne_part with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
-                        have hm : (f5 q, f5 p) ∈ badIn S := Finset.mem_filter.mpr
-                          ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt', Ne.symm hne_part, hbad''⟩, hqS, hpS⟩
-                        rw [hbad_eq, Finset.mem_insert, Finset.mem_singleton] at hm
-                        rcases hm with h1 | h2
-                        · exact hnot_pair.1 (by rw [← heA_set, Finset.pair_comm, ← h1])
-                        · exact hnot_pair.2 (by rw [← heB_set, Finset.pair_comm, ← h2])
                 have htw2 : twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) = 2 := by
                   have hp_dist : part t.1 ≠ part t.2.1 ∧ part t.1 ≠ part t.2.2 ∧ part t.1 ≠ part x ∧ part t.1 ≠ part y ∧
                       part t.2.1 ≠ part t.2.2 ∧ part t.2.1 ≠ part x ∧ part t.2.1 ≠ part y ∧ part t.2.2 ≠ part x ∧
@@ -2283,7 +2187,63 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                   have hisR : (part t.1 != part t.2.1 && part t.1 != part t.2.2 && part t.1 != part x && part t.1 != part y &&
                       part t.2.1 != part t.2.2 && part t.2.1 != part x && part t.2.1 != part y && part t.2.2 != part x &&
                       part t.2.2 != part y && part x != part y) = true := by simp [hp_dist]
-                  rw [if_pos hisR, ← hadj_eq, ht11]; rfl
+                  simp only [hisR, ↓reduceIte]
+                  rw [if_pos (by
+                    convert ht11 using 2; symm
+                    funext p q
+                    by_cases hpq : p = q
+                    · subst hpq; simp [Tournament.induced, T.irrefl]
+                    · have hne_fg : f5 p ≠ f5 q := hf5.ne hpq
+                      have hpS : f5 p ∈ S := himg ▸ Finset.mem_image_of_mem f5 (Finset.mem_univ p)
+                      have hqS : f5 q ∈ S := himg ▸ Finset.mem_image_of_mem f5 (Finset.mem_univ q)
+                      have hne_part : part (f5 p) ≠ part (f5 q) := fun h => hne_fg (hrain _ hpS _ hqS h)
+                      have hbeq : (p == q) = false := beq_false_of_ne hpq
+                      simp only [Tournament.induced, hbeq, Bool.false_eq_true, ↓reduceIte]
+                      have hparts_pq : ∀ k : Fin 5, (match k with | 0 => part t.1 | 1 => part t.2.1 | 2 => part t.2.2 | 3 => part x | 4 => part y) = part (f5 k) := by
+                        intro k; fin_cases k <;> rfl
+                      by_cases hfl : ((p == 0 && q == 1) || (p == 1 && q == 0) || (p == 0 && q == 2) || (p == 2 && q == 0)) = true
+                      · rw [if_pos hfl, hparts_pq p, hparts_pq q]
+                        have hbad_pq : T.adj (f5 p) (f5 q) ≠ P7.adj (part (f5 p)) (part (f5 q)) := by
+                          have h1 := (Finset.mem_filter.mp hw1B).2.2
+                          have h2 := (Finset.mem_filter.mp hw2B).2.2
+                          fin_cases p <;> fin_cases q <;> simp at hfl
+                          · exact h1
+                          · exact h2
+                          · exact flip_ne_adj' T part (Finset.mem_filter.mp hw1B).2.1 h1
+                          · exact flip_ne_adj' T part (Finset.mem_filter.mp hw2B).2.1 h2
+                        exact ne_bool_eq_not hbad_pq
+                      · rw [if_neg hfl, hparts_pq p, hparts_pq q]
+                        by_contra hbad'
+                        have hnot_pair : ({f5 p, f5 q} : Finset (Fin n)) ≠ {t.1, t.2.1} ∧ ({f5 p, f5 q} : Finset (Fin n)) ≠ {t.1, t.2.2} := by
+                          have : ∀ u1 u2 : Fin 5, u1 ≠ u2 → ({f5 p, f5 q} : Finset (Fin n)) = {f5 u1, f5 u2} → (p = u1 ∧ q = u2) ∨ (p = u2 ∧ q = u1) := by
+                            intro u1 u2 _ hEq
+                            have m1 : f5 p ∈ ({f5 u1, f5 u2} : Finset (Fin n)) := hEq ▸ by simp
+                            have m2 : f5 q ∈ ({f5 u1, f5 u2} : Finset (Fin n)) := hEq ▸ by simp
+                            simp only [Finset.mem_insert, Finset.mem_singleton] at m1 m2
+                            rcases m1 with h1 | h1 <;> rcases m2 with h2 | h2
+                            · exact absurd (hf5 (h1.trans h2.symm)) hpq
+                            · exact Or.inl ⟨hf5 h1, hf5 h2⟩
+                            · exact Or.inr ⟨hf5 h1, hf5 h2⟩
+                            · exact absurd (hf5 (h1.trans h2.symm)) hpq
+                          constructor <;> intro hEq
+                          · rcases this 0 1 (by decide) hEq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp at hfl
+                          · rcases this 0 2 (by decide) hEq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp at hfl
+                        have heA_set : ({eA.1, eA.2} : Finset (Fin n)) = {t.1, t.2.1} := by dsimp [eA]; split_ifs <;> [rfl; exact Finset.pair_comm _ _]
+                        have heB_set : ({eB.1, eB.2} : Finset (Fin n)) = {t.1, t.2.2} := by dsimp [eB]; split_ifs <;> [rfl; exact Finset.pair_comm _ _]
+                        rcases lt_or_gt_of_ne (fun h => hne_fg (Fin.ext h)) with hlt' | hgt'
+                        · have hm : (f5 p, f5 q) ∈ badIn S := Finset.mem_filter.mpr
+                            ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt', hne_part, hbad'⟩, hpS, hqS⟩
+                          rw [hbad_eq, Finset.mem_insert, Finset.mem_singleton] at hm
+                          rcases hm with h1 | h2
+                          · exact hnot_pair.1 (by rw [← heA_set, ← h1])
+                          · exact hnot_pair.2 (by rw [← heB_set, ← h2])
+                        · have hbad'' : T.adj (f5 q) (f5 p) ≠ P7.adj (part (f5 q)) (part (f5 p)) := flip_ne_adj' T part hne_part hbad'
+                          have hm : (f5 q, f5 p) ∈ badIn S := Finset.mem_filter.mpr
+                            ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt', Ne.symm hne_part, hbad''⟩, hqS, hpS⟩
+                          rw [hbad_eq, Finset.mem_insert, Finset.mem_singleton] at hm
+                          rcases hm with h1 | h2
+                          · exact hnot_pair.1 (by rw [← heA_set, Finset.pair_comm, ← h1])
+                          · exact hnot_pair.2 (by rw [← heB_set, Finset.pair_comm, ← h2]))]
                 have hmem1 : (x, y) ∈ (Finset.univ : Finset (Fin n × Fin n)).filter fun xy =>
                     xy.1 ≠ xy.2 ∧ xy.1 ≠ t.1 ∧ xy.1 ≠ t.2.1 ∧ xy.1 ≠ t.2.2 ∧ xy.2 ≠ t.1 ∧ xy.2 ≠ t.2.1 ∧ xy.2 ≠ t.2.2 ∧
                     ({t.1, t.2.1, t.2.2, xy.1, xy.2} : Finset (Fin n)) = S :=
@@ -2334,7 +2294,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
               have hsingle : p2W S t.1 t.2.1 t.2.2 ≤ ∑ t' ∈ ordPath2 S, p2W S t'.1 t'.2.1 t'.2.2 :=
                 Finset.single_le_sum (fun t' _ => Finset.sum_nonneg fun _ _ => by positivity) ht
               rcases Finset.mem_filter.mp ht with ⟨_, huS, hw1S, hw2S, hlt12, hw1B, hw2B⟩
-              have hne12 : t.2.1 ≠ t.2.2 := fun h => by subst h; omega
+              have hne12 : t.2.1 ≠ t.2.2 := fun h => by rw [h] at hlt12; exact lt_irrefl _ hlt12
               have hneu1 : t.1 ≠ t.2.1 := fun h => (Finset.mem_filter.mp hw1B).2.1 (by rw [h])
               have hneu2 : t.1 ≠ t.2.2 := fun h => (Finset.mem_filter.mp hw2B).2.1 (by rw [h])
               have hw1_er : t.2.1 ∈ S.erase t.1 := Finset.mem_erase.mpr ⟨Ne.symm hneu1, hw1S⟩
@@ -2350,7 +2310,9 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                 have h1 : insert t.1 (insert t.2.1 (insert t.2.2 ({x, y} : Finset (Fin n)))) = S := by
                   rw [← hrem_eq, Finset.insert_erase hw2_er, Finset.insert_erase hw1_er, Finset.insert_erase huS]
                 simpa using h1
-              have hSyx : ({t.1, t.2.1, t.2.2, y, x} : Finset (Fin n)) = S := by rw [← hSxy]; ext z; simp; tauto
+              have hSyx : ({t.1, t.2.1, t.2.2, y, x} : Finset (Fin n)) = S := by
+                rw [← hSxy]; ext z; simp only [Finset.mem_insert, Finset.mem_singleton]
+                exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp⟩
               -- Since `disjPairsIn S = ∅` and `star3In S = ∅`, NO bad edge in `S` can touch `x` or `y`!
               have hno_bad_xy : ∀ z ∈ ({x, y} : Finset (Fin n)), ∀ q ∈ S, part z ≠ part q → T.adj z q = P7.adj (part z) (part q) := by
                 intro z hz q hq hpzq
@@ -2370,19 +2332,15 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                   split_ifs with hlt
                   · exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, hp, hb⟩, haS, hbS⟩
                   · have hgt : b.val < a.val := by have : a.val ≠ b.val := fun h => hne (Fin.ext h); omega
-                    have hb' : T.adj b a ≠ P7.adj (part b) (part a) := by
-                      rcases T.total_cases a b hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
-                    exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, Ne.symm hp, hb'⟩, hbS, haS⟩
+                    exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, Ne.symm hp, flip_ne_adj' T part hp hb⟩, hbS, haS⟩
                 have ezq_mem := hmk_e z q hzS hq hpzq hbad_zq
                 have e1_mem := hmk_e t.1 t.2.1 huS hw1S (Finset.mem_filter.mp hw1B).2.1 (Finset.mem_filter.mp hw1B).2.2
                 have e2_mem := hmk_e t.1 t.2.2 huS hw2S (Finset.mem_filter.mp hw2B).2.1 (Finset.mem_filter.mp hw2B).2.2
                 -- If `q = t.1`, then `t.1` has 3 bad neighbors `{t.2.1, t.2.2, z}` in `S` -> `star3In S` nonempty!
                 by_cases hqt1 : q = t.1
                 · subst hqt1
-                  have hzB : z ∈ badNeighOf T part q := by
-                    have hb' : T.adj q z ≠ P7.adj (part q) (part z) := by
-                      rcases T.total_cases z q hne_zq with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part z) (part q) hpzq with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
-                    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Ne.symm hpzq, hb'⟩
+                  have hzB : z ∈ badNeighOf T part q :=
+                    Finset.mem_filter.mpr ⟨Finset.mem_univ _, Ne.symm hpzq, flip_ne_adj' T part hpzq hbad_zq⟩
                   have hst_mem : (q, ({t.2.1, t.2.2, z} : Finset (Fin n))) ∈ star3In S :=
                     Finset.mem_biUnion.mpr ⟨q, Finset.mem_univ _, Finset.mem_image.mpr ⟨{t.2.1, t.2.2, z},
                       Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨fun v hv => by
@@ -2398,14 +2356,18 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                     · refine ⟨if t.1.val < t.2.2.val then (t.1, t.2.2) else (t.2.2, t.1), e2_mem, ?_⟩
                       have hne_q2 : q ≠ t.2.2 := hqw1 ▸ hne12
                       dsimp only; split_ifs <;> refine ⟨?_, ?_, ?_, ?_, ?_⟩
-                      all_goals first | exact fun h => hzne.1 (Prod.mk.inj h).1.symm | exact fun h => hzne.2.2 (Prod.mk.inj h).1.symm
+                      all_goals first
+                        | exact fun h => hzne.1 (Prod.mk.inj h).1.symm | exact fun h => hzne.2.2 (Prod.mk.inj h).1.symm
                         | exact fun h => hqt1 (Prod.mk.inj h).1.symm | exact fun h => hne_q2 (Prod.mk.inj h).1.symm
-                        | exact Ne.symm hzne.1 | exact Ne.symm hqt1 | exact Ne.symm hzne.2.2 | exact Ne.symm hne_q2
+                        | exact Ne.symm hzne.1 | exact hzne.1 | exact Ne.symm hqt1 | exact hqt1
+                        | exact Ne.symm hzne.2.2 | exact hzne.2.2 | exact Ne.symm hne_q2 | exact hne_q2
                     · refine ⟨if t.1.val < t.2.1.val then (t.1, t.2.1) else (t.2.1, t.1), e1_mem, ?_⟩
                       dsimp only; split_ifs <;> refine ⟨?_, ?_, ?_, ?_, ?_⟩
-                      all_goals first | exact fun h => hzne.1 (Prod.mk.inj h).1.symm | exact fun h => hzne.2.1 (Prod.mk.inj h).1.symm
+                      all_goals first
+                        | exact fun h => hzne.1 (Prod.mk.inj h).1.symm | exact fun h => hzne.2.1 (Prod.mk.inj h).1.symm
                         | exact fun h => hqt1 (Prod.mk.inj h).1.symm | exact fun h => hqw1 (Prod.mk.inj h).1.symm
-                        | exact Ne.symm hzne.1 | exact Ne.symm hqt1 | exact Ne.symm hzne.2.1 | exact Ne.symm hqw1
+                        | exact Ne.symm hzne.1 | exact hzne.1 | exact Ne.symm hqt1 | exact hqt1
+                        | exact Ne.symm hzne.2.1 | exact hzne.2.1 | exact Ne.symm hqw1 | exact hqw1
                   rcases hdisj_ex with ⟨e0, he0, hne0, h1, h2, h3, h4⟩
                   let ezq := if z.val < q.val then (z, q) else (q, z)
                   have hd_mem : ({e0, ezq} : Finset (Fin n × Fin n)) ∈ disjPairsIn S :=
@@ -2447,17 +2409,17 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
               have hcan : twoPathCanT11 (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) = true :=
                 twoPathCanT11_of_adj (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) (T.induced f5 hf5).adj hnonRain5
                   (fun p => (T.induced f5 hf5).irrefl p)
-                  (fun p q hpq => by rcases (T.induced f5 hf5).total_cases p q hpq with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;> simp [a1, a2])
-                  (by have h := (Finset.mem_filter.mp hw1B).2.2; change T.adj t.1 t.2.1 = _; cases h1 : T.adj t.1 t.2.1 <;> cases h2 : P7.adj (part t.1) (part t.2.1) <;> simp_all)
-                  (by have h := (Finset.mem_filter.mp hw2B).2.2; change T.adj t.1 t.2.2 = _; cases h1 : T.adj t.1 t.2.2 <;> cases h2 : P7.adj (part t.1) (part t.2.2) <;> simp_all)
+                  (fun p q hpq => (T.induced f5 hf5).total q p (Ne.symm hpq))
+                  (ne_bool_eq_not (Finset.mem_filter.mp hw1B).2.2)
+                  (ne_bool_eq_not (Finset.mem_filter.mp hw2B).2.2)
                   (by
                     intro p q hpq h1 h2 h3 hpne
                     have hrev : ∀ z ∈ ({x, y} : Finset (Fin n)), ∀ q' ∈ S, part q' ≠ part z → T.adj q' z = P7.adj (part q') (part z) := by
                       intro z hz q' hq' hne'
                       have hcl := hno_bad_xy z hz q' hq' (Ne.symm hne')
                       have hne_v : z ≠ q' := fun h => hne' (by rw [h])
-                      rcases T.total_cases z q' hne_v with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part z) (part q') (Ne.symm hne') with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
-                    fin_cases p <;> fin_cases q <;> simp [f5] at hpq h1 h2 h3 hpne ⊢
+                      rw [T.total q' z (Ne.symm hne_v), P7.total (part q') (part z) hne', hcl]
+                    fin_cases p <;> fin_cases q <;> simp [Tournament.induced, f5] at hpq h1 h2 h3 hpne ⊢
                     all_goals first
                       | exact hrev x (by simp) _ (by assumption) hpne
                       | exact hrev y (by simp) _ (by assumption) hpne
@@ -2535,7 +2497,10 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                     rw [Finset.card_sdiff_of_subset hsub4, hScard, hcard4]
                   rcases Finset.card_eq_one.mp hdiff1 with ⟨y, hy⟩
                   refine Finset.mem_image.mpr ⟨y, Finset.mem_univ _, ?_⟩
-                  ext z; have := Finset.ext_iff.mp hy z; simp at this ⊢; tauto
+                  have hU : ({e1.1, e1.2, e2.1, e2.2} : Finset (Fin n)) ∪ {y} = S := by
+                    rw [← hy, Finset.union_sdiff_of_subset hsub4]
+                  rw [← hU]; ext z; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
+                  exact ⟨by rintro (rfl|rfl|rfl|rfl|rfl) <;> simp, by rintro ((rfl|rfl|rfl|rfl)|rfl) <;> simp⟩
                 exact le_trans (Finset.card_le_card hcov) (le_trans Finset.card_image_le (by simp))
           _ = AllDisj.card * n := by simp
       have hAD_le : 2 * AllDisj.card ≤ Ebad.card ^ 2 := by
@@ -2583,7 +2548,9 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
             have hdiff1 : (S \ insert u W3).card = 1 := by rw [Finset.card_sdiff_of_subset hsub4, hScard, hcard4]
             rcases Finset.card_eq_one.mp hdiff1 with ⟨y, hy⟩
             refine Finset.mem_image.mpr ⟨y, Finset.mem_univ _, ?_⟩
-            rw [← hEq]; ext z; have := Finset.ext_iff.mp hy z; simp at this ⊢; tauto
+            have hU : insert u W3 ∪ {y} = S := by rw [← hy, Finset.union_sdiff_of_subset hsub4]
+            rw [← hEq, ← hU]; ext z; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
+            exact ⟨by rintro (rfl|rfl|hz) <;> simp [hz], by rintro ((rfl|hz)|rfl) <;> simp [hz]⟩
           exact le_trans (Finset.card_le_card hcov) (le_trans Finset.card_image_le (by simp))
         have hdisj : ∀ u1 u2 : Fin n, u1 ≠ u2 →
             Disjoint (((badNeighOf T part u1).powersetCard 3).image fun W3 => (u1, W3))
@@ -2642,7 +2609,9 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
             ∑ t ∈ AllP2, ∑ S ∈ K2, if t ∈ ordPath2 S then p2W S t.1 t.2.1 t.2.2 else 0 := by
           rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun S _ => ?_
           rw [← Finset.sum_filter]; refine Finset.sum_congr ?_ fun _ _ => rfl
-          ext t; simp only [AllP2, ordPath2, Finset.mem_filter, Finset.mem_univ, true_and]; tauto
+          ext t; simp only [AllP2, ordPath2, Finset.mem_filter, Finset.mem_univ, true_and]
+          exact ⟨fun ⟨⟨h1, h2, h3⟩, h4, h5, h6, _, _, _⟩ => ⟨h4, h5, h6, h1, h2, h3⟩,
+                 fun ⟨h4, h5, h6, h1, h2, h3⟩ => ⟨⟨h1, h2, h3⟩, h4, h5, h6, h1, h2, h3⟩⟩
         rw [h1]; apply Finset.sum_le_sum; intro t ht
         rcases (Finset.mem_filter.mp ht).2 with ⟨_, hw1B, hw2B⟩
         have hp1 : part t.2.1 ≠ part t.1 := Ne.symm (Finset.mem_filter.mp hw1B).2.1
