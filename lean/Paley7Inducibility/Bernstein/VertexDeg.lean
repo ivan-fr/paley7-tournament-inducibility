@@ -1811,19 +1811,28 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
       simp only [mul_add, Finset.mul_sum]; congr 1 <;>
         (refine Finset.sum_congr rfl fun ba _ => Finset.sum_congr rfl fun bb _ => by split_ifs <;> ring)
     rw [hA_eq, hB_eq] at h24
-    have hrew_gen : ∀ (L : List (Fin 7 × Fin 7 × Fin 7 × Bool × Bool)) (F : Bool → Bool → ℝ),
+    have hrew_gen : ∀ (L : List (Fin 7 × Fin 7 × Fin 7 × Bool × Bool)) (F1 F2 : Bool → Bool → ℝ),
+        (∀ ba bb, 24 * (n : ℝ) ^ 4 * F1 ba bb = (n : ℝ) ^ 4 * F2 ba bb) →
         (L.map fun (r', a', b', ba, bb) =>
-          if r' = r ∧ a' = a ∧ b' = b_ then 24 * (n : ℝ) ^ 4 * F ba bb else 0).sum =
+          if r' = r ∧ a' = a ∧ b' = b_ then 24 * (n : ℝ) ^ 4 * F1 ba bb else 0).sum =
         (n : ℝ) ^ 4 * (L.map fun (r', a', b', ba, bb) =>
-          if r' = r ∧ a' = a ∧ b' = b_ then 24 * F ba bb else 0).sum := by
-      intro L F; induction L with
+          if r' = r ∧ a' = a ∧ b' = b_ then F2 ba bb else 0).sum := by
+      intro L F1 F2 hF; induction L with
       | nil => simp
       | cons s tl ih =>
           rcases s with ⟨r', a', b', ba, bb⟩
           simp only [List.map_cons, List.sum_cons, ih, mul_add]
-          split_ifs <;> ring
-    have hrewA := hrew_gen t211ASpecs (fun ba bb => w r ^ 2 * w a * w b_ * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * x r)
-    have hrewB := hrew_gen t211BSpecs (fun ba bb => w r ^ 2 * w a * w b_ * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r))
+          split_ifs
+          · rw [hF ba bb]
+          · ring
+    have hrewA := hrew_gen t211ASpecs
+      (fun ba bb => w r ^ 2 * w a * w b_ * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * x r)
+      (fun ba bb => 24 * w r ^ 2 * w a * w b_ * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * x r)
+      (fun ba bb => by ring)
+    have hrewB := hrew_gen t211BSpecs
+      (fun ba bb => w r ^ 2 * w a * w b_ * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r))
+      (fun ba bb => 24 * w r ^ 2 * w a * w b_ * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r))
+      (fun ba bb => by ring)
     dsimp only at hrewA hrewB
     rw [hrewA, hrewB, ← mul_add] at h24; exact h24
   -- Step 3: Sum `hG40_le`, `hG31_le`, `hG211_le` using `hcover`!
@@ -2389,7 +2398,6 @@ theorem degT11_le_polyFull {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
           have hm := hL _ (List.mem_cons_self)
           have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
           simp only [List.map_cons, List.sum_cons, Nat.cast_add, mul_add]
-          dsimp only
           have hq := (card_1111_goodMask_le hn T P v hm.1 hm.2.1 hm.2.2.1 g0 g1 g2
             hm.2.2.2.1 hm.2.2.2.2.1 hm.2.2.2.2.2.1 hm.2.2.2.2.2.2.1 hm.2.2.2.2.2.2.2.1 hm.2.2.2.2.2.2.2.2).1
           have himg : ((Qbox a b_ c d g0 g1 g2).card : ℝ) ≤
@@ -2944,7 +2952,6 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
           have hm := hmeta _ (hL _ (List.mem_cons_self))
           have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
           simp only [List.map_cons, List.sum_cons, Nat.cast_add, mul_add]
-          dsimp only
           have hq := (card_1111_goodMask_le hn T P v hm.1 hm.2.1 hm.2.2.1 g0 g1 g2
             hm.2.2.2.1 hm.2.2.2.2.1 hm.2.2.2.2.2.1 hm.2.2.2.2.2.2.1 hm.2.2.2.2.2.2.2.1 hm.2.2.2.2.2.2.2.2).1
           have himg : ((Qbox a b_ c d g0 g1 g2).card : ℝ) ≤
@@ -3490,7 +3497,6 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
             rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
             dsimp only at h1
             simp only [List.map_cons, List.sum_cons] at h1 ⊢
-            dsimp only at h1 ⊢
             omega
       dsimp only [Bad4Sum]; exact hgo d4No0 (fun _ hs => hs)
     have hcast_fail :
@@ -3993,7 +3999,12 @@ theorem reorient_diff_le_polyReor_V {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
     have hE_eq : 2 * (BadLt.card : ℝ) = (P.epsE : ℝ) * (n : ℝ) ^ 2 := by
       have hcast : 2 * (BadLt.card : ℝ) = (P.badCrossOrdered : ℝ) := by exact_mod_cast hhalf
       rw [hcast]; unfold PartitionStats.epsE; push_cast; field_simp [ne_of_gt hn_pos]
-    have h72 : 72 * (1 / 7 + D) ^ 2 ≤ 2 := by nlinarith
+    have h72 : 72 * (1 / 7 + D) ^ 2 ≤ 2 := by
+      calc 72 * (1 / 7 + D) ^ 2 ≤ 72 * (1 / 7 + 1 / 60) ^ 2 := by
+            have h1 : 0 ≤ 1 / 7 + D := by linarith only [hD0]
+            have h2 : 1 / 7 + D ≤ 1 / 7 + 1 / 60 := by linarith only [hD]
+            exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ h1 h2 2) (by norm_num)
+        _ ≤ 2 := by norm_num
     have hEnn : (0 : ℝ) ≤ (P.epsE : ℝ) := by unfold PartitionStats.epsE; push_cast; exact div_nonneg (Nat.cast_nonneg _) (pow_nonneg (Nat.cast_nonneg _) 2)
     have hstep1 : 24 * (Bad4Sum : ℝ) ≤ 72 * (1 / 7 + D) ^ 2 * ((P.epsE : ℝ) * (n : ℝ) ^ 4) := by
       calc 24 * (Bad4Sum : ℝ) ≤ 24 * ((BadLt.card : ℝ) * (6 * ((1 / 7 + D) * (n : ℝ)) ^ 2)) :=
@@ -4843,9 +4854,9 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
                                   | exact absurd heq (ne_of_gt (lt_trans hm.1 hm.2.1)) | exact absurd heq (ne_of_gt hm.2.1)
                                   | exact absurd heq (ne_of_lt hm.2.2) | exact absurd heq (ne_of_gt (lt_trans hm.1 (lt_trans hm.2.1 hm.2.2)))
                                   | exact absurd heq (ne_of_gt (lt_trans hm.2.1 hm.2.2)) | exact absurd heq (ne_of_gt hm.2.2)
-                        exact congrArg Fin.val this
+                        exact Fin.mk.inj this
                       exact P7.total _ _ hne
-                    · simp only [h1, h2, hx, hy, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte]; simp
+                    · simp only [h1, h2, hx, hy, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte]
                     · simp only [h1, h2, hx, hy, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte]; simp
                     · exfalso; exact hxy (Fin.ext (by omega)) }
               have hiso_H : H'_G.IsIso H_G := by
@@ -4853,7 +4864,7 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
                 have hφ_inj : Function.Injective φ5 := by
                   intro x y hxy; by_cases hx : x.val < 4 <;> by_cases hy : y.val < 4
                   · simp only [φ5, hx, hy, ↓reduceDIte] at hxy
-                    exact Fin.ext (congrArg Fin.val (hπ_inj (Fin.ext (congrArg Fin.val hxy))))
+                    exact Fin.ext (Fin.mk.inj (hπ_inj (Fin.ext (Fin.mk.inj hxy))))
                   · simp only [φ5, hx, hy, ↓reduceDIte] at hxy; have := congrArg Fin.val hxy; dsimp at this; omega
                   · simp only [φ5, hx, hy, ↓reduceDIte] at hxy; have := congrArg Fin.val hxy; dsimp at this; omega
                   · exact Fin.ext (by omega)
@@ -4877,14 +4888,15 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
                 · have hneφ : φ5 x ≠ φ5 y := hφ_inj.ne hxy
                   have h1 : (x == y) = false := beq_false_of_ne hxy
                   have h2 : (φ5 x == φ5 y) = false := beq_false_of_ne hneφ
+                  have h4 : ¬ ((4 : Fin 5).val < 4) := by decide
                   change H'_G.adj x y = H_G.adj (φ5 x) (φ5 y)
                   by_cases hx : x.val < 4 <;> by_cases hy : y.val < 4
-                  · simp only [H'_G, H_G, h1, h2, hx, hy, φ5, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte, Fin.isLt]
+                  · simp only [H'_G, H_G, h1, h2, hx, hy, φ5, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte, Fin.isLt, Fin.eta]
                     rw [hπ_part ⟨x.val, hx⟩, hπ_part ⟨y.val, hy⟩]
-                  · simp only [H'_G, H_G, h1, h2, hx, hy, φ5, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte, Fin.isLt, lt_irrefl]
+                  · simp only [H'_G, H_G, h1, h2, hx, hy, φ5, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte, Fin.isLt, h4, Fin.eta]
                     rw [hbit ⟨x.val, hx⟩, ← hπ ⟨x.val, hx⟩, ← hTv_eq (π ⟨x.val, hx⟩)]
                     cases (((π ⟨x.val, hx⟩).val == 0) || (bothInN && (π ⟨x.val, hx⟩).val == 1)) <;> simp
-                  · simp only [H'_G, H_G, h1, h2, hx, hy, φ5, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte, Fin.isLt, lt_irrefl]
+                  · simp only [H'_G, H_G, h1, h2, hx, hy, φ5, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte, Fin.isLt, h4, Fin.eta]
                     rw [hbit ⟨y.val, hy⟩, ← hπ ⟨y.val, hy⟩, ← hTv_eq (π ⟨y.val, hy⟩)]
                   · exfalso; exact hxy (Fin.ext (by omega))
               have hT11_H' : isT11Fn H'_G.adj = true :=
@@ -5054,7 +5066,11 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
         _ = (BadLtN.card : ℝ) * (16 * ((1 / 7 + D) * (n : ℝ)) ^ 2) := by simp
         _ ≤ (BadLt.card : ℝ) * (16 * ((1 / 7 + D) * (n : ℝ)) ^ 2) :=
             mul_le_mul_of_nonneg_right hBadLtN_le (mul_nonneg (by norm_num) (sq_nonneg _))
-    nlinarith [sq_nonneg (n : ℝ)]
+    calc 24 * (∑ S ∈ CaseC, W S)
+        ≤ 24 * ((BadLt.card : ℝ) * (16 * ((1 / 7 + D) * (n : ℝ)) ^ 2)) :=
+            mul_le_mul_of_nonneg_left hC_sum (by norm_num)
+      _ = 192 * (1 / 7 + D) ^ 2 * ((2 * (BadLt.card : ℝ)) * (n : ℝ) ^ 2) := by ring
+      _ = 192 * (1 / 7 + D) ^ 2 * (P.epsE : ℝ) * (n : ℝ) ^ 4 := by rw [hE2]; ring
   -- Combine `hM`, `hHitBN0`, `hBad4_eq_sum`, `hsplit_ABC`, `hCaseA`, `hCaseB`, `hCaseC`!
   have hsum_W : (∑ S ∈ BadArcN,
       ((if T.Induces T11 (insert v S) then (1 : ℝ) else 0) -
@@ -5069,7 +5085,14 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
       24 * (P.epsE : ℝ) * (N.card : ℝ) * (n : ℝ) ^ 3 := by
     field_simp [ne_of_gt hn_pos]
   rw [hHitBN0] at hM; simp only [Nat.cast_zero, mul_zero, add_zero] at hM
-  nlinarith
+  have hring : (polyReor (wReal P) (outFrac T P v) (crossFrac T P v) +
+      (192 * (1 / 7 + D) ^ 2 + 24 * d0) * (P.epsE : ℝ) +
+      24 * (P.epsE : ℝ) * ((N.card : ℝ) / (n : ℝ))) * (n : ℝ) ^ 4 =
+      (n : ℝ) ^ 4 * polyReor (wReal P) (outFrac T P v) (crossFrac T P v) +
+      192 * (1 / 7 + D) ^ 2 * (P.epsE : ℝ) * (n : ℝ) ^ 4 +
+      24 * d0 * (P.epsE : ℝ) * (n : ℝ) ^ 4 +
+      24 * (P.epsE : ℝ) * ((N.card : ℝ) / (n : ℝ)) * (n : ℝ) ^ 4 := by ring
+  linarith only [hM, hsum_W, hsplit_ABC, hCaseA, hCaseB, hCaseC, hN_div, hring]
 
 end Paley7Inducibility.Bernstein
 
