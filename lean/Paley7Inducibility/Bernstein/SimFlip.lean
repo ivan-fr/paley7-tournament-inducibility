@@ -396,7 +396,8 @@ theorem simFlip_singleArc_poly_lb {w : Fin 7 → ℝ} {DA p0 p1 : ℝ}
             (g 3 - cShift) ^ 2 + (g 4 - cShift) ^ 2 + (g 5 - cShift) ^ 2 + (g 6 - cShift) ^ 2) ≤
             (s0 : ℝ) + (s1 : ℝ) + (s2 : ℝ) + (s3 : ℝ) + (s4 : ℝ) + (s5 : ℝ) + (s2 : ℝ) := by
           rw [hdist]; linarith only [hd0', hd1', hd2', hd3', hd4', hd5', hd6']
-        linarith only [hsum_s, hcellR]
+        exact le_trans hsum_s
+          ((le_div_iff₀ (by norm_num : (0 : ℝ) < 10000)).mpr (by rw [mul_comm]; exact hcellR))
       have hM3 : (0 : ℝ) < (14 * (M3 : ℝ)) ^ 2 := by dsimp [M3]; norm_num
       have hRHS : (196 * 5929 * 5929 * (M3 : ℝ) * (M3 : ℝ)) / 10000 =
           (14 * (M3 : ℝ)) ^ 2 * (49 * (121 / 100 : ℝ)) ^ 2 := by dsimp [M3]; norm_num
@@ -545,7 +546,7 @@ theorem simFlip_singleArc_poly_lb {w : Fin 7 → ℝ} {DA p0 p1 : ℝ}
         calc _ = (18 + 6 * (p0 - p1)) * DA ^ 2 := by ring
           _ ≤ 24 * DA ^ 2 := mul_le_mul_of_nonneg_right hlin hD2
       linarith only [t1, t2, t3, t4, t5, t6, t7, t8, t9, t14]
-    dsimp only [quadRem]; linarith only [hrain_q, hnr_q]
+    dsimp only [quadRem]; linarith only [hrain_q, hnr_q, sq_nonneg DA]
   have hcub_bound : -cubRem ≤ 100 * DA ^ 3 := by
     have hmc : ∀ a b c : Fin 7, -monC a b c ≤ DA ^ 3 ∧ monC a b c ≤ DA ^ 3 := fun a b c => by
       have h := abs_le.mp (hc3 a b c); exact ⟨by linarith only [h.1], h.2⟩
@@ -798,6 +799,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
         have hmem_img : x0 ∈ Finset.univ.image g := by rw [← her]; exact hsp.1
         rcases Finset.mem_image.mp hmem_img with ⟨r', _, hr'⟩
         have heq_r : r' = r := Subtype.ext (by rw [← hgp r', hr', hsp.2])
+        show x0 = g r
         rw [← hr', heq_r]
     have hbij_exp : RainE.card =
         (partFiber qPart 2).card * (partFiber qPart 3).card * (partFiber qPart 4).card +
@@ -989,12 +991,12 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
           | exact hnot_T a b hab
           | (by_cases hf : f = r <;> [simp [hf, e24, r, f]; simp [hf, r, f, hclean_q a c haS hcS (by dsimp [r, f]; exact Ne.symm hf) (hne_pair _ _ haS hcS (Or.inl ⟨hau, haw⟩))]])
           | (by_cases hf : f = r <;> [simp [hf, e24, r, f, hnot_T a c hac]; simp [hf, r, f, hclean_q c a hcS haS (by dsimp [r, f]; exact hf) (hne_pair _ _ hcS haS (Or.inl ⟨hcu, hcw⟩))]])
-          | (by_cases hf : f = r <;> [simp [hf, e34, r, f]; simp [hf, r, f, hclean_q b c hbS hcS (by rw [← hqab]; exact Ne.symm hf) (hne_pair _ _ hbS hcS (Or.inl ⟨hbu, hbw⟩))]])
-          | (by_cases hf : f = r <;> [simp [hf, e34, r, f, hnot_T b c hbc]; simp [hf, r, f, hclean_q c b hcS hbS (by rw [← hqab]; exact hf) (hne_pair _ _ hcS hbS (Or.inl ⟨hcu, hcw⟩))]])
-          | (by_cases hf : f = 0 <;> [simp [hf, e24, r, hqa0.symm]; simp [hf, hclean_q u c huS hcS (by rw [hqu]; exact Ne.symm hf) (hne_pair _ _ huS hcS (Or.inr ⟨hcu, hcw⟩)), hqu]])
-          | (by_cases hf : f = 0 <;> [simp [hf, e24, r, hqa0.symm, hnot_T u c (Ne.symm hcu)]; simp [hf, hclean_q c u hcS huS (by rw [hqu]; exact hf) (hne_pair _ _ hcS huS (Or.inl ⟨hcu, hcw⟩)), hqu]])
-          | (by_cases hf : f = 1 <;> [simp [hf, e24, r, hqa1.symm]; simp [hf, hclean_q w c hwS hcS (by rw [hqw]; exact Ne.symm hf) (hne_pair _ _ hwS hcS (Or.inr ⟨hcu, hcw⟩)), hqw]])
-          | (by_cases hf : f = 1 <;> [simp [hf, e24, r, hqa1.symm, hnot_T w c (Ne.symm hcw)]; simp [hf, hclean_q c w hcS hwS (by rw [hqw]; exact hf) (hne_pair _ _ hcS hwS (Or.inl ⟨hcu, hcw⟩)), hqw]])
+          | (by_cases hf : f = r <;> [simp [hf, e34, r, f]; simp [hf, r, f, hqab, hclean_q b c hbS hcS (by rw [← hqab]; exact Ne.symm hf) (hne_pair _ _ hbS hcS (Or.inl ⟨hbu, hbw⟩))]])
+          | (by_cases hf : f = r <;> [simp [hf, e34, r, f, hnot_T b c hbc]; simp [hf, r, f, hqab, hclean_q c b hcS hbS (by rw [← hqab]; exact hf) (hne_pair _ _ hcS hbS (Or.inl ⟨hcu, hcw⟩))]])
+          | (by_cases hf : f = 0 <;> [simp [hf, e24, r, hqa0.symm]; simp [hf, f, hclean_q u c huS hcS (by rw [hqu]; exact Ne.symm hf) (hne_pair _ _ huS hcS (Or.inr ⟨hcu, hcw⟩)), hqu]])
+          | (by_cases hf : f = 0 <;> [simp [hf, e24, r, hqa0.symm, hnot_T u c (Ne.symm hcu)]; simp [hf, f, hclean_q c u hcS huS (by rw [hqu]; exact hf) (hne_pair _ _ hcS huS (Or.inl ⟨hcu, hcw⟩)), hqu]])
+          | (by_cases hf : f = 1 <;> [simp [hf, e24, r, hqa1.symm]; simp [hf, f, hclean_q w c hwS hcS (by rw [hqw]; exact Ne.symm hf) (hne_pair _ _ hwS hcS (Or.inr ⟨hcu, hcw⟩)), hqw]])
+          | (by_cases hf : f = 1 <;> [simp [hf, e24, r, hqa1.symm, hnot_T w c (Ne.symm hcw)]; simp [hf, f, hclean_q c w hcS hwS (by rw [hqw]; exact hf) (hne_pair _ _ hcS hwS (Or.inl ⟨hcu, hcw⟩)), hqw]])
           | (simpa [hqu] using hclean_q u a huS haS (by rw [hqu]; exact Ne.symm hqa0) (hne_pair _ _ huS haS (Or.inr ⟨hau, haw⟩)))
           | (simpa [hqu] using hclean_q a u haS huS (by rw [hqu]; exact hqa0) (hne_pair _ _ haS huS (Or.inl ⟨hau, haw⟩)))
           | (simpa [hqw] using hclean_q w a hwS haS (by rw [hqw]; exact Ne.symm hqa1) (hne_pair _ _ hwS haS (Or.inr ⟨hau, haw⟩)))
@@ -1069,12 +1071,12 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
           | rfl | exact hTuv_f | exact hTwu
           | exact hnot_T u x (Ne.symm hxne.1) | exact hnot_T u y (Ne.symm hyne.1) | exact hnot_T u z (Ne.symm hzne.1)
           | exact hnot_T x y hxy | exact hnot_T x z hxz | exact hnot_T y z hyz
-          | (have h1 := hclean_q x w hxS hwS (by rw [hqx, hqw]; decide) (hne_pair _ _ hxS hwS (Or.inl hxne)); rw [hqx, hqw] at h1; rw [h1]; decide)
-          | (have h1 := hclean_q y w hyS hwS (by rw [hqy, hqw]; decide) (hne_pair _ _ hyS hwS (Or.inl hyne)); rw [hqy, hqw] at h1; rw [h1]; decide)
-          | (have h1 := hclean_q z w hzS hwS (by rw [hqz, hqw]; decide) (hne_pair _ _ hzS hwS (Or.inl hzne)); rw [hqz, hqw] at h1; rw [h1]; decide)
-          | (have h1 := hclean_q w x hwS hxS (by rw [hqx, hqw]; decide) (hne_pair _ _ hwS hxS (Or.inr hxne)); rw [hqx, hqw] at h1; rw [h1]; decide)
-          | (have h1 := hclean_q w y hwS hyS (by rw [hqy, hqw]; decide) (hne_pair _ _ hwS hyS (Or.inr hyne)); rw [hqy, hqw] at h1; rw [h1]; decide)
-          | (have h1 := hclean_q w z hwS hzS (by rw [hqz, hqw]; decide) (hne_pair _ _ hwS hzS (Or.inr hzne)); rw [hqz, hqw] at h1; rw [h1]; decide))
+          | (have h1 := hclean_q x w hxS hwS (by rw [hqx, hqw]; decide) (hne_pair _ _ hxS hwS (Or.inl hxne)); rw [hqx, hqw] at h1; rw [h1]; rfl)
+          | (have h1 := hclean_q y w hyS hwS (by rw [hqy, hqw]; decide) (hne_pair _ _ hyS hwS (Or.inl hyne)); rw [hqy, hqw] at h1; rw [h1]; rfl)
+          | (have h1 := hclean_q z w hzS hwS (by rw [hqz, hqw]; decide) (hne_pair _ _ hzS hwS (Or.inl hzne)); rw [hqz, hqw] at h1; rw [h1]; rfl)
+          | (have h1 := hclean_q w x hwS hxS (by rw [hqx, hqw]; decide) (hne_pair _ _ hwS hxS (Or.inr hxne)); rw [hqx, hqw] at h1; rw [h1]; rfl)
+          | (have h1 := hclean_q w y hwS hyS (by rw [hqy, hqw]; decide) (hne_pair _ _ hwS hyS (Or.inr hyne)); rw [hqy, hqw] at h1; rw [h1]; rfl)
+          | (have h1 := hclean_q w z hwS hzS (by rw [hqz, hqw]; decide) (hne_pair _ _ hwS hzS (Or.inr hzne)); rw [hqz, hqw] at h1; rw [h1]; rfl))
       -- Exactly 2 of `{x, y, z}` are in `A0out` and 1 is in `A0in` -> `S ∈ B_000`!
       have hmem_B000 : S ∈ B_000 := by
         have hfx : x ∈ (partFiber qPart 0).erase u := Finset.mem_erase.mpr ⟨hxne.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hqx⟩⟩
@@ -1115,12 +1117,12 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
             | rfl | exact hTuv_f | exact hTwu
             | exact hnot_T w x (Ne.symm hxne.2) | exact hnot_T w y (Ne.symm hyne.2) | exact hnot_T w z (Ne.symm hzne.2)
             | exact hnot_T x y hxy | exact hnot_T x z hxz | exact hnot_T y z hyz
-            | (have h1 := hclean_q u x huS hxS (by rw [hqx, hqu]; decide) (hne_pair _ _ huS hxS (Or.inr hxne)); rw [hqx, hqu] at h1; rw [h1]; decide)
-            | (have h1 := hclean_q u y huS hyS (by rw [hqy, hqu]; decide) (hne_pair _ _ huS hyS (Or.inr hyne)); rw [hqy, hqu] at h1; rw [h1]; decide)
-            | (have h1 := hclean_q u z huS hzS (by rw [hqz, hqu]; decide) (hne_pair _ _ huS hzS (Or.inr hzne)); rw [hqz, hqu] at h1; rw [h1]; decide)
-            | (have h1 := hclean_q x u hxS huS (by rw [hqx, hqu]; decide) (hne_pair _ _ hxS huS (Or.inl hxne)); rw [hqx, hqu] at h1; rw [h1]; decide)
-            | (have h1 := hclean_q y u hyS huS (by rw [hqy, hqu]; decide) (hne_pair _ _ hyS huS (Or.inl hyne)); rw [hqy, hqu] at h1; rw [h1]; decide)
-            | (have h1 := hclean_q z u hzS huS (by rw [hqz, hqu]; decide) (hne_pair _ _ hzS huS (Or.inl hzne)); rw [hqz, hqu] at h1; rw [h1]; decide))
+            | (have h1 := hclean_q u x huS hxS (by rw [hqx, hqu]; decide) (hne_pair _ _ huS hxS (Or.inr hxne)); rw [hqx, hqu] at h1; rw [h1]; rfl)
+            | (have h1 := hclean_q u y huS hyS (by rw [hqy, hqu]; decide) (hne_pair _ _ huS hyS (Or.inr hyne)); rw [hqy, hqu] at h1; rw [h1]; rfl)
+            | (have h1 := hclean_q u z huS hzS (by rw [hqz, hqu]; decide) (hne_pair _ _ huS hzS (Or.inr hzne)); rw [hqz, hqu] at h1; rw [h1]; rfl)
+            | (have h1 := hclean_q x u hxS huS (by rw [hqx, hqu]; decide) (hne_pair _ _ hxS huS (Or.inl hxne)); rw [hqx, hqu] at h1; rw [h1]; rfl)
+            | (have h1 := hclean_q y u hyS huS (by rw [hqy, hqu]; decide) (hne_pair _ _ hyS huS (Or.inl hyne)); rw [hqy, hqu] at h1; rw [h1]; rfl)
+            | (have h1 := hclean_q z u hzS huS (by rw [hqz, hqu]; decide) (hne_pair _ _ hzS huS (Or.inl hzne)); rw [hqz, hqu] at h1; rw [h1]; rfl))
         have hmem_B111 : S ∈ B_111 := by
           have hfx : x ∈ (partFiber qPart 1).erase w := Finset.mem_erase.mpr ⟨hxne.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hqx⟩⟩
           have hfy : y ∈ (partFiber qPart 1).erase w := Finset.mem_erase.mpr ⟨hyne.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hqy⟩⟩
@@ -1178,16 +1180,16 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
               all_goals solve
               | rfl | exact hTuv_f | exact hTwu
               | exact hnot_T u a (Ne.symm hane.1) | exact hnot_T u b (Ne.symm hbne.1) | exact hnot_T a b hab | exact hnot_T w c (Ne.symm hcne.2)
-              | (have h1 := hclean_q u c huS hcS (by rw [hqu, hc1]; decide) (hne_pair _ _ huS hcS (Or.inr hcne)); rw [hqu, hc1] at h1; rw [h1]; decide)
-              | (have h1 := hclean_q c u hcS huS (by rw [hqu, hc1]; decide) (hne_pair _ _ hcS huS (Or.inl hcne)); rw [hqu, hc1] at h1; rw [h1]; decide)
-              | (have h1 := hclean_q a w haS hwS (by rw [ha0, hqw]; decide) (hne_pair _ _ haS hwS (Or.inl hane)); rw [ha0, hqw] at h1; rw [h1]; decide)
-              | (have h1 := hclean_q w a hwS haS (by rw [ha0, hqw]; decide) (hne_pair _ _ hwS haS (Or.inr hane)); rw [ha0, hqw] at h1; rw [h1]; decide)
-              | (have h1 := hclean_q a c haS hcS (by rw [ha0, hc1]; decide) (hne_pair _ _ haS hcS (Or.inl hane)); rw [ha0, hc1] at h1; rw [h1]; decide)
-              | (have h1 := hclean_q c a hcS haS (by rw [ha0, hc1]; decide) (hne_pair _ _ hcS haS (Or.inl hcne)); rw [ha0, hc1] at h1; rw [h1]; decide)
-              | (have h1 := hclean_q b w hbS hwS (by rw [hb0, hqw]; decide) (hne_pair _ _ hbS hwS (Or.inl hbne)); rw [hb0, hqw] at h1; rw [h1]; decide)
-              | (have h1 := hclean_q w b hwS hbS (by rw [hb0, hqw]; decide) (hne_pair _ _ hwS hbS (Or.inr hbne)); rw [hb0, hqw] at h1; rw [h1]; decide)
-              | (have h1 := hclean_q b c hbS hcS (by rw [hb0, hc1]; decide) (hne_pair _ _ hbS hcS (Or.inl hbne)); rw [hb0, hc1] at h1; rw [h1]; decide)
-              | (have h1 := hclean_q c b hcS hbS (by rw [hb0, hc1]; decide) (hne_pair _ _ hcS hbS (Or.inl hcne)); rw [hb0, hc1] at h1; rw [h1]; decide)
+              | (have h1 := hclean_q u c huS hcS (by rw [hqu, hc1]; decide) (hne_pair _ _ huS hcS (Or.inr hcne)); rw [hqu, hc1] at h1; rw [h1]; rfl)
+              | (have h1 := hclean_q c u hcS huS (by rw [hqu, hc1]; decide) (hne_pair _ _ hcS huS (Or.inl hcne)); rw [hqu, hc1] at h1; rw [h1]; rfl)
+              | (have h1 := hclean_q a w haS hwS (by rw [ha0, hqw]; decide) (hne_pair _ _ haS hwS (Or.inl hane)); rw [ha0, hqw] at h1; rw [h1]; rfl)
+              | (have h1 := hclean_q w a hwS haS (by rw [ha0, hqw]; decide) (hne_pair _ _ hwS haS (Or.inr hane)); rw [ha0, hqw] at h1; rw [h1]; rfl)
+              | (have h1 := hclean_q a c haS hcS (by rw [ha0, hc1]; decide) (hne_pair _ _ haS hcS (Or.inl hane)); rw [ha0, hc1] at h1; rw [h1]; rfl)
+              | (have h1 := hclean_q c a hcS haS (by rw [ha0, hc1]; decide) (hne_pair _ _ hcS haS (Or.inl hcne)); rw [ha0, hc1] at h1; rw [h1]; rfl)
+              | (have h1 := hclean_q b w hbS hwS (by rw [hb0, hqw]; decide) (hne_pair _ _ hbS hwS (Or.inl hbne)); rw [hb0, hqw] at h1; rw [h1]; rfl)
+              | (have h1 := hclean_q w b hwS hbS (by rw [hb0, hqw]; decide) (hne_pair _ _ hwS hbS (Or.inr hbne)); rw [hb0, hqw] at h1; rw [h1]; rfl)
+              | (have h1 := hclean_q b c hbS hcS (by rw [hb0, hc1]; decide) (hne_pair _ _ hbS hcS (Or.inl hbne)); rw [hb0, hc1] at h1; rw [h1]; rfl)
+              | (have h1 := hclean_q c b hcS hbS (by rw [hb0, hc1]; decide) (hne_pair _ _ hcS hbS (Or.inl hcne)); rw [hb0, hc1] at h1; rw [h1]; rfl)
           rw [hfalse] at ht11; cases ht11
         · by_cases h12 : R0.card = 1 ∧ R1.card = 2
           · exfalso
@@ -1220,16 +1222,16 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
                 all_goals solve
                 | rfl | exact hTuv_f | exact hTwu
                 | exact hnot_T w a (Ne.symm hane.2) | exact hnot_T w b (Ne.symm hbne.2) | exact hnot_T a b hab | exact hnot_T u c (Ne.symm hcne.1)
-                | (have h1 := hclean_q u a huS haS (by rw [hqu, ha1]; decide) (hne_pair _ _ huS haS (Or.inr hane)); rw [hqu, ha1] at h1; rw [h1]; decide)
-                | (have h1 := hclean_q a u haS huS (by rw [hqu, ha1]; decide) (hne_pair _ _ haS huS (Or.inl hane)); rw [hqu, ha1] at h1; rw [h1]; decide)
-                | (have h1 := hclean_q u b huS hbS (by rw [hqu, hb1]; decide) (hne_pair _ _ huS hbS (Or.inr hbne)); rw [hqu, hb1] at h1; rw [h1]; decide)
-                | (have h1 := hclean_q b u hbS huS (by rw [hqu, hb1]; decide) (hne_pair _ _ hbS huS (Or.inl hbne)); rw [hqu, hb1] at h1; rw [h1]; decide)
-                | (have h1 := hclean_q c w hcS hwS (by rw [hc0, hqw]; decide) (hne_pair _ _ hcS hwS (Or.inl hcne)); rw [hc0, hqw] at h1; rw [h1]; decide)
-                | (have h1 := hclean_q w c hwS hcS (by rw [hc0, hqw]; decide) (hne_pair _ _ hwS hcS (Or.inr hcne)); rw [hc0, hqw] at h1; rw [h1]; decide)
-                | (have h1 := hclean_q c a hcS haS (by rw [hc0, ha1]; decide) (hne_pair _ _ hcS haS (Or.inl hcne)); rw [hc0, ha1] at h1; rw [h1]; decide)
-                | (have h1 := hclean_q a c haS hcS (by rw [hc0, ha1]; decide) (hne_pair _ _ haS hcS (Or.inl hane)); rw [hc0, ha1] at h1; rw [h1]; decide)
-                | (have h1 := hclean_q c b hcS hbS (by rw [hc0, hb1]; decide) (hne_pair _ _ hcS hbS (Or.inl hcne)); rw [hc0, hb1] at h1; rw [h1]; decide)
-                | (have h1 := hclean_q b c hbS hcS (by rw [hc0, hb1]; decide) (hne_pair _ _ hbS hcS (Or.inl hbne)); rw [hc0, hb1] at h1; rw [h1]; decide)
+                | (have h1 := hclean_q u a huS haS (by rw [hqu, ha1]; decide) (hne_pair _ _ huS haS (Or.inr hane)); rw [hqu, ha1] at h1; rw [h1]; rfl)
+                | (have h1 := hclean_q a u haS huS (by rw [hqu, ha1]; decide) (hne_pair _ _ haS huS (Or.inl hane)); rw [hqu, ha1] at h1; rw [h1]; rfl)
+                | (have h1 := hclean_q u b huS hbS (by rw [hqu, hb1]; decide) (hne_pair _ _ huS hbS (Or.inr hbne)); rw [hqu, hb1] at h1; rw [h1]; rfl)
+                | (have h1 := hclean_q b u hbS huS (by rw [hqu, hb1]; decide) (hne_pair _ _ hbS huS (Or.inl hbne)); rw [hqu, hb1] at h1; rw [h1]; rfl)
+                | (have h1 := hclean_q c w hcS hwS (by rw [hc0, hqw]; decide) (hne_pair _ _ hcS hwS (Or.inl hcne)); rw [hc0, hqw] at h1; rw [h1]; rfl)
+                | (have h1 := hclean_q w c hwS hcS (by rw [hc0, hqw]; decide) (hne_pair _ _ hwS hcS (Or.inr hcne)); rw [hc0, hqw] at h1; rw [h1]; rfl)
+                | (have h1 := hclean_q c a hcS haS (by rw [hc0, ha1]; decide) (hne_pair _ _ hcS haS (Or.inl hcne)); rw [hc0, ha1] at h1; rw [h1]; rfl)
+                | (have h1 := hclean_q a c haS hcS (by rw [hc0, ha1]; decide) (hne_pair _ _ haS hcS (Or.inl hane)); rw [hc0, ha1] at h1; rw [h1]; rfl)
+                | (have h1 := hclean_q c b hcS hbS (by rw [hc0, hb1]; decide) (hne_pair _ _ hcS hbS (Or.inl hcne)); rw [hc0, hb1] at h1; rw [h1]; rfl)
+                | (have h1 := hclean_q b c hbS hcS (by rw [hc0, hb1]; decide) (hne_pair _ _ hbS hcS (Or.inl hbne)); rw [hc0, hb1] at h1; rw [h1]; rfl)
             rw [hfalse] at ht11; cases ht11
           -- Case 4: `(2, 0)` -> `B_003 ∪ B_005` (via `simFlip_nonrainbow_311.1`)
           · by_cases h20 : R0.card = 2
@@ -1667,7 +1669,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
 
 /-! ### Main Stage B Simultaneous-Flip Theorem -/
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 4000000 in
 /-- **Main Stage B Simultaneous-Flip Closure**:
 If a clean 7-partition `part : Fin n → Fin 7` has `E_bad > 0` bad crossing arcs and
 satisfies the strict margin inequality, then `countT11 T < countT11 (cleanBlowupOf T part)`. -/
