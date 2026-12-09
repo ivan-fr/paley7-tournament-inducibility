@@ -176,13 +176,11 @@ private lemma d4EntryMatches_sound {σ : Fin 7 → Fin 7} {fl : Bool}
       left_inv := fun k => (h1 k).2,
       right_inv := fun j => h2 j }
   have hv : ∀ k : Fin 4, σ (v1 k) = v2 (e k) := fun k => (h1 k).1
-  have hv_inv : ∀ j : Fin 4, σ (v1 (inv j)) = v2 j := fun j => by
-    have := hv (inv j); simp only [e, Equiv.coe_fn_mk] at this; rw [h2 j] at this; exact this
   have hw_eq : w (σ a) * w (σ b) * w (σ c) * w (σ d) = w a' * w b' * w c' * w d' := by
     have hl : w (σ a) * w (σ b) * w (σ c) * w (σ d) = ∏ k : Fin 4, w (σ (v1 k)) := by
-      rw [Fin.prod_univ_four]; simp [v1, vec4]; ring
+      rw [Fin.prod_univ_four]; simp [v1, vec4]
     have hr : w a' * w b' * w c' * w d' = ∏ j : Fin 4, w (v2 j) := by
-      rw [Fin.prod_univ_four]; simp [v2, vec4]; ring
+      rw [Fin.prod_univ_four]; simp [v2, vec4]
     rw [hl, hr]
     exact Fintype.prod_equiv e _ _ (fun k => congrArg w (hv k))
   have hmask : ∀ m : Nat,
@@ -198,7 +196,12 @@ private lemma d4EntryMatches_sound {σ : Fin 7 → Fin 7} {fl : Bool}
   rw [hmask g0, hmask g1, hmask g2]
   have hsum := tripleEq3_sum (f := fun m => maskFac4R p a' b' c' d' m) h3
   rw [hsum]
-  nlinarith
+  have h24 : 24 * w (σ a) * w (σ b) * w (σ c) * w (σ d) = 24 * w a' * w b' * w c' * w d' := by
+    calc 24 * w (σ a) * w (σ b) * w (σ c) * w (σ d)
+        = 24 * (w (σ a) * w (σ b) * w (σ c) * w (σ d)) := by ring
+      _ = 24 * (w a' * w b' * w c' * w d') := by rw [hw_eq]
+      _ = 24 * w a' * w b' * w c' * w d' := by ring
+  rw [h24]
 
 private def findD4Idx (σ : Fin 7 → Fin 7) (i : Fin d4Specs.length) : Fin d4Specs.length :=
   let (a, b, c, d, _, _, _) := d4Specs.get i
@@ -237,10 +240,10 @@ private lemma t211EntryMatches_sound {σ : Fin 7 → Fin 7} {fl : Bool}
   rcases hm with ⟨hr, (⟨⟨⟨ha, hb⟩, hba⟩, hbb⟩ | ⟨⟨⟨ha, hb⟩, hba⟩, hbb⟩)⟩
   · have hpq : (if fl then 1 - p (σ r) else p (σ r)) * (1 - (if fl then 1 - p (σ r) else p (σ r))) =
         p r' * (1 - p r') := by rw [hr]; cases fl <;> simp <;> ring
-    rw [bitFacR_flip, bitFacR_flip, ha, hb, hba, hbb, hr, hpq]
+    rw [bitFacR_flip, bitFacR_flip, ha, hb, hba, hbb, hpq, hr]
   · have hpq : (if fl then 1 - p (σ r) else p (σ r)) * (1 - (if fl then 1 - p (σ r) else p (σ r))) =
         p r' * (1 - p r') := by rw [hr]; cases fl <;> simp <;> ring
-    rw [bitFacR_flip, bitFacR_flip, ha, hb, hba, hbb, hr, hpq]
+    rw [bitFacR_flip, bitFacR_flip, ha, hb, hba, hbb, hpq, hr]
     ring
 
 private def findT211Idx (l : List (Fin 7 × Fin 7 × Fin 7 × Bool × Bool))
@@ -340,7 +343,8 @@ private lemma polyFull_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
         · exact absurd heq.symm hrr
         · exact hres
       rw [ha]; dsimp only [p']
-      cases fl <;> cases P7.adj r r2 <;> simp <;> ring
+      cases fl <;> cases h_adj : P7.adj r r2 <;>
+        simp only [h_adj, Bool.false_xor, Bool.true_xor, Bool.xor_false, Bool.xor_true, Bool.false_eq_true, ↓reduceIte] <;> ring
   unfold polyFull
   dsimp only [p'] at h1 h2 h3 h4 h5
   rw [h1, h2, h3, h4, h5]
@@ -373,10 +377,10 @@ private lemma polyReor_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
       · exact h2
     refine Fintype.sum_bijective (findD4Idx σ) (Finite.injective_iff_bijective.mp hinj) _ _ fun i => ?_
     have hm := (hd4 i).1
-    have hbase := d4EntryMatches_sound hm w p
     rcases hs1 : d4Specs.get i with ⟨a, b, c, d, g0, g1, g2⟩
     rcases hs2 : d4Specs.get (findD4Idx σ i) with ⟨a', b', c', d', g0', g1', g2'⟩
-    rw [hs1, hs2] at hm hbase
+    rw [hs1, hs2] at hm
+    have hbase := d4EntryMatches_sound hm w p
     dsimp only at hbase ⊢
     -- Show `(a ≠ 0 ∧ b ≠ 0 ∧ c ≠ 0 ∧ d ≠ 0) ↔ (a' ≠ 0 ∧ b' ≠ 0 ∧ c' ≠ 0 ∧ d' ≠ 0)` and weight products match
     unfold d4EntryMatches at hm
@@ -391,9 +395,9 @@ private lemma polyReor_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
     have hv : ∀ k : Fin 4, σ (v1 k) = v2 (e k) := fun k => (hm1 k).1
     have hw_eq : w (σ a) * w (σ b) * w (σ c) * w (σ d) = w a' * w b' * w c' * w d' := by
       have hl : w (σ a) * w (σ b) * w (σ c) * w (σ d) = ∏ k : Fin 4, w (σ (v1 k)) := by
-        rw [Fin.prod_univ_four]; simp [v1, vec4]; ring
+        rw [Fin.prod_univ_four]; simp [v1, vec4]
       have hr : w a' * w b' * w c' * w d' = ∏ j : Fin 4, w (v2 j) := by
-        rw [Fin.prod_univ_four]; simp [v2, vec4]; ring
+        rw [Fin.prod_univ_four]; simp [v2, vec4]
       rw [hl, hr]; exact Fintype.prod_equiv e _ _ (fun k => congrArg w (hv k))
     have hno0 : (a ≠ 0 ∧ b ≠ 0 ∧ c ≠ 0 ∧ d ≠ 0) ↔ (a' ≠ 0 ∧ b' ≠ 0 ∧ c' ≠ 0 ∧ d' ≠ 0) := by
       have hl : (a ≠ 0 ∧ b ≠ 0 ∧ c ≠ 0 ∧ d ≠ 0) ↔ ∀ k : Fin 4, v1 k ≠ 0 := by
@@ -424,7 +428,7 @@ private lemma polyReor_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
     refine Fintype.sum_equiv σ _ _ fun r => ?_
     have hr0 : (r = 0) ↔ (σ r = 0) := ⟨fun h => h ▸ h0, fun h => σ.injective (h.trans h0.symm)⟩
     by_cases h : r = 0
-    · simp [h, hr0.mp h]
+    · simp [h, h0]
     · have h' : σ r ≠ 0 := fun hc => h (hr0.mpr hc)
       simp only [h, h', ↓reduceIte]; dsimp only [p']; cases fl <;> simp <;> ring
   have h3 : (t211ASpecs.map fun (r, a, b, ba, bb) =>
@@ -471,7 +475,8 @@ private lemma polyReor_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
         · exact absurd heq.symm hrr
         · exact hres
       rw [ha]; dsimp only [p']
-      cases fl <;> cases P7.adj r r2 <;> simp <;> ring
+      cases fl <;> cases h_adj : P7.adj r r2 <;>
+        simp only [h_adj, Bool.false_xor, Bool.true_xor, Bool.xor_false, Bool.xor_true, Bool.false_eq_true, ↓reduceIte] <;> ring
   unfold polyReor
   dsimp only [p'] at h1 h2 h3 h4 h5
   rw [h1, h2, h3, h4, h5]
@@ -494,9 +499,10 @@ def permG (a : Fin 3) (b : Fin 7) (fl : Bool) : Equiv.Perm (Fin 7) where
   left_inv j := by fin_cases a <;> cases fl <;> fin_cases j <;> fin_cases b <;> decide
   right_inv k := by fin_cases a <;> cases fl <;> fin_cases k <;> fin_cases b <;> decide
 
+set_option maxHeartbeats 1600000 in
 private lemma checkPermSymm_permG :
     ∀ a : Fin 3, ∀ b : Fin 7, ∀ fl : Bool, checkPermSymm (permG a b fl) fl = true := by
-  decide
+  decide +kernel
 
 lemma polyFull_permG (a : Fin 3) (b : Fin 7) (fl : Bool) (w p x : Fin 7 → ℝ) :
     polyFull (fun j => w (permG a b fl j))
@@ -513,21 +519,41 @@ lemma polyReor_permG0 (a : Fin 3) (fl : Bool) (w p x : Fin 7 → ℝ) :
       (fun j => x (permG a 0 fl j)) = polyReor w p x :=
   polyReor_symm_of_check (permG_zero_fix a fl) (checkPermSymm_permG a 0 fl) w p x
 
-lemma bsSum_permG0 (a : Fin 3) (fl : Bool) (p : Fin 7 → ℝ) :
-    bsSum (fun j => if fl then 1 - p (permG a 0 fl j) else p (permG a 0 fl j)) = bsSum p := by
-  fin_cases a <;> cases fl <;>
-    (unfold bsSum permG invMul7; dsimp only; norm_num; ring)
-
 /-- Exact `P₇`-deviation coordinate `q_j` around part `0`: `1 - p_j` if `P7.adj 0 j`, else `p_j`. -/
 def devQ (p : Fin 7 → ℝ) (j : Fin 7) : ℝ :=
   if P7.adj 0 j then 1 - p j else p j
 
+private lemma p7_adj_permG0 (a : Fin 3) (fl : Bool) (j : Fin 7) (hj : j ≠ 0) :
+    P7.adj 0 (permG a 0 fl j) = xor (P7.adj 0 j) fl := by
+  revert a fl j hj; decide
+
 lemma devQ_permG0 (a : Fin 3) (fl : Bool) (p : Fin 7 → ℝ) {j : Fin 7} (hj : j ≠ 0) :
     devQ (fun k => if fl then 1 - p (permG a 0 fl k) else p (permG a 0 fl k)) j =
       devQ p (permG a 0 fl j) := by
-  fin_cases a <;> cases fl <;> fin_cases j <;>
-    (try contradiction) <;>
-    (unfold devQ permG invMul7; dsimp only; simp [p7_adj_table]; ring)
+  unfold devQ
+  rw [p7_adj_permG0 a fl j hj]
+  cases fl <;> cases P7.adj 0 j <;>
+    simp only [Bool.xor_false, Bool.xor_true, Bool.false_eq_true, ↓reduceIte] <;> ring
+
+lemma bsSum_permG0 (a : Fin 3) (fl : Bool) (p : Fin 7 → ℝ) :
+    bsSum (fun j => if fl then 1 - p (permG a 0 fl j) else p (permG a 0 fl j)) = bsSum p := by
+  have hbs : ∀ q : Fin 7 → ℝ, bsSum q = ∑ j : Fin 7, if j = 0 then 0 else devQ q j := fun q => by
+    rw [Fin.sum_univ_seven]; unfold bsSum devQ
+    have h1 : (1 : Fin 7) ≠ 0 := by decide
+    have h2 : (2 : Fin 7) ≠ 0 := by decide
+    have h3 : (3 : Fin 7) ≠ 0 := by decide
+    have h4 : (4 : Fin 7) ≠ 0 := by decide
+    have h5 : (5 : Fin 7) ≠ 0 := by decide
+    have h6 : (6 : Fin 7) ≠ 0 := by decide
+    simp only [p7_adj_table, h1, h2, h3, h4, h5, h6, ↓reduceIte, Bool.false_eq_true]
+    ring
+  rw [hbs, hbs]
+  refine Fintype.sum_equiv (permG a 0 fl) _ _ fun j => ?_
+  by_cases hj : j = 0
+  · subst hj; simp [permG_zero_fix]
+  · have hj' : permG a 0 fl j ≠ 0 := fun h => hj ((permG a 0 fl).injective (h.trans (permG_zero_fix a fl).symm))
+    simp only [hj, hj', ↓reduceIte]
+    exact devQ_permG0 a fl p hj
 
 end PolySymmetries
 
@@ -565,13 +591,14 @@ lemma shift_epsB {n : ℕ} {T : Tournament n} (P : PartitionStats T) (d : Fin 7)
 
 lemma shift_epsE {n : ℕ} {T : Tournament n} (P : PartitionStats T) (d : Fin 7) :
     (relabelPartition P (shiftPerm d)).epsE = P.epsE := by
-  unfold PartitionStats.epsE PartitionStats.badCrossOrdered
-  congr 2
-  ext ⟨u, v⟩
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, relabelPartition, shiftPerm]
-  cases hu : P.part u <;> cases hv : P.part v <;> simp only [Option.map_none, Option.map_some, Equiv.addRight_apply]
-  rw [p7_adj_shift]
-  exact ⟨fun ⟨hne, ha⟩ => ⟨fun h => hne (by rw [h]), ha⟩, fun ⟨hne, ha⟩ => ⟨fun h => hne (add_right_cancel h), ha⟩⟩
+  have hbad_eq : (relabelPartition P (shiftPerm d)).badCrossOrdered = P.badCrossOrdered := by
+    ext ⟨u, v⟩
+    simp only [PartitionStats.badCrossOrdered, Finset.mem_filter, Finset.mem_univ, true_and, relabelPartition, shiftPerm]
+    cases hu : P.part u <;> cases hv : P.part v <;> simp only [Option.map_none, Option.map_some, Equiv.addRight_apply]
+    rw [p7_adj_shift]
+    exact ⟨fun ⟨hne, ha⟩ => ⟨fun h => hne (by rw [h]), ha⟩, fun ⟨hne, ha⟩ => ⟨fun h => hne (add_right_cancel h), ha⟩⟩
+  unfold PartitionStats.epsE
+  rw [hbad_eq]
 
 lemma shift_bal {n : ℕ} {T : Tournament n} (P : PartitionStats T) (d : Fin 7) :
     (relabelPartition P (shiftPerm d)).bal = P.bal := by
@@ -592,9 +619,9 @@ lemma shift_outFrac {n : ℕ} (T : Tournament n) (P : PartitionStats T) (v : Fin
 
 lemma shift_badNeighV {n : ℕ} (T : Tournament n) (P : PartitionStats T) (d i : Fin 7) (v : Fin n) :
     badNeighV T (relabelPartition P (shiftPerm d)) (i + d) v = badNeighV T P i v := by
+  unfold badNeighV
   ext u
-  simp only [badNeighV, relabelPartition, shiftPerm, Finset.mem_filter, Finset.mem_erase,
-    Finset.mem_univ, and_true]
+  simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true, relabelPartition, shiftPerm]
   refine and_congr_right fun _ => ?_
   cases hu : P.part u with
   | none => simp
@@ -608,6 +635,14 @@ end RelabelShift
 /-! ## Section 3: Pure-Kernel Orbit Cover Tables & Pass-1 / Shell-V Elimination -/
 
 section Pass1AndShellV
+
+private def checkBoxValid (b : BoxSpec) : Bool :=
+  decide (0 < b.K) && (List.finRange 7).all (fun j => decide (0 ≤ b.A j ∧ b.A j ≤ b.B j ∧ b.B j ≤ b.K))
+
+private lemma boxValid_of_check {b : BoxSpec} (h : checkBoxValid b = true) : b.valid := by
+  unfold checkBoxValid at h
+  simp only [Bool.and_eq_true, List.all_eq_true, List.mem_finRange, true_implies, decide_eq_true_eq] at h
+  exact h
 
 private def actMask7 (a : Fin 3) (b : Fin 7) (fl : Bool) (mask : Nat) : Nat :=
   let bit (j : Fin 7) : Nat :=
@@ -628,11 +663,12 @@ private lemma actMask7_testBit (a : Fin 3) (b : Fin 7) (fl : Bool) (mask : Nat) 
 
 private def nonP7Masks : List Nat := [0, 1, 3, 7, 13]
 
+set_option maxHeartbeats 800000 in
 private lemma halfCube_orbit_cover :
     ∀ m : Fin 128,
       (∃ a : Fin 3, ∃ b : Fin 7, ∃ fl : Bool, actMask7 a b fl m.val ∈ nonP7Masks) ∨
       (∃ c : Fin 7, ∀ j : Fin 7, j ≠ c → (((m.val >>> j.val) &&& 1) != 0) = P7.adj c j) := by
-  decide
+  decide +kernel
 
 private def actMask6 (a : Fin 3) (fl : Bool) (mask6 : Nat) : Nat :=
   let bit (j : Fin 6) : Nat :=
@@ -719,11 +755,11 @@ private lemma pass1_box_contra {n : ℕ} (hn : 0 < n) {T : Tournament n} {P : Pa
   have hD2 : D ^ 2 = (P.bal : ℝ) := Real.sq_sqrt hbal0
   have hD64 : D ≤ 1 / 64 := by
     have : D ^ 2 ≤ (1 / 64 : ℝ) ^ 2 := by rw [hD2]; linarith
-    nlinarith [sq_nonneg (D - 1 / 64)]
+    nlinarith only [this, hD0]
   have hfac : 1 + (21 / 2) * D + 49 * D ^ 2 + (343 / 4) * D ^ 3 ≤ 1 + (23 / 2) * D := by
-    have hD2_le : D ^ 2 ≤ (1 / 64 : ℝ) * D := by nlinarith
-    have hD3_le : D ^ 3 ≤ (1 / 4096 : ℝ) * D := by nlinarith
-    nlinarith
+    have hD2_le : D ^ 2 ≤ (1 / 64 : ℝ) * D := by nlinarith only [hD0, hD64]
+    have hD3_le : D ^ 3 ≤ (1 / 4096 : ℝ) * D := by nlinarith only [hD0, hD64, hD2_le]
+    linarith only [hD2_le, hD3_le]
   have hm1_term : ((m1Max : ℝ) / 343) * ((131 / 100 : ℝ) * D) *
       (1 + (21 / 2) * D + 49 * D ^ 2 + (343 / 4) * D ^ 3) ≤
       (219 / 343 : ℝ) * ((131 / 100 : ℝ) * D) * (1 + (23 / 2) * D) := by
@@ -739,7 +775,7 @@ private lemma pass1_box_contra {n : ℕ} (hn : 0 < n) {T : Tournament n} {P : Pa
     rw [hD2]; linarith
   have hpoly_le : (1249 / 4 : ℝ) / 2401 +
       (219 / 343 : ℝ) * ((131 / 100 : ℝ) * D) * (1 + (23 / 2) * D) + (1 / 60 - 70 * D ^ 2) ≤ 3 / 20 := by
-    nlinarith [sq_nonneg (D - 7 / 1000)]
+    nlinarith only [sq_nonneg (D - 7 / 1000)]
   linarith
 
 /-- Helper: `b.mem p` for a half-cube box `K = 2` from its 7-bit mask. -/
@@ -748,7 +784,7 @@ private lemma halfCube_mem_of_mask {p : Fin 7 → ℝ} {mask : Nat} {b : BoxSpec
     (hK : b.K = 2)
     (hbits : ∀ j : Fin 7,
       let bit := ((mask >>> j.val) &&& 1) != 0
-      b.lo j = (if bit then 1 else 0) ∧ b.hi j = (if bit then 2 else 1))
+      b.A j = (if bit then 1 else 0) ∧ b.B j = (if bit then 2 else 1))
     (hmatch : ∀ j : Fin 7, (((mask >>> j.val) &&& 1) != 0) = true → 1 / 2 ≤ p j)
     (hmatch0 : ∀ j : Fin 7, (((mask >>> j.val) &&& 1) != 0) = false → p j ≤ 1 / 2) :
     b.mem p := by
@@ -793,34 +829,34 @@ private lemma exists_p7_corner_V {n : ℕ} (hn : 0 < n) {T : Tournament n} {P : 
       rw [actMask7_testBit, hmBit] at hj
       dsimp only [p']
       cases fl
-      · simp only [Bool.bne_false, decide_eq_true_eq] at hj; simp [hj]
-      · simp only [Bool.bne_true, Bool.not_eq_true', decide_eq_false_iff_not, not_le] at hj; simp; linarith
+      · simp only [Bool.xor_false, decide_eq_true_eq] at hj; simp [hj]
+      · simp only [Bool.xor_true, Bool.not_eq_true', decide_eq_false_iff_not, not_le] at hj; simp; linarith
     have hmatch0 : ∀ j : Fin 7, (((actMask7 a sh fl mVal >>> j.val) &&& 1) != 0) = false → p' j ≤ 1 / 2 := by
       intro j hj
       rw [actMask7_testBit, hmBit] at hj
       dsimp only [p']
       cases fl
-      · simp only [Bool.bne_false, decide_eq_false_iff_not, not_le] at hj; simp; linarith
-      · simp only [Bool.bne_true, Bool.not_eq_false', decide_eq_true_eq] at hj; simp; linarith
+      · simp only [Bool.xor_false, decide_eq_false_iff_not, not_le] at hj; simp; linarith
+      · simp only [Bool.xor_true, Bool.not_eq_false', decide_eq_true_eq] at hj; simp; linarith
     simp only [nonP7Masks, List.mem_cons, List.not_mem_nil, or_false] at hmem
     rcases hmem with h0 | h1 | h3 | h7 | h13
-    · exact pass1_box_contra hn hsimp hdeg (by decide : nonP7_0Box.valid) (by decide) nonP7_0_ok
+    · exact pass1_box_contra hn hsimp hdeg (boxValid_of_check (b := nonP7_0Box) (by decide)) (by decide) nonP7_0_ok
         (by norm_num) (by norm_num) a sh fl
         (halfCube_mem_of_mask hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
           (fun j hj => hmatch1 j (by rw [h0]; exact hj)) (fun j hj => hmatch0 j (by rw [h0]; exact hj)))
-    · exact pass1_box_contra hn hsimp hdeg (by decide : nonP7_1Box.valid) (by decide) nonP7_1_ok
+    · exact pass1_box_contra hn hsimp hdeg (boxValid_of_check (b := nonP7_1Box) (by decide)) (by decide) nonP7_1_ok
         (by norm_num) (by norm_num) a sh fl
         (halfCube_mem_of_mask hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
           (fun j hj => hmatch1 j (by rw [h1]; exact hj)) (fun j hj => hmatch0 j (by rw [h1]; exact hj)))
-    · exact pass1_box_contra hn hsimp hdeg (by decide : nonP7_3Box.valid) (by decide) nonP7_3_ok
+    · exact pass1_box_contra hn hsimp hdeg (boxValid_of_check (b := nonP7_3Box) (by decide)) (by decide) nonP7_3_ok
         (by norm_num) (by norm_num) a sh fl
         (halfCube_mem_of_mask hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
           (fun j hj => hmatch1 j (by rw [h3]; exact hj)) (fun j hj => hmatch0 j (by rw [h3]; exact hj)))
-    · exact pass1_box_contra hn hsimp hdeg (by decide : nonP7_7Box.valid) (by decide) nonP7_7_ok
+    · exact pass1_box_contra hn hsimp hdeg (boxValid_of_check (b := nonP7_7Box) (by decide)) (by decide) nonP7_7_ok
         (by norm_num) (by norm_num) a sh fl
         (halfCube_mem_of_mask hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
           (fun j hj => hmatch1 j (by rw [h7]; exact hj)) (fun j hj => hmatch0 j (by rw [h7]; exact hj)))
-    · exact pass1_box_contra hn hsimp hdeg (by decide : nonP7_13Box.valid) (by decide) nonP7_13_ok
+    · exact pass1_box_contra hn hsimp hdeg (boxValid_of_check (b := nonP7_13Box) (by decide)) (by decide) nonP7_13_ok
         (by norm_num) (by norm_num) a sh fl
         (halfCube_mem_of_mask hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
           (fun j hj => hmatch1 j (by rw [h13]; exact hj)) (fun j hj => hmatch0 j (by rw [h13]; exact hj)))
@@ -844,15 +880,15 @@ private lemma corner4_mem_of_mask {p : Fin 7 → ℝ} {mask6 : Nat} {b : BoxSpec
     (hbits : ∀ j : Fin 6,
       let j7 : Fin 7 := ⟨j.val + 1, by omega⟩
       let hi := ((mask6 >>> j.val) &&& 1) != 0
-      b.lo j7 = (if P7.adj 0 j7 then (if hi then 2 else 3) else (if hi then 1 else 0)) ∧
-      b.hi j7 = (if P7.adj 0 j7 then (if hi then 3 else 4) else (if hi then 2 else 1)))
+      b.A j7 = (if P7.adj 0 j7 then (if hi then 2 else 3) else (if hi then 1 else 0)) ∧
+      b.B j7 = (if P7.adj 0 j7 then (if hi then 3 else 4) else (if hi then 2 else 1)))
     (hge : ∀ j : Fin 6, (((mask6 >>> j.val) &&& 1) != 0) = true → 1 / 4 ≤ devQ p ⟨j.val + 1, by omega⟩)
     (hle : ∀ j : Fin 6, (((mask6 >>> j.val) &&& 1) != 0) = false → devQ p ⟨j.val + 1, by omega⟩ ≤ 1 / 4) :
     b.mem p := by
   intro j
   by_cases hj0 : j = 0
   · subst hj0
-    simp only [BoxSpec.lo, BoxSpec.hi, h0.1, h0.2, hK, Int.cast_zero, Int.cast_ofNat, zero_div,
+    simp only [BoxSpec.A, BoxSpec.B, h0.1, h0.2, hK, Int.cast_zero, Int.cast_ofNat, zero_div,
       div_self (by norm_num : (4 : ℝ) ≠ 0)]
     exact hp0
   · let j6 : Fin 6 := ⟨j.val - 1, by omega⟩
@@ -893,7 +929,9 @@ private lemma shellV_box_contra {n : ℕ} (hn : N0_flag ≤ n) {T : Tournament n
   have hwsum' : ∑ j : Fin 7, w' j = 1 - (P.epsB : ℝ) :=
     (Fintype.sum_equiv σ _ _ (fun _ => rfl)).trans hwsum_P
   have hbal' : ∑ j : Fin 7, (w' j - 1 / 7) ^ 2 = (P.bal : ℝ) := by
-    refine (Fintype.sum_equiv σ _ _ (fun _ => rfl)).trans ?_
+    have heq : ∑ j : Fin 7, (w' j - 1 / 7) ^ 2 = ∑ j : Fin 7, (wReal P j - 1 / 7) ^ 2 :=
+      Fintype.sum_equiv σ _ _ (fun _ => rfl)
+    rw [heq]
     unfold PartitionStats.bal PartitionStats.w wReal; push_cast; rfl
   have heb0 : (0 : ℝ) ≤ (P.epsB : ℝ) := by unfold PartitionStats.epsB; positivity
   have hea0 : (0 : ℝ) ≤ (P.epsE : ℝ) := by unfold PartitionStats.epsE; positivity
@@ -908,15 +946,16 @@ private lemma shellV_box_contra {n : ℕ} (hn : N0_flag ≤ n) {T : Tournament n
   have hD2 : D ^ 2 = (P.bal : ℝ) := Real.sq_sqrt hbal0
   have hD60 : D ≤ 1 / 60 := by
     have : D ^ 2 ≤ (1 / 60 : ℝ) ^ 2 := by rw [hD2]; linarith
-    nlinarith [sq_nonneg (D - 1 / 60)]
+    nlinarith only [this, hD0]
   have hwD : ∀ j : Fin 7, wReal P j ≤ 1 / 7 + D := fun j => by
     have hsq : (wReal P j - 1 / 7) ^ 2 ≤ D ^ 2 := by
       rw [hD2]
       have hbalP : ∑ i : Fin 7, (wReal P i - 1 / 7) ^ 2 = (P.bal : ℝ) := by
         unfold PartitionStats.bal PartitionStats.w wReal; push_cast; rfl
       rw [← hbalP]
-      exact Finset.single_le_sum (fun i _ => sq_nonneg _) (Finset.mem_univ j)
-    nlinarith [sq_nonneg ((wReal P j - 1 / 7) - D)]
+      exact Finset.single_le_sum (f := fun i : Fin 7 => (wReal P i - 1 / 7) ^ 2)
+        (fun i _ => sq_nonneg _) (Finset.mem_univ j)
+    nlinarith only [hsq, hD0]
   have hreor := reorient_diff_le_polyReor_V hn0 T P v hD0 hD60 hwD
   have hdiff_nn : (0 : ℝ) ≤ (degT11 T v : ℝ) - (degT11 (reorientVert T P 0 v) v : ℝ) := by
     have hle := hmax (reorientVert T P 0 v)
@@ -982,7 +1021,7 @@ private lemma corner0_in_cube6_V {n : ℕ} (hn : N0_flag ≤ n) {T : Tournament 
         1 / 4 ≤ devQ p' ⟨j.val + 1, by omega⟩ := by
       intro j hj
       rw [actMask6_testBit] at hj
-      have hjne : (⟨j.val + 1, by omega⟩ : Fin 7) ≠ 0 := fun h => by have := congrArg Fin.val h; omega
+      have hjne : (⟨j.val + 1, by omega⟩ : Fin 7) ≠ 0 := fun h => by have := congrArg Fin.val h; simp at this
       have hsrc_ne : permG a 0 fl ⟨j.val + 1, by omega⟩ ≠ 0 :=
         fun h => hjne ((permG a 0 fl).injective (h.trans (permG_zero_fix a fl).symm))
       let s6 : Fin 6 := ⟨(permG a 0 fl ⟨j.val + 1, by omega⟩).val - 1, by omega⟩
@@ -998,7 +1037,7 @@ private lemma corner0_in_cube6_V {n : ℕ} (hn : N0_flag ≤ n) {T : Tournament 
         devQ p' ⟨j.val + 1, by omega⟩ ≤ 1 / 4 := by
       intro j hj
       rw [actMask6_testBit] at hj
-      have hjne : (⟨j.val + 1, by omega⟩ : Fin 7) ≠ 0 := fun h => by have := congrArg Fin.val h; omega
+      have hjne : (⟨j.val + 1, by omega⟩ : Fin 7) ≠ 0 := fun h => by have := congrArg Fin.val h; simp at this
       have hsrc_ne : permG a 0 fl ⟨j.val + 1, by omega⟩ ≠ 0 :=
         fun h => hjne ((permG a 0 fl).injective (h.trans (permG_zero_fix a fl).symm))
       let s6 : Fin 6 := ⟨(permG a 0 fl ⟨j.val + 1, by omega⟩).val - 1, by omega⟩
@@ -1012,51 +1051,51 @@ private lemma corner0_in_cube6_V {n : ℕ} (hn : N0_flag ≤ n) {T : Tournament 
       linarith
     simp only [subset6Reps, List.mem_cons, List.not_mem_nil, or_false] at hmem
     rcases hmem with h1 | h3 | h5 | h33 | h7 | h11 | h19 | h35 | h15 | h23 | h27 | h51 | h31 | h63
-    · exact shellV_box_contra hn hmax hsimp (by decide : exact1_1Box.valid) exact1_1_ok a fl
+    · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact1_1Box) (by decide)) exact1_1_ok a fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h1]; exact hj)) (fun j hj => hle j (by rw [h1]; exact hj)))
-    · exact shellV_box_contra hn hmax hsimp (by decide : exact2_12Box.valid) exact2_12_ok a fl
+    · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact2_12Box) (by decide)) exact2_12_ok a fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h3]; exact hj)) (fun j hj => hle j (by rw [h3]; exact hj)))
-    · exact shellV_box_contra hn hmax hsimp (by decide : exact2_13Box.valid) exact2_13_ok a fl
+    · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact2_13Box) (by decide)) exact2_13_ok a fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h5]; exact hj)) (fun j hj => hle j (by rw [h5]; exact hj)))
-    · exact shellV_box_contra hn hmax hsimp (by decide : exact2_16Box.valid) exact2_16_ok a fl
+    · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact2_16Box) (by decide)) exact2_16_ok a fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h33]; exact hj)) (fun j hj => hle j (by rw [h33]; exact hj)))
-    · exact shellV_box_contra hn hmax hsimp (by decide : exact3_123Box.valid) exact3_123_ok a fl
+    · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact3_123Box) (by decide)) exact3_123_ok a fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h7]; exact hj)) (fun j hj => hle j (by rw [h7]; exact hj)))
-    · exact shellV_box_contra hn hmax hsimp (by decide : exact3_124Box.valid) exact3_124_ok a fl
+    · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact3_124Box) (by decide)) exact3_124_ok a fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h11]; exact hj)) (fun j hj => hle j (by rw [h11]; exact hj)))
-    · exact shellV_box_contra hn hmax hsimp (by decide : exact3_125Box.valid) exact3_125_ok a fl
+    · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact3_125Box) (by decide)) exact3_125_ok a fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h19]; exact hj)) (fun j hj => hle j (by rw [h19]; exact hj)))
-    · exact shellV_box_contra hn hmax hsimp (by decide : exact3_126Box.valid) exact3_126_ok a fl
+    · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact3_126Box) (by decide)) exact3_126_ok a fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h35]; exact hj)) (fun j hj => hle j (by rw [h35]; exact hj)))
-    · exact pass1_box_contra hn0 hsimp hdeg (by decide : exact4_1234Box.valid) (by decide) exact4_1234_ok
+    · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact4_1234Box) (by decide)) (by decide) exact4_1234_ok
         (by norm_num) (by norm_num) a 0 fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h15]; exact hj)) (fun j hj => hle j (by rw [h15]; exact hj)))
-    · exact pass1_box_contra hn0 hsimp hdeg (by decide : exact4_1235Box.valid) (by decide) exact4_1235_ok
+    · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact4_1235Box) (by decide)) (by decide) exact4_1235_ok
         (by norm_num) (by norm_num) a 0 fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h23]; exact hj)) (fun j hj => hle j (by rw [h23]; exact hj)))
-    · exact pass1_box_contra hn0 hsimp hdeg (by decide : exact4_1245Box.valid) (by decide) exact4_1245_ok
+    · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact4_1245Box) (by decide)) (by decide) exact4_1245_ok
         (by norm_num) (by norm_num) a 0 fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h27]; exact hj)) (fun j hj => hle j (by rw [h27]; exact hj)))
-    · exact pass1_box_contra hn0 hsimp hdeg (by decide : exact4_1256Box.valid) (by decide) exact4_1256_ok
+    · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact4_1256Box) (by decide)) (by decide) exact4_1256_ok
         (by norm_num) (by norm_num) a 0 fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h51]; exact hj)) (fun j hj => hle j (by rw [h51]; exact hj)))
-    · exact pass1_box_contra hn0 hsimp hdeg (by decide : exact5Box.valid) (by decide) exact5_ok
+    · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact5Box) (by decide)) (by decide) exact5_ok
         (by norm_num) (by norm_num) a 0 fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h31]; exact hj)) (fun j hj => hle j (by rw [h31]; exact hj)))
-    · exact pass1_box_contra hn0 hsimp hdeg (by decide : exact6Box.valid) (by decide) exact6_ok
+    · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact6Box) (by decide)) (by decide) exact6_ok
         (by norm_num) (by norm_num) a 0 fl
         (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h63]; exact hj)) (fun j hj => hle j (by rw [h63]; exact hj)))
@@ -1073,35 +1112,35 @@ private lemma corner0_in_cube6_V {n : ℕ} (hn : N0_flag ≤ n) {T : Tournament 
       have hne0 : permG a 0 fl k ≠ 0 := fun h => hk0 ((permG a 0 fl).injective (h.trans (permG_zero_fix a fl).symm))
       exact ⟨(hq0 _ hne0).1, hle14 _ hne0⟩
     fin_cases k
-    · simp only [shell16_14VBox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div,
+    · simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div,
         div_self (by norm_num : (12 : ℝ) ≠ 0)]
       dsimp only [p']; have h := outFrac_mem_Icc T P v (permG a 0 fl 0); cases fl <;> simp <;> constructor <;> linarith
     · have h1 := hq_k (by decide); have h1_gt : 1 / 6 ≤ devQ p' 1 := by
         rw [devQ_permG0 a fl (outFrac T P v) (by decide), ha1]; linarith
-      simp only [shell16_14VBox, BoxSpec.lo, BoxSpec.hi, Int.cast_ofNat]
+      simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h1 h1_gt; simp only [p7_adj_table, ↓reduceIte] at h1 h1_gt
       constructor <;> linarith
     · have h2 := hq_k (by decide)
-      simp only [shell16_14VBox, BoxSpec.lo, BoxSpec.hi, Int.cast_ofNat]
+      simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h2; simp only [p7_adj_table, ↓reduceIte] at h2
       constructor <;> linarith
     · have h3 := hq_k (by decide)
-      simp only [shell16_14VBox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div]
+      simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h3; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h3
       constructor <;> linarith
     · have h4 := hq_k (by decide)
-      simp only [shell16_14VBox, BoxSpec.lo, BoxSpec.hi, Int.cast_ofNat]
+      simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h4; simp only [p7_adj_table, ↓reduceIte] at h4
       constructor <;> linarith
     · have h5 := hq_k (by decide)
-      simp only [shell16_14VBox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div]
+      simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h5; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h5
       constructor <;> linarith
     · have h6 := hq_k (by decide)
-      simp only [shell16_14VBox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div]
+      simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h6; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h6
       constructor <;> linarith
-  exact shellV_box_contra hn hmax hsimp (by decide : shell16_14VBox.valid) shell16_14V_ok a fl hmem
+  exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := shell16_14VBox) (by decide)) shell16_14V_ok a fl hmem
 
 end Pass1AndShellV
 
@@ -1435,8 +1474,8 @@ private lemma cleanA_in_cube8 {n : ℕ} (hn : 0 < n) {T : Tournament n} {c : Fin
     rw [heq]; exact hbal
   have hwD : ∀ k : Fin 7, wReal P0 k ≤ 1 / 7 + DA := fun k => by
     have hsq : (wReal P0 k - 1 / 7) ^ 2 ≤ DA ^ 2 :=
-      le_trans (Finset.single_le_sum (fun i _ => sq_nonneg _) (Finset.mem_univ k)) hbal0
-    nlinarith [sq_nonneg ((wReal P0 k - 1 / 7) - DA)]
+      le_trans (Finset.single_le_sum (f := fun i : Fin 7 => (wReal P0 i - 1 / 7) ^ 2) (fun i _ => sq_nonneg _) (Finset.mem_univ k)) hbal0
+    nlinarith only [hsq, hDA0]
   have hdeg0 : ∀ z : Fin n,
       (((Finset.univ : Finset (Fin n)).filter fun w =>
         match P0.part z, P0.part w with
@@ -1504,34 +1543,34 @@ private lemma cleanA_in_cube8 {n : ℕ} (hn : 0 < n) {T : Tournament n} {c : Fin
   have hmem : shell18_14ABox.mem p' := by
     intro r
     fin_cases r
-    · simp only [shell18_14ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div,
+    · simp only [shell18_14ABox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div,
         div_self (by norm_num : (8 : ℝ) ≠ 0)]
       dsimp only [p']; have h := outFrac_mem_Icc T P0 v (σ 0); cases fl <;> simp <;> constructor <;> linarith
     · have h1 := hq0 1 (by decide)
       have h1_gt : 1 / 8 ≤ devQ p' 1 := by
         rw [devQ_permG0 a fl (outFrac T P0 v) (by decide), ha1, hdev_shift k0 hk0, hk0_eq]; linarith
-      simp only [shell18_14ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_ofNat]
+      simp only [shell18_14ABox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h1 h1_gt; simp only [p7_adj_table, ↓reduceIte] at h1 h1_gt
       constructor <;> linarith
     · have h2 := hq0 2 (by decide)
-      simp only [shell18_14ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_ofNat]
+      simp only [shell18_14ABox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h2; simp only [p7_adj_table, ↓reduceIte] at h2; constructor <;> linarith
     · have h3 := hq0 3 (by decide)
-      simp only [shell18_14ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div]
+      simp only [shell18_14ABox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h3; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h3; constructor <;> linarith
     · have h4 := hq0 4 (by decide)
-      simp only [shell18_14ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_ofNat]
+      simp only [shell18_14ABox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h4; simp only [p7_adj_table, ↓reduceIte] at h4; constructor <;> linarith
     · have h5 := hq0 5 (by decide)
-      simp only [shell18_14ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div]
+      simp only [shell18_14ABox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h5; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h5; constructor <;> linarith
     · have h6 := hq0 6 (by decide)
-      simp only [shell18_14ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div]
+      simp only [shell18_14ABox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h6; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h6; constructor <;> linarith
   have hwsum' : ∑ r : Fin 7, w' r = 1 := (Fintype.sum_equiv σ _ _ (fun _ => rfl)).trans hwsum
   have hbal' : ∑ r : Fin 7, (w' r - 1 / 7) ^ 2 ≤ DA ^ 2 := by
     rw [Fintype.sum_equiv σ _ _ (fun _ => rfl)]; exact hbal0
-  have hsound := checkShellABox_sound (by decide : shell18_14ABox.valid) shell18_14A_ok
+  have hsound := checkShellABox_sound (boxValid_of_check (b := shell18_14ABox) (by decide)) shell18_14A_ok
     hDA0 hDA60 hwsum' hbal' hmem
     (fun r => (crossFrac_mem_Icc T P0 v (σ r)).1) (fun r => (crossFrac_mem_Icc T P0 v (σ r)).2)
   rw [polyReor_permG0 a fl (wReal P0) (outFrac T P0 v) (crossFrac T P0 v)] at hsound
@@ -1573,8 +1612,8 @@ private lemma cleanA_in_cube10 {n : ℕ} (hn : 0 < n) {T : Tournament n} {c : Fi
     rw [heq]; exact hbal
   have hwD : ∀ k : Fin 7, wReal P0 k ≤ 1 / 7 + DA := fun k => by
     have hsq : (wReal P0 k - 1 / 7) ^ 2 ≤ DA ^ 2 :=
-      le_trans (Finset.single_le_sum (fun i _ => sq_nonneg _) (Finset.mem_univ k)) hbal0
-    nlinarith [sq_nonneg ((wReal P0 k - 1 / 7) - DA)]
+      le_trans (Finset.single_le_sum (f := fun i : Fin 7 => (wReal P0 i - 1 / 7) ^ 2) (fun i _ => sq_nonneg _) (Finset.mem_univ k)) hbal0
+    nlinarith only [hsq, hDA0]
   have hdeg0 : ∀ z : Fin n,
       (((Finset.univ : Finset (Fin n)).filter fun w =>
         match P0.part z, P0.part w with
@@ -1642,34 +1681,34 @@ private lemma cleanA_in_cube10 {n : ℕ} (hn : 0 < n) {T : Tournament n} {c : Fi
   have hmem : shell110_18ABox.mem p' := by
     intro r
     fin_cases r
-    · simp only [shell110_18ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div,
+    · simp only [shell110_18ABox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div,
         div_self (by norm_num : (40 : ℝ) ≠ 0)]
       dsimp only [p']; have h := outFrac_mem_Icc T P0 v (σ 0); cases fl <;> simp <;> constructor <;> linarith
     · have h1 := hq0 1 (by decide)
       have h1_gt : 1 / 10 ≤ devQ p' 1 := by
         rw [devQ_permG0 a fl (outFrac T P0 v) (by decide), ha1, hdev_shift k0 hk0, hk0_eq]; linarith
-      simp only [shell110_18ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_ofNat]
+      simp only [shell110_18ABox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h1 h1_gt; simp only [p7_adj_table, ↓reduceIte] at h1 h1_gt
       constructor <;> linarith
     · have h2 := hq0 2 (by decide)
-      simp only [shell110_18ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_ofNat]
+      simp only [shell110_18ABox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h2; simp only [p7_adj_table, ↓reduceIte] at h2; constructor <;> linarith
     · have h3 := hq0 3 (by decide)
-      simp only [shell110_18ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div]
+      simp only [shell110_18ABox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h3; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h3; constructor <;> linarith
     · have h4 := hq0 4 (by decide)
-      simp only [shell110_18ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_ofNat]
+      simp only [shell110_18ABox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h4; simp only [p7_adj_table, ↓reduceIte] at h4; constructor <;> linarith
     · have h5 := hq0 5 (by decide)
-      simp only [shell110_18ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div]
+      simp only [shell110_18ABox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h5; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h5; constructor <;> linarith
     · have h6 := hq0 6 (by decide)
-      simp only [shell110_18ABox, BoxSpec.lo, BoxSpec.hi, Int.cast_zero, Int.cast_ofNat, zero_div]
+      simp only [shell110_18ABox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h6; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h6; constructor <;> linarith
   have hwsum' : ∑ r : Fin 7, w' r = 1 := (Fintype.sum_equiv σ _ _ (fun _ => rfl)).trans hwsum
   have hbal' : ∑ r : Fin 7, (w' r - 1 / 7) ^ 2 ≤ DA ^ 2 := by
     rw [Fintype.sum_equiv σ _ _ (fun _ => rfl)]; exact hbal0
-  have hsound := checkShellA10Box_sound (by decide : shell110_18ABox.valid) shell110_18A_ok
+  have hsound := checkShellA10Box_sound (boxValid_of_check (b := shell110_18ABox) (by decide)) shell110_18A_ok
     hDA0 hDA60 hwsum' hbal' hmem
     (fun r => (crossFrac_mem_Icc T P0 v (σ r)).1) (fun r => (crossFrac_mem_Icc T P0 v (σ r)).2)
   rw [polyReor_permG0 a fl (wReal P0) (outFrac T P0 v) (crossFrac T P0 v)] at hsound
@@ -1711,8 +1750,8 @@ private lemma cleanA_cube_contract {n : ℕ} (hn : 0 < n) {T : Tournament n} {c 
     rw [heq]; exact hbal
   have hwD : ∀ k : Fin 7, wReal P0 k ≤ 1 / 7 + DA := fun k => by
     have hsq : (wReal P0 k - 1 / 7) ^ 2 ≤ DA ^ 2 :=
-      le_trans (Finset.single_le_sum (fun i _ => sq_nonneg _) (Finset.mem_univ k)) hbal0
-    nlinarith [sq_nonneg ((wReal P0 k - 1 / 7) - DA)]
+      le_trans (Finset.single_le_sum (f := fun i : Fin 7 => (wReal P0 i - 1 / 7) ^ 2) (fun i _ => sq_nonneg _) (Finset.mem_univ k)) hbal0
+    nlinarith only [hsq, hDA0]
   have hdeg0 : ∀ z : Fin n,
       (((Finset.univ : Finset (Fin n)).filter fun w =>
         match P0.part z, P0.part w with
@@ -1777,25 +1816,25 @@ private lemma cube_mem_of_devQ {p : Fin 7 → ℝ} {h : ℕ} (hh : 0 < h)
   have hhNe : (h : ℝ) ≠ 0 := ne_of_gt hhR
   intro j
   fin_cases j
-  · simp only [BoxSpec.lo, BoxSpec.hi, h0.1, h0.2, hK, Int.cast_zero, Int.cast_natCast, zero_div,
+  · simp only [BoxSpec.A, BoxSpec.B, h0.1, h0.2, hK, Int.cast_zero, Int.cast_natCast, zero_div,
       div_self hhNe]; exact hp0
   · have hq1 := hq 1 (by decide); unfold devQ at hq1; simp only [p7_adj_table, ↓reduceIte] at hq1
-    simp only [BoxSpec.lo, BoxSpec.hi, h1.1, h1.2, hK, Int.cast_sub, Int.cast_natCast, Int.cast_one,
+    simp only [BoxSpec.A, BoxSpec.B, h1.1, h1.2, hK, Int.cast_sub, Int.cast_natCast, Int.cast_one,
       div_self hhNe, sub_div]; constructor <;> linarith
   · have hq2 := hq 2 (by decide); unfold devQ at hq2; simp only [p7_adj_table, ↓reduceIte] at hq2
-    simp only [BoxSpec.lo, BoxSpec.hi, h2.1, h2.2, hK, Int.cast_sub, Int.cast_natCast, Int.cast_one,
+    simp only [BoxSpec.A, BoxSpec.B, h2.1, h2.2, hK, Int.cast_sub, Int.cast_natCast, Int.cast_one,
       div_self hhNe, sub_div]; constructor <;> linarith
   · have hq3 := hq 3 (by decide); unfold devQ at hq3; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at hq3
-    simp only [BoxSpec.lo, BoxSpec.hi, h3.1, h3.2, hK, Int.cast_zero, Int.cast_one, Int.cast_natCast,
+    simp only [BoxSpec.A, BoxSpec.B, h3.1, h3.2, hK, Int.cast_zero, Int.cast_one, Int.cast_natCast,
       zero_div]; exact hq3
   · have hq4 := hq 4 (by decide); unfold devQ at hq4; simp only [p7_adj_table, ↓reduceIte] at hq4
-    simp only [BoxSpec.lo, BoxSpec.hi, h4.1, h4.2, hK, Int.cast_sub, Int.cast_natCast, Int.cast_one,
+    simp only [BoxSpec.A, BoxSpec.B, h4.1, h4.2, hK, Int.cast_sub, Int.cast_natCast, Int.cast_one,
       div_self hhNe, sub_div]; constructor <;> linarith
   · have hq5 := hq 5 (by decide); unfold devQ at hq5; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at hq5
-    simp only [BoxSpec.lo, BoxSpec.hi, h5.1, h5.2, hK, Int.cast_zero, Int.cast_one, Int.cast_natCast,
+    simp only [BoxSpec.A, BoxSpec.B, h5.1, h5.2, hK, Int.cast_zero, Int.cast_one, Int.cast_natCast,
       zero_div]; exact hq5
   · have hq6 := hq 6 (by decide); unfold devQ at hq6; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at hq6
-    simp only [BoxSpec.lo, BoxSpec.hi, h6.1, h6.2, hK, Int.cast_zero, Int.cast_one, Int.cast_natCast,
+    simp only [BoxSpec.A, BoxSpec.B, h6.1, h6.2, hK, Int.cast_zero, Int.cast_one, Int.cast_natCast,
       zero_div]; exact hq6
 
 end CleanPartitionHelpers
@@ -1840,16 +1879,16 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
   have hD2 : D ^ 2 = bal := Real.sq_sqrt hbal0
   have hD64 : D ≤ 1 / 64 := by
     have : D ^ 2 ≤ (1 / 64 : ℝ) ^ 2 := by rw [hD2]; linarith
-    nlinarith [sq_nonneg (D - 1 / 64)]
+    nlinarith only [this, hD0]
   have heb240 : eb ≤ 1 / 240 := by linarith
   have hwD : ∀ j : Fin 7, wReal P j ≤ 1 / 7 + D := fun j => by
     have hsq : (wReal P j - 1 / 7) ^ 2 ≤ D ^ 2 := by
-      rw [hD2, ← hbalP]; exact Finset.single_le_sum (fun i _ => sq_nonneg _) (Finset.mem_univ j)
-    nlinarith [sq_nonneg ((wReal P j - 1 / 7) - D)]
+      rw [hD2, ← hbalP]; exact Finset.single_le_sum (f := fun i : Fin 7 => (wReal P i - 1 / 7) ^ 2) (fun i _ => sq_nonneg _) (Finset.mem_univ j)
+    nlinarith only [hsq, hD0]
   have hwLo : ∀ j : Fin 7, 1 / 7 - D ≤ wReal P j := fun j => by
     have hsq : (wReal P j - 1 / 7) ^ 2 ≤ D ^ 2 := by
-      rw [hD2, ← hbalP]; exact Finset.single_le_sum (fun i _ => sq_nonneg _) (Finset.mem_univ j)
-    nlinarith [sq_nonneg ((1 / 7 - wReal P j) - D)]
+      rw [hD2, ← hbalP]; exact Finset.single_le_sum (f := fun i : Fin 7 => (wReal P i - 1 / 7) ^ 2) (fun i _ => sq_nonneg _) (Finset.mem_univ j)
+    nlinarith only [hsq, hD0]
   -- Step 2: Locate `(D, eb)` in the `(32 × 24)` pure-Int cleaning grid!
   rcases exists_grid_idx hD0 (by norm_num : (0 : ℝ) < 1 / 64) hD64 32 (by decide) with ⟨iG, hiLo, hiHi⟩
   rcases exists_grid_idx heb0 (by norm_num : (0 : ℝ) < 1 / 240) heb240 24 (by decide) with ⟨jG, hjLo, hjHi⟩
@@ -1968,7 +2007,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
         rw [heq]; dsimp [P0]; rw [shift_bal, hD2]
       have hwD0 : ∀ j : Fin 7, wReal P0 j ≤ 1 / 7 + D := fun j => by
         dsimp [P0]; rw [shift_wReal]; exact hwD _
-      have hsound := checkCubeBox_sound (by decide : cube6Box.valid) cube6_ok hD0 (by linarith)
+      have hsound := checkCubeBox_sound (boxValid_of_check (b := cube6Box) (by decide)) cube6_ok hD0 (by linarith)
         heb0 heb240 hwsum0 hbal0 hmem6
         (fun j => (crossFrac_mem_Icc T P0 v j).1) (fun j => (crossFrac_mem_Icc T P0 v j).2)
       have hreor := reorient_diff_le_polyReor_V hn0 T P0 v hD0 (by linarith) hwD0
@@ -2644,7 +2683,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
     linarith
   have hwA_lo : ∀ k : Fin 7, ((g.wLoA : ℝ) / M) * (n : ℝ) ≤ ((partFiber c k).card : ℝ) := fun k => by
     have hsq : (((partFiber c k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ DA_R ^ 2 :=
-      le_trans (Finset.single_le_sum (fun i _ => sq_nonneg _) (Finset.mem_univ k)) hDA_bound
+      le_trans (Finset.single_le_sum (f := fun i : Fin 7 => (((partFiber c i).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2) (fun i _ => sq_nonneg _) (Finset.mem_univ k)) hDA_bound
     have h1 : 1 / 7 - DA_R ≤ ((partFiber c k).card : ℝ) / (n : ℝ) := by
       nlinarith [sq_nonneg ((1 / 7 - ((partFiber c k).card : ℝ) / (n : ℝ)) - DA_R)]
     have h2 : (g.wLoA : ℝ) / M ≤ 1 / 7 - DA_R := by
@@ -2847,7 +2886,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
     dsimp [g, computeGridParams, DA_R, M] at h2 ⊢; push_cast at h2 ⊢; linarith
   have hd8_1_bound : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ ((g.d8_1 : ℝ) / M) * (n : ℝ) := by
     intro v
-    have h1 := cleanA_cube_contract hn0 hmax (by decide : cube8Box.valid) cube8_ok hcube8_mem
+    have h1 := cleanA_cube_contract hn0 hmax (boxValid_of_check (b := cube8Box) (by decide)) cube8_ok hcube8_mem
       hDA_nn hDA_60 (div_nonneg (by exact_mod_cast hd0g_nn) (le_of_lt hM_pos)) hden8R hDA_bound heaA_bound hd0_bound v
     have he0 := herr_step g.d0 hd0g_nn
     have h2 : (1 / 7 + DA_R) * (2401 * ((192 * (1 / 7 + DA_R) ^ 2 + 48 * ((g.d0 : ℝ) / M)) * eaA_R) /
@@ -2861,7 +2900,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
     exact le_trans h1 (mul_le_mul_of_nonneg_right h2 (le_of_lt hn_pos))
   have hd8_2_bound : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ ((g.d8_2 : ℝ) / M) * (n : ℝ) := by
     intro v
-    have h1 := cleanA_cube_contract hn0 hmax (by decide : cube8Box.valid) cube8_ok hcube8_mem
+    have h1 := cleanA_cube_contract hn0 hmax (boxValid_of_check (b := cube8Box) (by decide)) cube8_ok hcube8_mem
       hDA_nn hDA_60 (div_nonneg (by exact_mod_cast hd81_nn) (le_of_lt hM_pos)) hden8R hDA_bound heaA_bound hd8_1_bound v
     have he1 := herr_step g.d8_1 hd81_nn
     have he81_nn : 0 ≤ g.e8_1 := by
@@ -2913,7 +2952,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
     dsimp [g, computeGridParams, DA_R, M] at h2 ⊢; push_cast at h2 ⊢; linarith
   have hd10_1_bound : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ ((g.d10_1 : ℝ) / M) * (n : ℝ) := by
     intro v
-    have h1 := cleanA_cube_contract hn0 hmax (by decide : cube10Box.valid) cube10_ok hcube10_mem
+    have h1 := cleanA_cube_contract hn0 hmax (boxValid_of_check (b := cube10Box) (by decide)) cube10_ok hcube10_mem
       hDA_nn hDA_60 (div_nonneg (by exact_mod_cast hd82_nn) (le_of_lt hM_pos)) hden10R hDA_bound heaA_bound hd8_2_bound v
     have he82 := herr_step g.d8_2 hd82_nn
     have he82_nn : 0 ≤ g.e8_2 := by
@@ -2931,7 +2970,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
     exact le_trans h1 (mul_le_mul_of_nonneg_right h2 (le_of_lt hn_pos))
   have hd10_2_bound : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ ((g.d10_2 : ℝ) / M) * (n : ℝ) := by
     intro v
-    have h1 := cleanA_cube_contract hn0 hmax (by decide : cube10Box.valid) cube10_ok hcube10_mem
+    have h1 := cleanA_cube_contract hn0 hmax (boxValid_of_check (b := cube10Box) (by decide)) cube10_ok hcube10_mem
       hDA_nn hDA_60 (div_nonneg (by exact_mod_cast hd101_nn) (le_of_lt hM_pos)) hden10R hDA_bound heaA_bound hd10_1_bound v
     have he101 := herr_step g.d10_1 hd101_nn
     have he101_nn : 0 ≤ g.e10_1 := by
@@ -3012,7 +3051,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
     omega
   · intro i
     have hsq : (((partFiber c i).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2 ≤ DA_R ^ 2 :=
-      le_trans (Finset.single_le_sum (fun k _ => sq_nonneg _) (Finset.mem_univ i)) hDA_bound
+      le_trans (Finset.single_le_sum (f := fun k : Fin 7 => (((partFiber c k).card : ℝ) / (n : ℝ) - 1 / 7) ^ 2) (fun k _ => sq_nonneg _) (Finset.mem_univ i)) hDA_bound
     have hhi : ((partFiber c i).card : ℝ) / (n : ℝ) ≤ 1 / 7 + DA_R := by
       nlinarith [sq_nonneg ((((partFiber c i).card : ℝ) / (n : ℝ) - 1 / 7) - DA_R)]
     have hlt1 : ((partFiber c i).card : ℝ) < (n : ℝ) := by
