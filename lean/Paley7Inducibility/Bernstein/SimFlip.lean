@@ -2376,7 +2376,8 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                       simp only [Tournament.induced, hbeq, Bool.false_eq_true, ↓reduceIte]
                       by_cases hfl : ((p == 0 && q == 1) || (p == 1 && q == 0) || (p == 0 && q == 2) || (p == 2 && q == 0)) = true
                       · rw [if_pos hfl]
-                        refine Eq.trans ?_ (congrArg Bool.not (congrArg₂ P7.adj (by fin_cases p <;> rfl) (by fin_cases q <;> rfl)))
+                        suffices h : T.adj (f5 p) (f5 q) = !P7.adj (part (f5 p)) (part (f5 q)) by
+                          exact h.trans (congrArg Bool.not (congrArg₂ P7.adj (by fin_cases p <;> rfl) (by fin_cases q <;> rfl)))
                         have hbad_pq : T.adj (f5 p) (f5 q) ≠ P7.adj (part (f5 p)) (part (f5 q)) := by
                           have h1 := (Finset.mem_filter.mp hw1B).2.2
                           have h2 := (Finset.mem_filter.mp hw2B).2.2
@@ -2387,7 +2388,8 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                           · exact flip_ne_adj' T part (Finset.mem_filter.mp hw2B).2.1 h2
                         exact ne_bool_eq_not hbad_pq
                       · rw [if_neg hfl]
-                        refine Eq.trans ?_ (congrArg₂ P7.adj (by fin_cases p <;> rfl) (by fin_cases q <;> rfl))
+                        suffices h : T.adj (f5 p) (f5 q) = P7.adj (part (f5 p)) (part (f5 q)) by
+                          exact h.trans (congrArg₂ P7.adj (by fin_cases p <;> rfl) (by fin_cases q <;> rfl))
                         by_contra hbad'
                         have hnot_pair : ({f5 p, f5 q} : Finset (Fin n)) ≠ {t.1, t.2.1} ∧ ({f5 p, f5 q} : Finset (Fin n)) ≠ {t.1, t.2.2} := by
                           have : ∀ u1 u2 : Fin 5, u1 ≠ u2 → ({f5 p, f5 q} : Finset (Fin n)) = {f5 u1, f5 u2} → (p = u1 ∧ q = u2) ∨ (p = u2 ∧ q = u1) := by
