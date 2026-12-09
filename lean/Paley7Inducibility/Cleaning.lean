@@ -612,7 +612,7 @@ lemma shift_epsE {n : ℕ} {T : Tournament n} (P : PartitionStats T) (d : Fin 7)
     congr 1
     ext ⟨u, v⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, relabelPartition, shiftPerm]
-    cases hu : P.part u <;> cases hv : P.part v <;> simp only [Option.map_none, Option.map_some, Equiv.addRight_apply]
+    cases hu : P.part u <;> cases hv : P.part v <;> simp only [Option.map_none, Option.map_some, Equiv.coe_addRight]
     rw [p7_adj_shift]
     exact ⟨fun ⟨hne, ha⟩ => ⟨fun h => hne (by rw [h]), ha⟩, fun ⟨hne, ha⟩ => ⟨fun h => hne (add_right_cancel h), ha⟩⟩
   unfold PartitionStats.epsE
@@ -637,6 +637,7 @@ lemma shift_outFrac {n : ℕ} (T : Tournament n) (P : PartitionStats T) (v : Fin
 
 lemma shift_badNeighV {n : ℕ} (T : Tournament n) (P : PartitionStats T) (d i : Fin 7) (v : Fin n) :
     badNeighV T (relabelPartition P (shiftPerm d)) (i + d) v = badNeighV T P i v := by
+  classical
   unfold badNeighV
   ext u
   rw [Finset.mem_filter, Finset.mem_filter, Finset.mem_erase, Finset.mem_erase]
@@ -645,7 +646,7 @@ lemma shift_badNeighV {n : ℕ} (T : Tournament n) (P : PartitionStats T) (d i :
   cases hu : P.part u with
   | none => simp
   | some j =>
-      simp only [Option.map_some, Equiv.addRight_apply, p7_adj_shift]
+      simp only [Option.map_some, Equiv.coe_addRight, p7_adj_shift]
       exact ⟨fun ⟨hne, ha⟩ => ⟨fun h => hne (by rw [h]), ha⟩,
              fun ⟨hne, ha⟩ => ⟨fun h => hne (add_right_cancel h), ha⟩⟩
 
@@ -989,6 +990,18 @@ private lemma shellV_box_contra {n : ℕ} (hn : N0_flag ≤ n) {T : Tournament n
     linarith
   linarith
 
+private lemma fin7_forall {P : Fin 7 → Prop}
+    (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) :
+    ∀ k : Fin 7, P k := fun k => by
+  fin_cases k
+  · exact h0
+  · exact h1
+  · exact h2
+  · exact h3
+  · exact h4
+  · exact h5
+  · exact h6
+
 /-- On `V`, every vertex in `P₇` corner `0` actually lies in `Cube [0, 1/6]^6` (`devQ ≤ 1/6`). -/
 private lemma corner0_in_cube6_V {n : ℕ} (hn : N0_flag ≤ n) {T : Tournament n} {P : PartitionStats T} (v : Fin n)
     (hmax : ∀ T' : Tournament n, countT11 T' ≤ countT11 T)
@@ -1125,37 +1138,36 @@ private lemma corner0_in_cube6_V {n : ℕ} (hn : N0_flag ≤ n) {T : Tournament 
   rcases g0_transitive_16 j hj with ⟨a, fl, ha1⟩
   let p' : Fin 7 → ℝ := fun k => if fl then 1 - outFrac T P v (permG a 0 fl k) else outFrac T P v (permG a 0 fl k)
   have hmem : shell16_14VBox.mem p' := by
-    intro k
-    have hq_k : k ≠ 0 → 0 ≤ devQ p' k ∧ devQ p' k ≤ 1 / 4 := fun hk0 => by
+    have hq_k : ∀ k : Fin 7, k ≠ 0 → 0 ≤ devQ p' k ∧ devQ p' k ≤ 1 / 4 := fun k hk0 => by
       rw [devQ_permG0 a fl (outFrac T P v) hk0]
       have hne0 : permG a 0 fl k ≠ 0 := fun h => hk0 ((permG a 0 fl).injective (h.trans (permG_zero_fix a fl).symm))
       exact ⟨(hq0 _ hne0).1, hle14 _ hne0⟩
-    fin_cases k
+    refine fin7_forall ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div,
         div_self (by norm_num : (12 : ℝ) ≠ 0)]
       dsimp only [p']; have h := outFrac_mem_Icc T P v (permG a 0 fl 0); cases fl <;> simp <;> constructor <;> linarith
-    · have h1 := hq_k (by decide); have h1_gt : 1 / 6 ≤ devQ p' 1 := by
+    · have h1 := hq_k 1 (by decide); have h1_gt : 1 / 6 ≤ devQ p' 1 := by
         rw [devQ_permG0 a fl (outFrac T P v) (by decide), ha1]; linarith
       simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h1 h1_gt; simp only [p7_adj_table, ↓reduceIte] at h1 h1_gt
       constructor <;> linarith
-    · have h2 := hq_k (by decide)
+    · have h2 := hq_k 2 (by decide)
       simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h2; simp only [p7_adj_table, ↓reduceIte] at h2
       constructor <;> linarith
-    · have h3 := hq_k (by decide)
+    · have h3 := hq_k 3 (by decide)
       simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h3; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h3
       constructor <;> linarith
-    · have h4 := hq_k (by decide)
+    · have h4 := hq_k 4 (by decide)
       simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_ofNat]
       unfold devQ at h4; simp only [p7_adj_table, ↓reduceIte] at h4
       constructor <;> linarith
-    · have h5 := hq_k (by decide)
+    · have h5 := hq_k 5 (by decide)
       simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h5; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h5
       constructor <;> linarith
-    · have h6 := hq_k (by decide)
+    · have h6 := hq_k 6 (by decide)
       simp only [shell16_14VBox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div]
       unfold devQ at h6; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h6
       constructor <;> linarith
@@ -1183,11 +1195,36 @@ private lemma cdiv_nonneg {a b : Int} (ha : 0 ≤ a) (hb : 0 < b) : 0 ≤ cdiv a
   unfold cdiv; exact Int.ediv_nonneg (by omega) (le_of_lt hb)
 
 private structure GridParams where
-  D eb ea : Int
-  denomV bsV wHiV dV wLoV denomM moved : Int
-  eaA d0 DA wHiA wLoA wHiA2 : Int
-  e0 denom8 bs8_1 d8_1 e8_1 bs8_2 d8_2 e8_2 : Int
-  denom10 bs10_1 d10_1 e10_1 bs10_2 d10_2 : Int
+  D : Int
+  eb : Int
+  ea : Int
+  denomV : Int
+  bsV : Int
+  wHiV : Int
+  dV : Int
+  wLoV : Int
+  denomM : Int
+  moved : Int
+  eaA : Int
+  d0 : Int
+  DA : Int
+  wHiA : Int
+  wLoA : Int
+  wHiA2 : Int
+  e0 : Int
+  denom8 : Int
+  bs8_1 : Int
+  d8_1 : Int
+  e8_1 : Int
+  bs8_2 : Int
+  d8_2 : Int
+  e8_2 : Int
+  denom10 : Int
+  bs10_1 : Int
+  d10_1 : Int
+  e10_1 : Int
+  bs10_2 : Int
+  d10_2 : Int
 
 private def gridM : Int := 1000000
 private def gridL : Int := 47185920 -- 45 * 1048576
@@ -1291,7 +1328,7 @@ private lemma exists_grid_idx {x : ℝ} (hx0 : 0 ≤ x) {U : ℝ} (hU : 0 < U) (
     rw [div_le_iff₀ hNR]
     have hmul := (le_div_iff₀ hU).mp hle
     nlinarith
-  · rw [div_le_iff₀ hNR]
+  · rw [le_div_iff₀ hNR]
     by_cases htop : ⌊x * (N : ℝ) / U⌋₊ < N - 1
     · have hk_eq : k = ⌊x * (N : ℝ) / U⌋₊ := Nat.min_eq_right (le_of_lt htop)
       have hlt : x * (N : ℝ) / U < (k + 1 : ℕ) := by
@@ -1307,6 +1344,7 @@ end CleaningGrid
 /-! ## Section 5: Elementary L2 Triangle Inequality & Clean Partition Construction -/
 
 section CleanPartitionHelpers
+open scoped Classical
 
 private lemma sum_sq_add_le {ι : Type*} [Fintype ι] (x y : ι → ℝ) {A B : ℝ}
     (hA : 0 ≤ A) (hB : 0 ≤ B)
@@ -1322,9 +1360,10 @@ private lemma sum_sq_add_le {ι : Type*} [Fintype ι] (x y : ι → ℝ) {A B : 
     nlinarith [sq_nonneg ((∑ i : ι, x i * y i) - A * B), mul_nonneg hA hB]
   have hexp : ∑ i : ι, (x i + y i) ^ 2 =
       (∑ i : ι, x i ^ 2) + 2 * (∑ i : ι, x i * y i) + (∑ i : ι, y i ^ 2) := by
-    simp_rw [add_sq, Finset.sum_add_distrib, ← Finset.mul_sum]
-    ring_nf
-    simp [Finset.mul_sum, mul_assoc, mul_left_comm, mul_comm]
+    calc ∑ i : ι, (x i + y i) ^ 2
+        = ∑ i : ι, (x i ^ 2 + 2 * (x i * y i) + y i ^ 2) := Finset.sum_congr rfl fun i _ => by ring
+      _ = (∑ i : ι, x i ^ 2) + 2 * (∑ i : ι, x i * y i) + (∑ i : ι, y i ^ 2) := by
+            rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
   rw [hexp]; nlinarith
 
 private lemma sum_sq_le_sq_sum {ι : Type*} [Fintype ι] (f : ι → ℝ) (hf : ∀ i, 0 ≤ f i) :
@@ -1413,21 +1452,22 @@ lemma cleanPartition_devQ_eq {n : ℕ} (T : Tournament n) (c : Fin n → Fin 7) 
   rw [hfib, if_neg hne0]
   cases hadj : P7.adj (c v) j
   · simp only [Bool.false_eq_true, ↓reduceIte]
-    congr 2
-    ext u
-    simp only [partOut, herase, badNeighOf, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ,
-      true_and, partFiber]
-    constructor
-    · rintro ⟨hu, hT⟩
-      refine ⟨⟨?_, ?_⟩, hu⟩
-      · rw [hu]; exact Ne.symm hj
-      · rw [hu, hadj, hT]; decide
-    · rintro ⟨⟨_, hT⟩, hu⟩
-      rw [hu, hadj] at hT
-      refine ⟨hu, ?_⟩
-      cases h : T.adj v u
-      · rw [h] at hT; exact absurd rfl hT
-      · rfl
+    have hset : partOut T (cleanPartition T c) v j = badNeighOf T c v ∩ partFiber c j := by
+      ext u
+      simp only [partOut, herase, badNeighOf, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ,
+        true_and, partFiber]
+      constructor
+      · rintro ⟨hu, hT⟩
+        refine ⟨⟨?_, ?_⟩, hu⟩
+        · rw [hu]; exact Ne.symm hj
+        · rw [hu, hadj, hT]; decide
+      · rintro ⟨⟨_, hT⟩, hu⟩
+        rw [hu, hadj] at hT
+        refine ⟨hu, ?_⟩
+        cases h : T.adj v u
+        · rw [h] at hT; exact absurd rfl hT
+        · rfl
+    rw [hset]
   · simp only [↓reduceIte]
     have hsplit : (partOut T (cleanPartition T c) v j).card +
         (badNeighOf T c v ∩ partFiber c j).card = (partFiber c j).card := by
@@ -1505,7 +1545,7 @@ private lemma cleanA_in_cube8 {n : ℕ} (hn : 0 < n) {T : Tournament n} {c : Fin
         | some i, some j => i ≠ j ∧ T.adj z w ≠ P7.adj i j
         | _, _ => false) = badNeighOf T c z := by
       ext w; simp only [P0, relabelPartition, cleanPartition, shiftPerm, badNeighOf,
-        Option.map_some, Equiv.addRight_apply, Finset.mem_filter, Finset.mem_univ, true_and, p7_adj_shift]
+        Option.map_some, Equiv.coe_addRight, Finset.mem_filter, Finset.mem_univ, true_and, p7_adj_shift]
       exact ⟨fun ⟨hne, ha⟩ => ⟨fun h => hne (by rw [h]), ha⟩, fun ⟨hne, ha⟩ => ⟨fun h => hne (add_right_cancel h), ha⟩⟩
     rw [heq]; exact hbadDeg z
   have hreor := reorient_diff_le_polyReor_A hn T P0 v hB0 hv0 hDA0 hd0 hwD hdeg0
@@ -1560,8 +1600,7 @@ private lemma cleanA_in_cube8 {n : ℕ} (hn : 0 < n) {T : Tournament n} {c : Fin
     have hI := outFrac_mem_Icc T (cleanPartition T c) v (σ r + c v)
     split_ifs <;> linarith
   have hmem : shell18_14ABox.mem p' := by
-    intro r
-    fin_cases r
+    refine fin7_forall ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · simp only [shell18_14ABox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div,
         div_self (by norm_num : (8 : ℝ) ≠ 0)]
       dsimp only [p']; have h := outFrac_mem_Icc T P0 v (σ 0); cases fl <;> simp <;> constructor <;> linarith
@@ -1643,7 +1682,7 @@ private lemma cleanA_in_cube10 {n : ℕ} (hn : 0 < n) {T : Tournament n} {c : Fi
         | some i, some j => i ≠ j ∧ T.adj z w ≠ P7.adj i j
         | _, _ => false) = badNeighOf T c z := by
       ext w; simp only [P0, relabelPartition, cleanPartition, shiftPerm, badNeighOf,
-        Option.map_some, Equiv.addRight_apply, Finset.mem_filter, Finset.mem_univ, true_and, p7_adj_shift]
+        Option.map_some, Equiv.coe_addRight, Finset.mem_filter, Finset.mem_univ, true_and, p7_adj_shift]
       exact ⟨fun ⟨hne, ha⟩ => ⟨fun h => hne (by rw [h]), ha⟩, fun ⟨hne, ha⟩ => ⟨fun h => hne (add_right_cancel h), ha⟩⟩
     rw [heq]; exact hbadDeg z
   have hreor := reorient_diff_le_polyReor_A hn T P0 v hB0 hv0 hDA0 hd0 hwD hdeg0
@@ -1698,8 +1737,7 @@ private lemma cleanA_in_cube10 {n : ℕ} (hn : 0 < n) {T : Tournament n} {c : Fi
     have hI := outFrac_mem_Icc T (cleanPartition T c) v (σ r + c v)
     split_ifs <;> linarith
   have hmem : shell110_18ABox.mem p' := by
-    intro r
-    fin_cases r
+    refine fin7_forall ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · simp only [shell110_18ABox, BoxSpec.A, BoxSpec.B, Int.cast_zero, Int.cast_ofNat, zero_div,
         div_self (by norm_num : (40 : ℝ) ≠ 0)]
       dsimp only [p']; have h := outFrac_mem_Icc T P0 v (σ 0); cases fl <;> simp <;> constructor <;> linarith
@@ -1781,7 +1819,7 @@ private lemma cleanA_cube_contract {n : ℕ} (hn : 0 < n) {T : Tournament n} {c 
         | some i, some j => i ≠ j ∧ T.adj z w ≠ P7.adj i j
         | _, _ => false) = badNeighOf T c z := by
       ext w; simp only [P0, relabelPartition, cleanPartition, shiftPerm, badNeighOf,
-        Option.map_some, Equiv.addRight_apply, Finset.mem_filter, Finset.mem_univ, true_and, p7_adj_shift]
+        Option.map_some, Equiv.coe_addRight, Finset.mem_filter, Finset.mem_univ, true_and, p7_adj_shift]
       exact ⟨fun ⟨hne, ha⟩ => ⟨fun h => hne (by rw [h]), ha⟩, fun ⟨hne, ha⟩ => ⟨fun h => hne (add_right_cancel h), ha⟩⟩
     rw [heq]; exact hbadDeg z
   have hreor := reorient_diff_le_polyReor_A hn T P0 v hB0 hv0 hDA0 hd0 hwD hdeg0
@@ -1833,8 +1871,7 @@ private lemma cube_mem_of_devQ {p : Fin 7 → ℝ} {h : ℕ} (hh : 0 < h)
     b.mem p := by
   have hhR : (0 : ℝ) < (h : ℝ) := Nat.cast_pos.mpr hh
   have hhNe : (h : ℝ) ≠ 0 := ne_of_gt hhR
-  intro j
-  fin_cases j
+  refine fin7_forall ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · simp only [BoxSpec.A, BoxSpec.B, h0.1, h0.2, hK, Int.cast_zero, Int.cast_natCast, zero_div,
       div_self hhNe]; exact hp0
   · have hq1 := hq 1 (by decide); unfold devQ at hq1; simp only [p7_adj_table, ↓reduceIte] at hq1
@@ -1857,6 +1894,8 @@ private lemma cube_mem_of_devQ {p : Fin 7 → ℝ} {h : ℕ} (hh : 0 < h)
       zero_div]; exact hq6
 
 end CleanPartitionHelpers
+
+open scoped Classical
 
 /-! ## Section 6: Main Cleaning Theorem (`extremal_is_clean_P7_blowup`) -/
 
