@@ -2355,32 +2355,107 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
               let e2 := bbit (H.adj p0 v) + (bbit (H.adj p1 v) <<< 1) + (bbit (H.adj p2 v) <<< 2) + (bbit (H.adj p3 v) <<< 3) + (bbit (H.adj p4 v) <<< 4)
               vecs.foldl (fun (s : Int) vec => s + 2 * (vec.getD (cls.getD e1 0) 0) * (vec.getD (cls.getD e2 0) 0)) 0 := by
         intro p0 p1 acc1
-        have : ∀ (acc2 : Int) (p2 : Fin 7), _ = acc2 + _ := by
+        have hstep2 : ∀ (acc2 : Int) (p2 : Fin 7),
+            (if p2 == p0 || p2 == p1 || H.adj p0 p2 != sa.adj 0 2 || H.adj p1 p2 != sa.adj 1 2 then acc2
+             else acc2 + ∑ p3 : Fin 7, ∑ p4 : Fin 7,
+              if p3 == p0 || p3 == p1 || p3 == p2 || H.adj p0 p3 != sa.adj 0 3 || H.adj p1 p3 != sa.adj 1 3 || H.adj p2 p3 != sa.adj 2 3 ||
+                 p4 == p0 || p4 == p1 || p4 == p2 || p4 == p3 ||
+                 H.adj p0 p4 != sa.adj 0 4 || H.adj p1 p4 != sa.adj 1 4 || H.adj p2 p4 != sa.adj 2 4 || H.adj p3 p4 != sa.adj 3 4 then (0 : Int)
+              else
+                let rem := ((List.finRange 7).filter (fun w => w != p0 && w != p1 && w != p2 && w != p3 && w != p4)).toArray
+                let u := rem.getD 0 0; let v := rem.getD 1 0
+                let e1 := bbit (H.adj p0 u) + (bbit (H.adj p1 u) <<< 1) + (bbit (H.adj p2 u) <<< 2) + (bbit (H.adj p3 u) <<< 3) + (bbit (H.adj p4 u) <<< 4)
+                let e2 := bbit (H.adj p0 v) + (bbit (H.adj p1 v) <<< 1) + (bbit (H.adj p2 v) <<< 2) + (bbit (H.adj p3 v) <<< 3) + (bbit (H.adj p4 v) <<< 4)
+                vecs.foldl (fun (s : Int) vec => s + 2 * (vec.getD (cls.getD e1 0) 0) * (vec.getD (cls.getD e2 0) 0)) 0) =
+            acc2 + ∑ p3 : Fin 7, ∑ p4 : Fin 7,
+              if p2 == p0 || p2 == p1 || H.adj p0 p2 != sa.adj 0 2 || H.adj p1 p2 != sa.adj 1 2 ||
+                 p3 == p0 || p3 == p1 || p3 == p2 || H.adj p0 p3 != sa.adj 0 3 || H.adj p1 p3 != sa.adj 1 3 || H.adj p2 p3 != sa.adj 2 3 ||
+                 p4 == p0 || p4 == p1 || p4 == p2 || p4 == p3 ||
+                 H.adj p0 p4 != sa.adj 0 4 || H.adj p1 p4 != sa.adj 1 4 || H.adj p2 p4 != sa.adj 2 4 || H.adj p3 p4 != sa.adj 3 4 then (0 : Int)
+              else
+                let rem := ((List.finRange 7).filter (fun w => w != p0 && w != p1 && w != p2 && w != p3 && w != p4)).toArray
+                let u := rem.getD 0 0; let v := rem.getD 1 0
+                let e1 := bbit (H.adj p0 u) + (bbit (H.adj p1 u) <<< 1) + (bbit (H.adj p2 u) <<< 2) + (bbit (H.adj p3 u) <<< 3) + (bbit (H.adj p4 u) <<< 4)
+                let e2 := bbit (H.adj p0 v) + (bbit (H.adj p1 v) <<< 1) + (bbit (H.adj p2 v) <<< 2) + (bbit (H.adj p3 v) <<< 3) + (bbit (H.adj p4 v) <<< 4)
+                vecs.foldl (fun (s : Int) vec => s + 2 * (vec.getD (cls.getD e1 0) 0) * (vec.getD (cls.getD e2 0) 0)) 0 := by
           intro acc2 p2
           cases hc : (p2 == p0 || p2 == p1 || H.adj p0 p2 != sa.adj 0 2 || H.adj p1 p2 != sa.adj 1 2) <;> simp [hc]
-        simp only [this]; exact hfin7 _ acc1
+        simp only [hstep2]; exact hfin7 _ acc1
       simp only [h2]
-      have h1 : ∀ (p0 : Fin 7) (acc0 : Int), _ = acc0 + ∑ p1 : Fin 7, ∑ p2 : Fin 7, ∑ p3 : Fin 7, ∑ p4 : Fin 7, G5 p0 p1 p2 p3 p4 := by
+      have h1 : ∀ (p0 : Fin 7) (acc0 : Int),
+          ((List.finRange 7).foldl (fun acc1 p1 =>
+            if p1 == p0 || H.adj p0 p1 != sa.adj 0 1 then acc1
+            else acc1 + ∑ p2 : Fin 7, ∑ p3 : Fin 7, ∑ p4 : Fin 7,
+              if p2 == p0 || p2 == p1 || H.adj p0 p2 != sa.adj 0 2 || H.adj p1 p2 != sa.adj 1 2 ||
+                 p3 == p0 || p3 == p1 || p3 == p2 || H.adj p0 p3 != sa.adj 0 3 || H.adj p1 p3 != sa.adj 1 3 || H.adj p2 p3 != sa.adj 2 3 ||
+                 p4 == p0 || p4 == p1 || p4 == p2 || p4 == p3 ||
+                 H.adj p0 p4 != sa.adj 0 4 || H.adj p1 p4 != sa.adj 1 4 || H.adj p2 p4 != sa.adj 2 4 || H.adj p3 p4 != sa.adj 3 4 then (0 : Int)
+              else
+                let rem := ((List.finRange 7).filter (fun w => w != p0 && w != p1 && w != p2 && w != p3 && w != p4)).toArray
+                let u := rem.getD 0 0; let v := rem.getD 1 0
+                let e1 := bbit (H.adj p0 u) + (bbit (H.adj p1 u) <<< 1) + (bbit (H.adj p2 u) <<< 2) + (bbit (H.adj p3 u) <<< 3) + (bbit (H.adj p4 u) <<< 4)
+                let e2 := bbit (H.adj p0 v) + (bbit (H.adj p1 v) <<< 1) + (bbit (H.adj p2 v) <<< 2) + (bbit (H.adj p3 v) <<< 3) + (bbit (H.adj p4 v) <<< 4)
+                vecs.foldl (fun (s : Int) vec => s + 2 * (vec.getD (cls.getD e1 0) 0) * (vec.getD (cls.getD e2 0) 0)) 0) acc0) =
+          acc0 + ∑ p1 : Fin 7, ∑ p2 : Fin 7, ∑ p3 : Fin 7, ∑ p4 : Fin 7, G5 p0 p1 p2 p3 p4 := by
         intro p0 acc0
-        have : ∀ (acc1 : Int) (p1 : Fin 7), _ = acc1 + ∑ p2 : Fin 7, ∑ p3 : Fin 7, ∑ p4 : Fin 7, G5 p0 p1 p2 p3 p4 := by
+        have hstep1 : ∀ (acc1 : Int) (p1 : Fin 7),
+            (if p1 == p0 || H.adj p0 p1 != sa.adj 0 1 then acc1
+             else acc1 + ∑ p2 : Fin 7, ∑ p3 : Fin 7, ∑ p4 : Fin 7,
+              if p2 == p0 || p2 == p1 || H.adj p0 p2 != sa.adj 0 2 || H.adj p1 p2 != sa.adj 1 2 ||
+                 p3 == p0 || p3 == p1 || p3 == p2 || H.adj p0 p3 != sa.adj 0 3 || H.adj p1 p3 != sa.adj 1 3 || H.adj p2 p3 != sa.adj 2 3 ||
+                 p4 == p0 || p4 == p1 || p4 == p2 || p4 == p3 ||
+                 H.adj p0 p4 != sa.adj 0 4 || H.adj p1 p4 != sa.adj 1 4 || H.adj p2 p4 != sa.adj 2 4 || H.adj p3 p4 != sa.adj 3 4 then (0 : Int)
+              else
+                let rem := ((List.finRange 7).filter (fun w => w != p0 && w != p1 && w != p2 && w != p3 && w != p4)).toArray
+                let u := rem.getD 0 0; let v := rem.getD 1 0
+                let e1 := bbit (H.adj p0 u) + (bbit (H.adj p1 u) <<< 1) + (bbit (H.adj p2 u) <<< 2) + (bbit (H.adj p3 u) <<< 3) + (bbit (H.adj p4 u) <<< 4)
+                let e2 := bbit (H.adj p0 v) + (bbit (H.adj p1 v) <<< 1) + (bbit (H.adj p2 v) <<< 2) + (bbit (H.adj p3 v) <<< 3) + (bbit (H.adj p4 v) <<< 4)
+                vecs.foldl (fun (s : Int) vec => s + 2 * (vec.getD (cls.getD e1 0) 0) * (vec.getD (cls.getD e2 0) 0)) 0) =
+            acc1 + ∑ p2 : Fin 7, ∑ p3 : Fin 7, ∑ p4 : Fin 7, G5 p0 p1 p2 p3 p4 := by
           intro acc1 p1
           cases hc : (p1 == p0 || H.adj p0 p1 != sa.adj 0 1)
-          · simp only [hc, Bool.false_eq_true, ↓reduceIte]; congr 1
+          · simp only [Bool.false_eq_true, ↓reduceIte]; congr 1
             refine Finset.sum_congr rfl fun p2 _ => Finset.sum_congr rfl fun p3 _ => Finset.sum_congr rfl fun p4 _ => ?_
             dsimp only [G5]
-            have hp10 : (p1 != p0) = true := by simp at hc; exact bne_iff_ne.mpr hc.1
-            have ha01 : (H.adj p0 p1 == sa.adj 0 1) = true := by simp at hc; exact beq_iff_eq.mpr hc.2
-            cases (p2 == p0) <;> cases (p2 == p1) <;> cases (p3 == p0) <;> cases (p3 == p1) <;> cases (p3 == p2) <;>
-            cases (p4 == p0) <;> cases (p4 == p1) <;> cases (p4 == p2) <;> cases (p4 == p3) <;>
-            simp [hp10, ha01, bne_eq_not_beq]
-          · simp only [hc, ↓reduceIte]
+            have hp10 : p1 ≠ p0 := by simp at hc; exact hc.1
+            have ha01 : H.adj p0 p1 = sa.adj 0 1 := by simp at hc; exact hc.2
+            have hiff :
+                (p2 == p0 || p2 == p1 || H.adj p0 p2 != sa.adj 0 2 || H.adj p1 p2 != sa.adj 1 2 ||
+                 p3 == p0 || p3 == p1 || p3 == p2 || H.adj p0 p3 != sa.adj 0 3 || H.adj p1 p3 != sa.adj 1 3 || H.adj p2 p3 != sa.adj 2 3 ||
+                 p4 == p0 || p4 == p1 || p4 == p2 || p4 == p3 ||
+                 H.adj p0 p4 != sa.adj 0 4 || H.adj p1 p4 != sa.adj 1 4 || H.adj p2 p4 != sa.adj 2 4 || H.adj p3 p4 != sa.adj 3 4) =
+                !(p1 != p0 && p2 != p0 && p2 != p1 && p3 != p0 && p3 != p1 && p3 != p2 &&
+                  p4 != p0 && p4 != p1 && p4 != p2 && p4 != p3 &&
+                  H.adj p0 p1 == sa.adj 0 1 && H.adj p0 p2 == sa.adj 0 2 && H.adj p1 p2 == sa.adj 1 2 &&
+                  H.adj p0 p3 == sa.adj 0 3 && H.adj p1 p3 == sa.adj 1 3 && H.adj p2 p3 == sa.adj 2 3 &&
+                  H.adj p0 p4 == sa.adj 0 4 && H.adj p1 p4 == sa.adj 1 4 && H.adj p2 p4 == sa.adj 2 4 && H.adj p3 p4 == sa.adj 3 4) := by
+              apply Bool.eq_iff_iff.mpr
+              simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.and_eq_false_iff, Bool.and_eq_true,
+                beq_iff_eq, bne_iff_ne, beq_eq_false_iff_ne, bne_eq_false_iff_eq, hp10, ha01, ne_eq, not_false_eq_true,
+                false_or, or_false]
+              tauto
+            rw [hiff]
+            cases (p1 != p0 && p2 != p0 && p2 != p1 && p3 != p0 && p3 != p1 && p3 != p2 &&
+                   p4 != p0 && p4 != p1 && p4 != p2 && p4 != p3 &&
+                   H.adj p0 p1 == sa.adj 0 1 && H.adj p0 p2 == sa.adj 0 2 && H.adj p1 p2 == sa.adj 1 2 &&
+                   H.adj p0 p3 == sa.adj 0 3 && H.adj p1 p3 == sa.adj 1 3 && H.adj p2 p3 == sa.adj 2 3 &&
+                   H.adj p0 p4 == sa.adj 0 4 && H.adj p1 p4 == sa.adj 1 4 && H.adj p2 p4 == sa.adj 2 4 && H.adj p3 p4 == sa.adj 3 4) <;>
+              simp
+          · simp only [↓reduceIte]
             have hz : ∀ p2 p3 p4 : Fin 7, G5 p0 p1 p2 p3 p4 = 0 := by
               intro p2 p3 p4; dsimp only [G5]
-              have : (p1 != p0 && H.adj p0 p1 == sa.adj 0 1) = false := by
-                cases h1 : (p1 == p0) <;> cases h2 : (H.adj p0 p1 == sa.adj 0 1) <;> simp_all [bne_eq_not_beq]
-              cases h1 : (p1 != p0) <;> cases h2 : (H.adj p0 p1 == sa.adj 0 1) <;> simp_all
+              have hbad : (p1 != p0 && p2 != p0 && p2 != p1 && p3 != p0 && p3 != p1 && p3 != p2 &&
+                  p4 != p0 && p4 != p1 && p4 != p2 && p4 != p3 &&
+                  H.adj p0 p1 == sa.adj 0 1 && H.adj p0 p2 == sa.adj 0 2 && H.adj p1 p2 == sa.adj 1 2 &&
+                  H.adj p0 p3 == sa.adj 0 3 && H.adj p1 p3 == sa.adj 1 3 && H.adj p2 p3 == sa.adj 2 3 &&
+                  H.adj p0 p4 == sa.adj 0 4 && H.adj p1 p4 == sa.adj 1 4 && H.adj p2 p4 == sa.adj 2 4 && H.adj p3 p4 == sa.adj 3 4) = false := by
+                apply Bool.eq_false_iff.mpr
+                simp only [Bool.and_eq_true, bne_iff_ne, beq_iff_eq]
+                simp only [Bool.or_eq_true, beq_iff_eq, bne_iff_ne] at hc
+                tauto
+              rw [hbad]; simp
             simp [hz]
-        simp only [this]; exact hfin7 _ acc0
+        simp only [hstep1]; exact hfin7 _ acc0
       simp only [h1]; rw [hfin7, zero_add]
     have hfold5_eq : block56Dot H sm cls vecs =
         ∑ p0 : Fin 7, ∑ p1 : Fin 7, ∑ p2 : Fin 7, ∑ p3 : Fin 7, ∑ p4 : Fin 7, G5 p0 p1 p2 p3 p4 := hfold5

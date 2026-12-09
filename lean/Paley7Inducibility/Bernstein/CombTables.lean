@@ -559,16 +559,16 @@ theorem simFlip_nonrainbow_2111 :
   have h2' := h2 d f eBit (by cases eBit <;> simp)
   have hcond : (d == 0 || d == 1 || f == 0 || f == 1 || d == f) = false := by
     simp [beq_false_of_ne hd0, beq_false_of_ne hd1, beq_false_of_ne hf0, beq_false_of_ne hf1, beq_false_of_ne hdf]
-  simp only [hcond, Bool.false_eq_true, ↓reduceIte, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h1' h2'
+  simp only [hcond, Bool.false_eq_true, ↓reduceIte, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true'] at h1' h2'
   constructor
-  · dsimp only; intro ht; simp only [beq_iff_eq] at ht; rcases h1' with (h | h) | h
-    · simp [h] at ht
-    · exact Or.inl (by rcases h with ⟨((h | h) | h) | h, he⟩ <;> simp [h, he])
-    · exact Or.inr (by rcases h with ⟨h | h, he⟩ <;> simp [h, he])
-  · dsimp only; intro ht; simp only [beq_iff_eq] at ht; rcases h2' with (h | h) | h
-    · simp [h] at ht
-    · exact Or.inl (by rcases h with ⟨h | h, he⟩ <;> simp [h, he])
-    · exact Or.inr (by rcases h with ⟨((h | h) | h) | h, he⟩ <;> simp [h, he])
+  · dsimp only; intro ht; rcases h1' with (h | h) | h
+    · rw [h] at ht; cases ht
+    · simp only [beq_iff_eq] at h; exact Or.inl (by rcases h with ⟨((h | h) | h) | h, he⟩ <;> simp [h, he])
+    · simp only [beq_iff_eq] at h; exact Or.inr (by rcases h with ⟨h | h, he⟩ <;> simp [h, he])
+  · dsimp only; intro ht; rcases h2' with (h | h) | h
+    · rw [h] at ht; cases ht
+    · simp only [beq_iff_eq] at h; exact Or.inl (by rcases h with ⟨h | h, he⟩ <;> simp [h, he])
+    · simp only [beq_iff_eq] at h; exact Or.inr (by rcases h with ⟨((h | h) | h) | h, he⟩ <;> simp [h, he])
 
 theorem simFlip_nonrainbow_221 :
     ∀ (f : Fin 7) (e0 e1 : Bool),
@@ -973,26 +973,33 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
         cases isClean
         · rw [hT_anti _ _ hne_uv]; simp [h1]
         · rw [hC_anti _ _ hne_uv]; simp [h1]
+    have h0 : ∀ h, (⟨0, h⟩ : Fin 5) = 0 := fun _ => rfl
+    have h1 : ∀ h, (⟨1, h⟩ : Fin 5) = 1 := fun _ => rfl
+    have h2 : ∀ h, (⟨2, h⟩ : Fin 5) = 2 := fun _ => rfl
+    have h3 : ∀ h, (⟨3, h⟩ : Fin 5) = 3 := fun _ => rfl
+    have h4 : ∀ h, (⟨4, h⟩ : Fin 5) = 4 := fun _ => rfl
     have hfin5_beq : ∀ u v : Fin 5, (u == v) = (u.val == v.val) := by decide
     fin_cases x <;> fin_cases y
+    all_goals simp only [h0, h1, h2, h3, h4]
     all_goals dsimp only [parts5]
-    all_goals simp only [hfin5_beq, Nat.reduceBEq, Nat.reduceLT, Bool.false_eq_true,
+    all_goals simp only [hfin5_beq, Fin.val_zero, Fin.val_one, Fin.val_two, Fin.val_ofNat,
+      Nat.reduceMod, Nat.reduceBEq, Nat.reduceLT, Bool.false_eq_true,
       Bool.true_and, Bool.false_and, ↓reduceIte]
     all_goals solve
       | (simp only [hT_irrefl, hC_irrefl]; cases isClean <;> rfl)
       | (simp only [h01T, h01C]; cases isClean <;> rfl)
       | (have := hT_anti 0 1 (by decide); have := hC_anti 0 1 (by decide);
          cases isClean <;> simp [h01T, h01C, this])
-      | (simpa [parts] using hcross_uv 0 2 (by decide) (by decide) (by decide))
-      | (simpa [parts] using hcross_uv 0 3 (by decide) (by decide) (by decide))
-      | (simpa [parts] using hcross_uv 1 2 (by decide) (by decide) (by decide))
-      | (simpa [parts] using hcross_uv 1 3 (by decide) (by decide) (by decide))
-      | (simpa [parts] using hcross_uv 2 3 (by decide) (by decide) (by decide))
-      | (simpa [parts] using hcross_vu 0 2 (by decide) (by decide) (by decide))
-      | (simpa [parts] using hcross_vu 0 3 (by decide) (by decide) (by decide))
-      | (simpa [parts] using hcross_vu 1 2 (by decide) (by decide) (by decide))
-      | (simpa [parts] using hcross_vu 1 3 (by decide) (by decide) (by decide))
-      | (simpa [parts] using hcross_vu 2 3 (by decide) (by decide) (by decide))
+      | (simpa [parts, h0, h1, h2, h3] using hcross_uv 0 2 (by decide) (by decide) (by decide))
+      | (simpa [parts, h0, h1, h2, h3] using hcross_uv 0 3 (by decide) (by decide) (by decide))
+      | (simpa [parts, h0, h1, h2, h3] using hcross_uv 1 2 (by decide) (by decide) (by decide))
+      | (simpa [parts, h0, h1, h2, h3] using hcross_uv 1 3 (by decide) (by decide) (by decide))
+      | (simpa [parts, h0, h1, h2, h3] using hcross_uv 2 3 (by decide) (by decide) (by decide))
+      | (simpa [parts, h0, h1, h2, h3] using hcross_vu 0 2 (by decide) (by decide) (by decide))
+      | (simpa [parts, h0, h1, h2, h3] using hcross_vu 0 3 (by decide) (by decide) (by decide))
+      | (simpa [parts, h0, h1, h2, h3] using hcross_vu 1 2 (by decide) (by decide) (by decide))
+      | (simpa [parts, h0, h1, h2, h3] using hcross_vu 1 3 (by decide) (by decide) (by decide))
+      | (simpa [parts, h0, h1, h2, h3] using hcross_vu 2 3 (by decide) (by decide) (by decide))
       | (cases isClean <;> simp [h40T, h40C])
       | (have hT04 := hT_anti 4 0 (by decide); have hC04 := hC_anti 4 0 (by decide);
          cases isClean <;> simp [hT04, hC04, h40T, h40C])
