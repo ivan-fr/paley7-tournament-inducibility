@@ -1951,8 +1951,8 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         by_cases hp1 : p1 = p0
         · simp [hp1]
         · by_cases h01 : H.adj p0 p1 = sa.adj 0 1
-          · simp only [hp1, h01, bne_self_eq_false, beq_iff_eq, Bool.false_or, Bool.false_eq_true, ↓reduceIte,
-              bne_iff_ne, ne_eq, not_false_eq_true, Bool.true_and]
+          · simp only [beq_false_of_ne hp1, h01, bne_self_eq_false, bne_iff_ne.mpr hp1,
+              Bool.false_or, Bool.false_eq_true, ↓reduceIte, Bool.true_and]
             have hstep2 : ∀ (acc2 : Int) (p2 : Fin 7),
                 (if p2 == p0 || p2 == p1 || H.adj p0 p2 != sa.adj 0 2 || H.adj p1 p2 != sa.adj 1 2 then acc2
                  else sp2.foldl (fun acc3 s =>
@@ -1983,15 +1983,13 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
               · by_cases h21 : p2 = p1
                 · simp [h21]
                 · by_cases hsig2 : H.adj p0 p2 = sa.adj 0 2 ∧ H.adj p1 p2 = sa.adj 1 2
-                  · simp only [h20, h21, hsig2.1, hsig2.2, beq_iff_eq, bne_self_eq_false, bne_iff_ne, ne_eq,
-                      not_false_eq_true, Bool.or_self, Bool.false_eq_true, ↓reduceIte, Bool.and_self]
+                  · simp only [beq_false_of_ne h20, beq_false_of_ne h21, bne_iff_ne.mpr h20, bne_iff_ne.mpr h21,
+                      hsig2.1, hsig2.2, bne_self_eq_false, Bool.or_self, Bool.false_eq_true, ↓reduceIte, Bool.and_self]
                     rw [list_foldl_add]
-                  · have hbad : (H.adj p0 p2 != sa.adj 0 2 || H.adj p1 p2 != sa.adj 1 2) = true := by
-                      by_cases ha : H.adj p0 p2 = sa.adj 0 2
-                      · have hb : H.adj p1 p2 ≠ sa.adj 1 2 := fun hb => hsig2 ⟨ha, hb⟩
-                        simp [ha, hb]
-                      · simp [ha]
-                    simp [h20, h21, hbad, sp2]
+                  · by_cases ha : H.adj p0 p2 = sa.adj 0 2
+                    · have hb : H.adj p1 p2 ≠ sa.adj 1 2 := fun hb => hsig2 ⟨ha, hb⟩
+                      simp [beq_false_of_ne h20, beq_false_of_ne h21, ha, bne_iff_ne.mpr hb, sp2]
+                    · simp [beq_false_of_ne h20, beq_false_of_ne h21, bne_iff_ne.mpr ha, sp2]
             simp only [hstep2]
             rw [list_foldl_add]
             congr 1
@@ -2011,7 +2009,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
             | cons a t ih =>
                 simp only [List.filterMap_cons]
                 cases hpa : (a != p0 && a != p1) <;> simp [ih, h01]
-          · simp only [hp1, h01, beq_iff_eq, bne_iff_ne, ne_eq, not_false_eq_true, Bool.or_true, ↓reduceIte]
+          · simp only [beq_false_of_ne hp1, bne_iff_ne.mpr h01, Bool.or_true, ↓reduceIte]
             have hzero_list : ∀ (l : List ((Fin 7 × Fin 7 × Fin 7) × ((Nat × Nat) × (Nat × Nat)))),
                 (∀ x ∈ l, x.1.1 = p0 ∧ x.1.2.1 = p1) →
                 (l.map fun x =>
@@ -2028,8 +2026,8 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
               intro l hl; induction l with
               | nil => simp
               | cons a t ih =>
-                  have ha := hl a (List.mem_cons_self _ _)
-                  simp only [List.map_cons, List.sum_cons, ha.1, ha.2, h01, bne_iff_ne, ne_eq, not_false_eq_true, Bool.true_or, ↓reduceIte, zero_add]
+                  have ha := hl a List.mem_cons_self
+                  simp only [List.map_cons, List.sum_cons, ha.1, ha.2, bne_iff_ne.mpr h01, Bool.true_or, ↓reduceIte, zero_add]
                   exact ih fun x hx => hl x (List.mem_cons_of_mem _ hx)
             rw [hzero_list]
             · ring
@@ -2037,8 +2035,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
               simp only [List.mem_flatMap, List.mem_filterMap, List.mem_finRange, true_and, List.mem_map] at hx
               rcases hx with ⟨t, ⟨p2, hp2⟩, s, _, rfl⟩
               split_ifs at hp2 with hc
-              · injection hp2 with hp2; subst hp2; exact ⟨rfl, rfl⟩
-              · cases hp2
+              injection hp2 with hp2; subst hp2; exact ⟨rfl, rfl⟩
       simp only [hstep1]
       rw [hf1, list_sum_flatMap]
     have houter : block35Dot H sm cls vecs =
@@ -2066,7 +2063,6 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
               sp2.map fun s => (t, s) := by
       simp only [items, trips, List.flatMap_assoc]
     rw [hitems_eq, list_sum_flatMap]
-    rfl
   -- Piece 4: block 56 (`∑ e, canonBlk56 (H|_e) sm cls vecs = block56Dot H sm cls vecs`)
   have hblk56 : ∀ (sm : Nat) (cls : Array Nat) (vecs : Array (Array Int)),
       (∑ e : Equiv.Perm (Fin 7), canonBlk56 (H.induced e e.injective) sm cls vecs) =
@@ -2397,7 +2393,8 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
     have hsum_all : (∑ p0 : Fin 7, ∑ p1 : Fin 7, ∑ p2 : Fin 7, ∑ p3 : Fin 7, ∑ p4 : Fin 7, G5 p0 p1 p2 p3 p4) =
         ∑ y : Fin 5 → Fin 7, G5 (y 0) (y 1) (y 2) (y 3) (y 4) := by
       symm
-      rw [Fintype.sum_equiv tupleEquiv _ (fun t => G5 t.1 t.2.1 t.2.2.1 t.2.2.2.1 t.2.2.2.2) (fun _ => rfl)]
+      rw [Fintype.sum_equiv tupleEquiv (fun y => G5 (y 0) (y 1) (y 2) (y 3) (y 4))
+            (fun t => G5 t.1 t.2.1 t.2.2.1 t.2.2.2.1 t.2.2.2.2) (fun _ => rfl)]
       simp only [Fintype.sum_prod_type]
     rw [hsum_all]
     symm
@@ -2420,7 +2417,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
           all_goals solve
             | exact (H.irrefl _).trans (sa.irrefl _).symm
             | assumption
-            | (rw [H.total _ _ (hy_inj.ne (by decide)), sa.total _ _ (by decide)]; congr 1; assumption)
+            | (rw [H.total _ _ (hy_inj.ne (by decide)), sa.total _ _ (by decide)]; congr 1)
       have hcond_eq :
           (y 1 != y 0 && y 2 != y 0 && y 2 != y 1 && y 3 != y 0 && y 3 != y 1 && y 3 != y 2 &&
            y 4 != y 0 && y 4 != y 1 && y 4 != y 2 && y 4 != y 3 &&
