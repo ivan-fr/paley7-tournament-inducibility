@@ -933,46 +933,53 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
     have hxy_pair : ∀ (u v : Fin 5) (hmem : (u, v) ∈ candSlots) (hcond : isFree (u, v) = true),
         lookupSlotBit freeSlots mask u v = adjT u v := fun u v hm hc =>
       hlook u v (List.mem_filter.mpr ⟨hm, hc⟩)
-    have hcross_uv : ∀ (u v : Fin 4) (huv : u.val < v.val) (hne01 : ¬ (u = 0 ∧ v = 1))
-        (hmem : (⟨u.val, by omega⟩, ⟨v.val, by omega⟩) ∈ candSlots),
-        (if parts u == parts v then lookupSlotBit freeSlots mask ⟨u.val, by omega⟩ ⟨v.val, by omega⟩ else P7.adj (parts u) (parts v)) =
-          (if isClean then adjC ⟨u.val, by omega⟩ ⟨v.val, by omega⟩ else adjT ⟨u.val, by omega⟩ ⟨v.val, by omega⟩) := by
-      intro u v huv hne01 hmem
-      have hc := hcross u v huv hne01
+    have hparts5_eq : ∀ (u : Fin 5) (hu4 : u.val < 4), parts5 u = parts ⟨u.val, hu4⟩ := by
+      intro u hu4; fin_cases u <;> simp [parts5, parts] at hu4 ⊢
+    have hcross_uv : ∀ (u v : Fin 5) (hu4 : u.val < 4) (hv4 : v.val < 4)
+        (huv : u.val < v.val) (hne01 : ¬ (u = 0 ∧ v = 1)) (hmem : (u, v) ∈ candSlots),
+        (if parts5 u == parts5 v then lookupSlotBit freeSlots mask u v else P7.adj (parts5 u) (parts5 v)) =
+          (if isClean then adjC u v else adjT u v) := by
+      intro u v hu4 hv4 huv hne01 hmem
+      have hne01' : ¬ ((⟨u.val, hu4⟩ : Fin 4) = 0 ∧ (⟨v.val, hv4⟩ : Fin 4) = 1) := by
+        rintro ⟨h1, h2⟩
+        exact hne01 ⟨Fin.ext (congrArg Fin.val h1), Fin.ext (congrArg Fin.val h2)⟩
+      have hc := hcross ⟨u.val, hu4⟩ ⟨v.val, hv4⟩ huv hne01'
       dsimp only at hc
-      by_cases hp : parts u = parts v
-      · have hbeq : (parts u == parts v) = true := beq_iff_eq.mpr hp
-        have hisF : isFree (⟨u.val, by omega⟩, ⟨v.val, by omega⟩) = true := by
-          fin_cases u <;> fin_cases v <;> simp [isFree, parts, hbeq] at huv hne01 ⊢
-        rw [hbeq, if_pos rfl, hxy_pair _ _ hmem hisF]
+      have hu_eq : (⟨u.val, by omega⟩ : Fin 5) = u := Fin.ext rfl
+      have hv_eq : (⟨v.val, by omega⟩ : Fin 5) = v := Fin.ext rfl
+      rw [hu_eq, hv_eq, ← hparts5_eq u hu4, ← hparts5_eq v hv4] at hc
+      by_cases hp : parts5 u = parts5 v
+      · have hbeq : (parts5 u == parts5 v) = true := beq_iff_eq.mpr hp
+        have hisF : isFree (u, v) = true := by
+          fin_cases u <;> fin_cases v <;> simp [isFree, parts, parts5, hbeq] at hu4 hv4 huv hne01 ⊢
+        rw [hbeq, if_pos rfl, hxy_pair u v hmem hisF]
         cases isClean
         · rfl
         · exact (hc.2 hp).symm
-      · have hbeq : (parts u == parts v) = false := beq_false_of_ne hp
+      · have hbeq : (parts5 u == parts5 v) = false := beq_false_of_ne hp
         rw [hbeq, if_neg (by simp)]
         cases isClean
         · exact ((hc.1 hp).1).symm
         · exact ((hc.1 hp).2).symm
-    have hcross_vu : ∀ (u v : Fin 4) (huv : u.val < v.val) (hne01 : ¬ (u = 0 ∧ v = 1))
-        (hmem : (⟨u.val, by omega⟩, ⟨v.val, by omega⟩) ∈ candSlots),
-        (if parts u == parts v then !(lookupSlotBit freeSlots mask ⟨u.val, by omega⟩ ⟨v.val, by omega⟩) else P7.adj (parts v) (parts u)) =
-          (if isClean then adjC ⟨v.val, by omega⟩ ⟨u.val, by omega⟩ else adjT ⟨v.val, by omega⟩ ⟨u.val, by omega⟩) := by
-      intro u v huv hne01 hmem
-      have hne_uv : (⟨u.val, by omega⟩ : Fin 5) ≠ ⟨v.val, by omega⟩ := fun h => by
-        have := congrArg Fin.val h; dsimp at this; omega
-      have h1 := hcross_uv u v huv hne01 hmem
-      by_cases hp : parts u = parts v
-      · have hbeq : (parts u == parts v) = true := beq_iff_eq.mpr hp
+    have hcross_vu : ∀ (u v : Fin 5) (hu4 : u.val < 4) (hv4 : v.val < 4)
+        (huv : u.val < v.val) (hne01 : ¬ (u = 0 ∧ v = 1)) (hmem : (u, v) ∈ candSlots),
+        (if parts5 u == parts5 v then !(lookupSlotBit freeSlots mask u v) else P7.adj (parts5 v) (parts5 u)) =
+          (if isClean then adjC v u else adjT v u) := by
+      intro u v hu4 hv4 huv hne01 hmem
+      have hne_uv : u ≠ v := fun h => by subst h; omega
+      have h1 := hcross_uv u v hu4 hv4 huv hne01 hmem
+      by_cases hp : parts5 u = parts5 v
+      · have hbeq : (parts5 u == parts5 v) = true := beq_iff_eq.mpr hp
         rw [hbeq, if_pos rfl] at h1 ⊢
         cases isClean
-        · rw [hT_anti _ _ hne_uv]; simp [h1]
-        · rw [hC_anti _ _ hne_uv]; simp [h1]
-      · have hbeq : (parts u == parts v) = false := beq_false_of_ne hp
+        · rw [hT_anti u v hne_uv]; simp [h1]
+        · rw [hC_anti u v hne_uv]; simp [h1]
+      · have hbeq : (parts5 u == parts5 v) = false := beq_false_of_ne hp
         rw [hbeq, if_neg (by simp)] at h1 ⊢
-        rw [hp7_anti (parts u) (parts v) hp]
+        rw [hp7_anti (parts5 u) (parts5 v) hp]
         cases isClean
-        · rw [hT_anti _ _ hne_uv]; simp [h1]
-        · rw [hC_anti _ _ hne_uv]; simp [h1]
+        · rw [hT_anti u v hne_uv]; simp [h1]
+        · rw [hC_anti u v hne_uv]; simp [h1]
     have h0 : ∀ h, (⟨0, h⟩ : Fin 5) = 0 := fun _ => rfl
     have h1 : ∀ h, (⟨1, h⟩ : Fin 5) = 1 := fun _ => rfl
     have h2 : ∀ h, (⟨2, h⟩ : Fin 5) = 2 := fun _ => rfl
@@ -990,16 +997,16 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
       | (simp only [h01T, h01C]; cases isClean <;> rfl)
       | (have hT10 := hT_anti 0 1 (by decide); have hC10 := hC_anti 0 1 (by decide);
          cases isClean <;> simp [h01T, h01C, hT10, hC10])
-      | exact hcross_uv 0 2 (by decide) (by decide) (by dsimp only [candSlots]; decide)
-      | exact hcross_uv 0 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
-      | exact hcross_uv 1 2 (by decide) (by decide) (by dsimp only [candSlots]; decide)
-      | exact hcross_uv 1 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
-      | exact hcross_uv 2 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
-      | exact hcross_vu 0 2 (by decide) (by decide) (by dsimp only [candSlots]; decide)
-      | exact hcross_vu 0 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
-      | exact hcross_vu 1 2 (by decide) (by decide) (by dsimp only [candSlots]; decide)
-      | exact hcross_vu 1 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
-      | exact hcross_vu 2 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
+      | (have h := hcross_uv 0 2 (by decide) (by decide) (by decide) (by decide) (by decide); dsimp only [parts5] at h; exact h)
+      | (have h := hcross_uv 0 3 (by decide) (by decide) (by decide) (by decide) (by decide); dsimp only [parts5] at h; exact h)
+      | (have h := hcross_uv 1 2 (by decide) (by decide) (by decide) (by decide) (by decide); dsimp only [parts5] at h; exact h)
+      | (have h := hcross_uv 1 3 (by decide) (by decide) (by decide) (by decide) (by decide); dsimp only [parts5] at h; exact h)
+      | (have h := hcross_uv 2 3 (by decide) (by decide) (by decide) (by decide) (by decide); dsimp only [parts5] at h; exact h)
+      | (have h := hcross_vu 0 2 (by decide) (by decide) (by decide) (by decide) (by decide); dsimp only [parts5] at h; exact h)
+      | (have h := hcross_vu 0 3 (by decide) (by decide) (by decide) (by decide) (by decide); dsimp only [parts5] at h; exact h)
+      | (have h := hcross_vu 1 2 (by decide) (by decide) (by decide) (by decide) (by decide); dsimp only [parts5] at h; exact h)
+      | (have h := hcross_vu 1 3 (by decide) (by decide) (by decide) (by decide) (by decide); dsimp only [parts5] at h; exact h)
+      | (have h := hcross_vu 2 3 (by decide) (by decide) (by decide) (by decide) (by decide); dsimp only [parts5] at h; exact h)
       | (cases isClean <;> simp [h40T, h40C])
       | (have hT04 := hT_anti 4 0 (by decide); have hC04 := hC_anti 4 0 (by decide);
          cases isClean <;> simp [hT04, hC04, h40T, h40C])

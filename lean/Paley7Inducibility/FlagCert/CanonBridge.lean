@@ -2429,7 +2429,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
                   H.adj p0 p1 == sa.adj 0 1 && H.adj p0 p2 == sa.adj 0 2 && H.adj p1 p2 == sa.adj 1 2 &&
                   H.adj p0 p3 == sa.adj 0 3 && H.adj p1 p3 == sa.adj 1 3 && H.adj p2 p3 == sa.adj 2 3 &&
                   H.adj p0 p4 == sa.adj 0 4 && H.adj p1 p4 == sa.adj 1 4 && H.adj p2 p4 == sa.adj 2 4 && H.adj p3 p4 == sa.adj 3 4) := by
-              simp only [hp10, ha01, Bool.true_and, Bool.and_true, Bool.not_and, bne_eq_not_beq, Bool.not_not]
+              simp only [hp10, ha01, Bool.true_and, Bool.and_true, bne, Bool.not_and, Bool.not_not]
               ac_rfl
             rw [hiff]
             cases (p1 != p0 && p2 != p0 && p2 != p1 && p3 != p0 && p3 != p1 && p3 != p2 &&
@@ -2446,11 +2446,9 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
                   H.adj p0 p1 == sa.adj 0 1 && H.adj p0 p2 == sa.adj 0 2 && H.adj p1 p2 == sa.adj 1 2 &&
                   H.adj p0 p3 == sa.adj 0 3 && H.adj p1 p3 == sa.adj 1 3 && H.adj p2 p3 == sa.adj 2 3 &&
                   H.adj p0 p4 == sa.adj 0 4 && H.adj p1 p4 == sa.adj 1 4 && H.adj p2 p4 == sa.adj 2 4 && H.adj p3 p4 == sa.adj 3 4) = false := by
-                apply Bool.eq_false_iff.mpr
-                intro ht
-                simp only [Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at ht
-                simp only [Bool.or_eq_true, beq_iff_eq, bne_iff_ne] at hc
-                rcases hc with h1 | h2 <;> simp_all only [not_true_eq_false, false_and, and_false]
+                have hp : (p1 != p0) = false ∨ (H.adj p0 p1 == sa.adj 0 1) = false := by
+                  cases h1 : (p1 == p0) <;> cases h2 : (H.adj p0 p1 == sa.adj 0 1) <;> simp [bne, h1, h2] at hc ⊢
+                rcases hp with h | h <;> simp only [h, Bool.false_and, Bool.and_false]
               rw [hbad]; simp
             simp [hz]
         simp only [hstep1]; exact hfin7 _ acc0
