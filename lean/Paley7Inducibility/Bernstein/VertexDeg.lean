@@ -2397,7 +2397,7 @@ theorem degT11_le_polyFull {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
           rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
           have hm := hL _ (List.mem_cons_self)
           have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-          simp only [List.map_cons, List.sum_cons, Nat.cast_add, mul_add]
+          rw [List.map_cons, List.map_cons, List.sum_cons, List.sum_cons, Nat.cast_add, mul_add, mul_add]
           have hq := (card_1111_goodMask_le hn T P v hm.1 hm.2.1 hm.2.2.1 g0 g1 g2
             hm.2.2.2.1 hm.2.2.2.2.1 hm.2.2.2.2.2.1 hm.2.2.2.2.2.2.1 hm.2.2.2.2.2.2.2.1 hm.2.2.2.2.2.2.2.2).1
           have himg : ((Qbox a b_ c d g0 g1 g2).card : ℝ) ≤
@@ -2412,7 +2412,7 @@ theorem degT11_le_polyFull {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
                 (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 + maskFac4R (outFrac T P v) a b_ c d g2)) =
               24 * ((n : ℝ) ^ 4 * (wReal P a * wReal P b_ * wReal P c * wReal P d *
                 (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 + maskFac4R (outFrac T P v) a b_ c d g2))) by ring]
-          exact add_le_add (le_trans hhead (le_of_eq (by ring))) htl
+          exact add_le_add hhead htl
     have hcard_le : (Good1111.card : ℝ) ≤
         ((d4Specs.map fun s => (Qbox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card).sum : ℝ) := by
       exact_mod_cast le_trans (Finset.card_le_card hcov) (hfold_le d4Specs)
@@ -2955,7 +2955,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
           rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
           have hm := hmeta _ (hL _ (List.mem_cons_self))
           have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
-          simp only [List.map_cons, List.sum_cons, Nat.cast_add, mul_add]
+          rw [List.map_cons, List.map_cons, List.sum_cons, List.sum_cons, Nat.cast_add, mul_add, mul_add]
           have hq := (card_1111_goodMask_le hn T P v hm.1 hm.2.1 hm.2.2.1 g0 g1 g2
             hm.2.2.2.1 hm.2.2.2.2.1 hm.2.2.2.2.2.1 hm.2.2.2.2.2.2.1 hm.2.2.2.2.2.2.2.1 hm.2.2.2.2.2.2.2.2).1
           have himg : ((Qbox a b_ c d g0 g1 g2).card : ℝ) ≤
@@ -2973,7 +2973,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
               24 * ((n : ℝ) ^ 4 * (wReal P a * wReal P b_ * wReal P c * wReal P d *
                 (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 +
                  maskFac4R (outFrac T P v) a b_ c d g2))) by ring]
-          exact add_le_add (le_trans hhead (le_of_eq (by ring))) htl
+          exact add_le_add hhead htl
     have hcard_le : (T0.card : ℝ) ≤
         ((d4Has0.map fun s => (Qbox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card).sum : ℝ) := by
       exact_mod_cast le_trans (Finset.card_le_card hcov) (hfold_le d4Has0)
