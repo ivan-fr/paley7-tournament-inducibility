@@ -607,11 +607,13 @@ lemma shift_epsB {n : ℕ} {T : Tournament n} (P : PartitionStats T) (d : Fin 7)
 
 lemma shift_epsE {n : ℕ} {T : Tournament n} (P : PartitionStats T) (d : Fin 7) :
     (relabelPartition P (shiftPerm d)).epsE = P.epsE := by
+  classical
   have hbad_eq : (relabelPartition P (shiftPerm d)).badCrossOrdered = P.badCrossOrdered := by
     unfold PartitionStats.badCrossOrdered
     congr 1
     ext ⟨u, v⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, relabelPartition, shiftPerm]
+    rw [Finset.mem_filter, Finset.mem_filter]
+    simp only [Finset.mem_univ, true_and, relabelPartition, shiftPerm]
     cases hu : P.part u <;> cases hv : P.part v <;> simp only [Option.map_none, Option.map_some, Equiv.coe_addRight]
     rw [p7_adj_shift]
     exact ⟨fun ⟨hne, ha⟩ => ⟨fun h => hne (by rw [h]), ha⟩, fun ⟨hne, ha⟩ => ⟨fun h => hne (add_right_cancel h), ha⟩⟩
@@ -640,7 +642,7 @@ lemma shift_badNeighV {n : ℕ} (T : Tournament n) (P : PartitionStats T) (d i :
   classical
   unfold badNeighV
   ext u
-  rw [Finset.mem_filter, Finset.mem_filter, Finset.mem_erase, Finset.mem_erase]
+  rw [Finset.mem_filter, Finset.mem_filter, Finset.mem_erase]
   simp only [Finset.mem_univ, and_true, relabelPartition, shiftPerm]
   refine and_congr_right fun _ => ?_
   cases hu : P.part u with
@@ -1334,7 +1336,7 @@ private lemma exists_grid_idx {x : ℝ} (hx0 : 0 ≤ x) {U : ℝ} (hU : 0 < U) (
       have hlt : x * (N : ℝ) / U < (k + 1 : ℕ) := by
         rw [hk_eq]; exact_mod_cast Nat.lt_floor_add_one (x * (N : ℝ) / U)
       have hmul := (div_lt_iff₀ hU).mp hlt
-      push_cast; nlinarith
+      push_cast at hmul ⊢; linarith
     · have hk_eq : k = N - 1 := Nat.min_eq_left (by omega)
       have h1 : (k + 1 : ℕ) = N := by omega
       rw [h1]; nlinarith
@@ -1394,14 +1396,15 @@ lemma cleanPartition_epsB {n : ℕ} (T : Tournament n) (c : Fin n → Fin 7) :
 lemma cleanPartition_badCrossOrdered_eq {n : ℕ} (T : Tournament n) (c : Fin n → Fin 7) :
     (cleanPartition T c).badCrossOrdered = 2 * (badEdges T c).card := by
   unfold PartitionStats.badCrossOrdered
-  have heq : ((Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
+  have hcard_eq : ((Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
       match (cleanPartition T c).part uv.1, (cleanPartition T c).part uv.2 with
       | some i, some j => i ≠ j ∧ T.adj uv.1 uv.2 ≠ P7.adj i j
-      | _, _ => false) =
-      (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
-        c uv.1 ≠ c uv.2 ∧ T.adj uv.1 uv.2 ≠ P7.adj (c uv.1) (c uv.2) := by
-    ext ⟨u, v⟩; simp [cleanPartition]
-  rw [heq]
+      | _, _ => false).card =
+      ((Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
+        c uv.1 ≠ c uv.2 ∧ T.adj uv.1 uv.2 ≠ P7.adj (c uv.1) (c uv.2)).card := by
+    congr 1; ext ⟨u, v⟩
+    rw [Finset.mem_filter, Finset.mem_filter]
+    simp only [cleanPartition, Finset.mem_univ, true_and]
   have hsum : ∑ u : Fin n, (badNeighOf T c u).card =
       ((Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
         c uv.1 ≠ c uv.2 ∧ T.adj uv.1 uv.2 ≠ P7.adj (c uv.1) (c uv.2)).card := by
@@ -1416,13 +1419,14 @@ lemma cleanPartition_badCrossOrdered_eq {n : ℕ} (T : Tournament n) (c : Fin n 
       rcases Finset.mem_filter.mp hp with ⟨_, hne, hadj⟩
       exact ⟨⟨u, v⟩, Finset.mem_sigma.mpr ⟨Finset.mem_univ u,
         Finset.mem_filter.mpr ⟨Finset.mem_univ v, hne, hadj⟩⟩, rfl⟩
-  rw [← hsum, sum_card_badNeighOf_eq]
+  rw [hcard_eq, ← hsum, sum_card_badNeighOf_eq]
 
 lemma cleanPartition_badNeighV_eq {n : ℕ} (T : Tournament n) (c : Fin n → Fin 7) (v : Fin n) :
     badNeighV T (cleanPartition T c) (c v) v = badNeighOf T c v := by
+  unfold badNeighV badNeighOf
   ext u
-  simp only [badNeighV, badNeighOf, cleanPartition, Finset.mem_filter, Finset.mem_erase,
-    Finset.mem_univ, and_true, true_and]
+  rw [Finset.mem_filter, Finset.mem_filter, Finset.mem_erase]
+  simp only [cleanPartition, Finset.mem_univ, and_true, true_and]
   constructor
   · rintro ⟨_, hne, hadj⟩; exact ⟨Ne.symm hne, hadj⟩
   · rintro ⟨hne, hadj⟩
@@ -1434,7 +1438,10 @@ lemma cleanPartition_badDeg_eq {n : ℕ} (T : Tournament n) (c : Fin n → Fin 7
       match (cleanPartition T c).part z, (cleanPartition T c).part w with
       | some i, some j => i ≠ j ∧ T.adj z w ≠ P7.adj i j
       | _, _ => false) = badNeighOf T c z := by
-  ext w; simp [badNeighOf, cleanPartition]
+  unfold badNeighOf
+  ext w
+  rw [Finset.mem_filter, Finset.mem_filter]
+  simp only [cleanPartition, Finset.mem_univ, true_and]
 
 lemma cleanPartition_devQ_eq {n : ℕ} (T : Tournament n) (c : Fin n → Fin 7) (v : Fin n) {j : Fin 7}
     (hj : j ≠ c v) (hpos : 0 < (partFiber c j).card) :
@@ -1488,7 +1495,7 @@ lemma cleanPartition_devQ_eq {n : ℕ} (T : Tournament n) (c : Fin n → Fin 7) 
         · intro hu
           cases hT : T.adj v u
           · right; refine ⟨⟨by rw [hu]; exact Ne.symm hj, ?_⟩, hu⟩
-            rw [hu, hadj, hT]; decide
+            rw [hu, hadj]; decide
           · left; exact ⟨hu, rfl⟩
       rw [← Finset.card_union_of_disjoint hdisj, hunion]
     have hsplitR : ((partOut T (cleanPartition T c) v j).card : ℝ) +
@@ -1627,7 +1634,9 @@ private lemma cleanA_in_cube8 {n : ℕ} (hn : 0 < n) {T : Tournament n} {c : Fin
       unfold devQ at h6; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h6; constructor <;> linarith
   have hwsum' : ∑ r : Fin 7, w' r = 1 := (Fintype.sum_equiv σ _ _ (fun _ => rfl)).trans hwsum
   have hbal' : ∑ r : Fin 7, (w' r - 1 / 7) ^ 2 ≤ DA ^ 2 := by
-    rw [Fintype.sum_equiv σ _ _ (fun _ => rfl)]; exact hbal0
+    have heq : ∑ r : Fin 7, (w' r - 1 / 7) ^ 2 = ∑ r : Fin 7, (wReal P0 r - 1 / 7) ^ 2 :=
+      Fintype.sum_equiv σ _ _ (fun _ => rfl)
+    rw [heq]; exact hbal0
   have hsound := checkShellABox_sound (boxValid_of_check (b := shell18_14ABox) (by decide)) shell18_14A_ok
     hDA0 hDA60 hwsum' hbal' hmem
     (fun r => (crossFrac_mem_Icc T P0 v (σ r)).1) (fun r => (crossFrac_mem_Icc T P0 v (σ r)).2)
@@ -1764,7 +1773,9 @@ private lemma cleanA_in_cube10 {n : ℕ} (hn : 0 < n) {T : Tournament n} {c : Fi
       unfold devQ at h6; simp only [p7_adj_table, Bool.false_eq_true, ↓reduceIte] at h6; constructor <;> linarith
   have hwsum' : ∑ r : Fin 7, w' r = 1 := (Fintype.sum_equiv σ _ _ (fun _ => rfl)).trans hwsum
   have hbal' : ∑ r : Fin 7, (w' r - 1 / 7) ^ 2 ≤ DA ^ 2 := by
-    rw [Fintype.sum_equiv σ _ _ (fun _ => rfl)]; exact hbal0
+    have heq : ∑ r : Fin 7, (w' r - 1 / 7) ^ 2 = ∑ r : Fin 7, (wReal P0 r - 1 / 7) ^ 2 :=
+      Fintype.sum_equiv σ _ _ (fun _ => rfl)
+    rw [heq]; exact hbal0
   have hsound := checkShellA10Box_sound (boxValid_of_check (b := shell110_18ABox) (by decide)) shell110_18A_ok
     hDA0 hDA60 hwsum' hbal' hmem
     (fun r => (crossFrac_mem_Icc T P0 v (σ r)).1) (fun r => (crossFrac_mem_Icc T P0 v (σ r)).2)
@@ -1850,7 +1861,7 @@ private lemma cleanA_cube_contract {n : ℕ} (hn : 0 < n) {T : Tournament n} {c 
   have hcard := card_badNeighV_zero_le hn T P0 v hwD
   rw [hbn_eq] at hcard
   calc ((badNeighOf T c v).card : ℝ)
-      ≤ (1 / 7 + DA) * bsSum (outFrac T P0 v) * (n : ℝ) := hcard
+      ≤ (1 / 7 + DA) * bsSum (outFrac T P0 v) * (n : ℝ) := hcard.trans_eq (by ring)
     _ ≤ _ := by
         have h1 : (1 / 7 + DA) * bsSum (outFrac T P0 v) ≤
             (1 / 7 + DA) * (2401 * ((192 * (1 / 7 + DA) ^ 2 + 48 * d) * eaA) / ((s0 : ℝ) - (sD : ℝ) * DA)) :=
@@ -1899,6 +1910,7 @@ open scoped Classical
 
 /-! ## Section 6: Main Cleaning Theorem (`extremal_is_clean_P7_blowup`) -/
 
+set_option maxHeartbeats 4000000 in
 /-- **Main Stability-to-Exact Cleaning Theorem**:
 Every extremal tournament `T` on `n ≥ N0_flag = 10^15` vertices whose `T₁₁`-count exceeds
 `(n^5 + 7 * N0_flag * n^4) / 800` and whose every vertex satisfies `800 * degT11 T v > 5 * n^4`
@@ -1923,7 +1935,9 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
     omega
   rcases exists_stable_T11_seed hn T hdens with ⟨P, hsimpQ⟩
   have hsimp : 8 * (P.epsB : ℝ) + 50 * (P.epsE : ℝ) + 140 * (P.bal : ℝ) ≤ 1 / 30 := by
-    exact_mod_cast hsimpQ
+    have h : ((8 * P.epsB + 50 * P.epsE + 140 * P.bal : ℚ) : ℝ) ≤ ((1 / 30 : ℚ) : ℝ) :=
+      Rat.cast_le.mpr hsimpQ
+    push_cast at h; exact h
   let eb : ℝ := (P.epsB : ℝ)
   let ea : ℝ := (P.epsE : ℝ)
   let bal : ℝ := (P.bal : ℝ)
@@ -1997,13 +2011,15 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
       dsimp [M, gridM]; push_cast; ring
     have h2 : (((iG.val + 1 : Int) * gridM : Int) : ℝ) / (2048 : ℝ) ≤ (g.D : ℝ) :=
       cdiv_ge_div (by decide)
-    rw [h1] at hiHi; exact le_trans hiHi (div_le_div_of_nonneg_right h2 (le_of_lt hM_pos))
+    have hiHi' : D ≤ ((iG.val + 1 : ℕ) : ℝ) * (1 / 64) / (32 : ℝ) := by simpa only [Nat.cast_ofNat] using hiHi
+    rw [h1] at hiHi'; exact le_trans hiHi' (div_le_div_of_nonneg_right h2 (le_of_lt hM_pos))
   have heb_le_g : eb ≤ (g.eb : ℝ) / M := by
     have h1 : ((jG.val + 1 : ℕ) : ℝ) * (1 / 240) / (24 : ℝ) = (((jG.val + 1 : Int) * gridM : Int) : ℝ) / (5760 : ℝ) / M := by
       dsimp [M, gridM]; push_cast; ring
     have h2 : (((jG.val + 1 : Int) * gridM : Int) : ℝ) / (5760 : ℝ) ≤ (g.eb : ℝ) :=
       cdiv_ge_div (by decide)
-    rw [h1] at hjHi; exact le_trans hjHi (div_le_div_of_nonneg_right h2 (le_of_lt hM_pos))
+    have hjHi' : eb ≤ ((jG.val + 1 : ℕ) : ℝ) * (1 / 240) / (24 : ℝ) := by simpa only [Nat.cast_ofNat] using hjHi
+    rw [h1] at hjHi'; exact le_trans hjHi' (div_le_div_of_nonneg_right h2 (le_of_lt hM_pos))
   have hea_le_g : ea ≤ (g.ea : ℝ) / M := by
     have hD_lo : (iG.val : ℝ) / 2048 ≤ D := by linarith
     have heb_lo : (jG.val : ℝ) / 5760 ≤ eb := by linarith
@@ -2015,7 +2031,9 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
     have hea_rem : ea ≤ ((cellRemNum iG.val jG.val * gridM : Int) : ℝ) / ((50 * gridL : Int) : ℝ) / M := by
       have h1 : 50 * ea ≤ (cellRemNum iG.val jG.val : ℝ) / (gridL : ℝ) := by rw [hremR]; linarith
       have h2 : ea ≤ (cellRemNum iG.val jG.val : ℝ) / (50 * (gridL : ℝ)) := by
-        rw [le_div_iff₀ (by unfold gridL; positivity)]; linarith
+        have hLpos : (0 : ℝ) < (gridL : ℝ) := by unfold gridL; positivity
+        have h1' := (le_div_iff₀ hLpos).mp h1
+        rw [le_div_iff₀ (by positivity)]; linarith only [h1']
       have h3 : (cellRemNum iG.val jG.val : ℝ) / (50 * (gridL : ℝ)) =
           ((cellRemNum iG.val jG.val * gridM : Int) : ℝ) / ((50 * gridL : Int) : ℝ) / M := by
         dsimp [M, gridM, gridL]; push_cast; ring
@@ -2091,8 +2109,9 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
           have hdef : (g.denomV : ℝ) / M = 57 - 2040 * ((g.D : ℝ) / M) - 5120 * ((g.eb : ℝ) / M) := by
             dsimp [g, computeGridParams, M, gridM]; push_cast; field_simp; ring
           rw [hdef]
-          have h1 : (520 + 12 * (1 / 7 + D) * 2401) * eb ≤ 5120 * eb := by nlinarith
-          nlinarith
+          have h1 : (520 + 12 * (1 / 7 + D) * 2401) * eb ≤ 5120 * eb :=
+            mul_le_mul_of_nonneg_right (by linarith only [h12]) heb0
+          linarith only [h1, hD_le_g, heb_le_g]
         have hmul : ((g.denomV : ℝ) / M) * bsSum (outFrac T P0 v) ≤
             (57 - 2040 * D - (520 + 12 * (1 / 7 + D) * 2401) * eb) * bsSum (outFrac T P0 v) :=
           mul_le_mul_of_nonneg_right hden_le hbs_nn
@@ -2101,7 +2120,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
           push_cast at hsound; linarith
         exact le_trans hmul hcomb
       have h360 : 360 / (n : ℝ) ≤ 1 / M := by
-        rw [div_le_div_iff₀ hn_pos hM_pos]; dsimp [M, gridM]; linarith
+        rw [div_le_div_iff₀ hn_pos hM_pos]; dsimp [M, gridM]; norm_num at hnR ⊢; linarith only [hnR]
       have hbs_le : bsSum (outFrac T P0 v) ≤ (g.bsV : ℝ) / M := by
         have hdenR : (0 : ℝ) < (g.denomV : ℝ) := by exact_mod_cast hdenV_pos
         have hdenM : 0 < (g.denomV : ℝ) / M := div_pos hdenR hM_pos
@@ -2112,7 +2131,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
           rw [le_div_iff₀ hdenM]; linarith
         have hstep2 : (2401 * (8 * ((g.ea : ℝ) / M) + 1 / M)) / ((g.denomV : ℝ) / M) =
             ((2401 * (8 * g.ea + 1) * gridM : Int) : ℝ) / (g.denomV : ℝ) / M := by
-          dsimp [M, gridM]; push_cast; field_simp [ne_of_gt hdenR]; ring
+          dsimp [M, gridM]; push_cast; field_simp [ne_of_gt hdenR]; try ring
         have hstep3 : ((2401 * (8 * g.ea + 1) * gridM : Int) : ℝ) / (g.denomV : ℝ) ≤ (g.bsV : ℝ) :=
           cdiv_ge_div hdenV_pos
         rw [hstep2] at hstep1
@@ -2124,17 +2143,17 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
       have hwHi_ge : 1 / 7 + D ≤ (g.wHiV : ℝ) / M := by
         have h1 : (g.wHiV : ℝ) / M = 142858 / M + (g.D : ℝ) / M := by
           dsimp [g, computeGridParams, M, gridM]; push_cast; ring
-        rw [h1]; dsimp [M, gridM]; linarith
+        rw [h1]; dsimp [M, gridM]; push_cast; linarith only [hD_le_g]
       have hdV_ge : ((g.wHiV : ℝ) / M) * ((g.bsV : ℝ) / M) ≤ (g.dV : ℝ) / M := by
         have h1 : ((g.wHiV : ℝ) / M) * ((g.bsV : ℝ) / M) = ((g.wHiV * g.bsV : Int) : ℝ) / (gridM : ℝ) / M := by
           dsimp [M, gridM]; push_cast; ring
         rw [h1]
         exact div_le_div_of_nonneg_right (cdiv_ge_div (by unfold gridM; decide)) (le_of_lt hM_pos)
       calc ((badNeighV T P c v).card : ℝ)
-          ≤ (1 / 7 + D) * bsSum (outFrac T P0 v) * (n : ℝ) := hcard
+          ≤ (1 / 7 + D) * bsSum (outFrac T P0 v) * (n : ℝ) := hcard.trans_eq (by ring)
         _ ≤ ((g.wHiV : ℝ) / M) * ((g.bsV : ℝ) / M) * (n : ℝ) := by
             have hmul : (1 / 7 + D) * bsSum (outFrac T P0 v) ≤ ((g.wHiV : ℝ) / M) * ((g.bsV : ℝ) / M) :=
-              mul_le_mul hwHi_ge hbs_le hbs_nn (by have : (0 : ℝ) ≤ 1 / 7 + D := by linarith; linarith)
+              mul_le_mul hwHi_ge hbs_le hbs_nn (by linarith only [hD0, hwHi_ge])
             exact mul_le_mul_of_nonneg_right hmul (le_of_lt hn_pos)
         _ ≤ ((g.dV : ℝ) / M) * (n : ℝ) := mul_le_mul_of_nonneg_right hdV_ge (le_of_lt hn_pos)
   choose c hc_dev hc_dV using hex_corner
@@ -2221,19 +2240,19 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
         have hsubR : (GoodU.card : ℝ) ≤ _ := Nat.cast_le.mpr (Finset.card_le_card hsub)
         have hdVu := hc_dV u
         have h3n : 3 / (n : ℝ) ≤ 1 / M := by
-          rw [div_le_div_iff₀ hn_pos hM_pos]; dsimp [M, gridM]; linarith
+          rw [div_le_div_iff₀ hn_pos hM_pos]; dsimp [M, gridM]; norm_num at hnR ⊢; linarith only [hnR]
         have hwLoV_le : (g.wLoV : ℝ) / M ≤ 1 / 7 - D := by
           have h1 : (g.wLoV : ℝ) / M = 142857 / M - (g.D : ℝ) / M := by
             dsimp [g, computeGridParams, M, gridM]; push_cast; ring
-          rw [h1]; dsimp [M, gridM]; linarith
+          rw [h1]; dsimp [M, gridM]; push_cast; linarith only [hD_le_g]
         have hdenM_le : ((g.denomM : ℝ) / M) * (n : ℝ) ≤
             (3 * (1 / 7 - D) - (g.dV : ℝ) / M) * (n : ℝ) - 3 := by
           have h1 : (g.denomM : ℝ) / M = 3 * ((g.wLoV : ℝ) / M) - (g.dV : ℝ) / M - 1 / M := by
             dsimp [g, computeGridParams, M, gridM]; push_cast; ring
           rw [h1]
           have h3mul : (3 : ℝ) ≤ (1 / M) * (n : ℝ) := by
-            have := (div_le_iff₀ hn_pos).mp h3n; linarith
-          nlinarith
+            have := (div_le_iff₀ hn_pos).mp h3n; linarith only [this]
+          nlinarith only [hwLoV_le, h3mul, hn_pos]
         linarith
   have hmoved_le : (Mset.card : ℝ) / (n : ℝ) ≤ (g.moved : ℝ) / M := by
     have hsum_le : (∑ u ∈ Mset,
@@ -2263,7 +2282,8 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
         | none => rw [hpu] at huM; cases huM
         | some i =>
             simp only [hpu, Option.getD_some] at hlb ⊢
-            exact hlb
+            convert hlb using 3; ext w; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+            cases P.part w <;> simp
       have h2 : (∑ u ∈ Mset, (((Finset.univ : Finset (Fin n)).filter fun w =>
             match P.part u, P.part w with
             | some i, some j => i ≠ j ∧ T.adj u w ≠ P7.adj i j
@@ -2276,12 +2296,12 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
       dsimp [ea]; unfold PartitionStats.epsE; push_cast; field_simp [ne_of_gt hn_pos]
     rw [hea_eq] at hsum_lb
     have hmov1 : (Mset.card : ℝ) / (n : ℝ) ≤ ea / ((g.denomM : ℝ) / M) := by
-      rw [le_div_iff₀ hdenM_posR, div_mul_eq_mul_div, div_le_iff₀ hn_pos]; nlinarith
+      rw [le_div_iff₀ hdenM_posR, div_mul_eq_mul_div, div_le_iff₀ hn_pos]; nlinarith only [hsum_lb, hn_pos]
     have hmov2 : ea / ((g.denomM : ℝ) / M) ≤ ((g.ea * gridM : Int) : ℝ) / (g.denomM : ℝ) / M := by
       have h1 : ea / ((g.denomM : ℝ) / M) ≤ ((g.ea : ℝ) / M) / ((g.denomM : ℝ) / M) :=
         div_le_div_of_nonneg_right hea_le_g (le_of_lt hdenM_posR)
       have h2 : ((g.ea : ℝ) / M) / ((g.denomM : ℝ) / M) = ((g.ea * gridM : Int) : ℝ) / (g.denomM : ℝ) / M := by
-        dsimp [M, gridM]; push_cast; field_simp [ne_of_gt hdenR]; ring
+        dsimp [M, gridM]; push_cast; field_simp [ne_of_gt hdenR]; try ring
       rw [← h2]; exact h1
     exact le_trans hmov1 (le_trans hmov2 (div_le_div_of_nonneg_right (cdiv_ge_div hdenM_pos) (le_of_lt hM_pos)))
   -- Step 5: Quantitative bounds `(eaA, d0, DA, q_j^A ≤ 1/4)` on the clean partition `A := cleanPartition T c`
@@ -2313,7 +2333,8 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
     have hd0_eq : (g.d0 : ℝ) / M = (g.dV : ℝ) / M + (g.eb : ℝ) / M + (g.moved : ℝ) / M := by
       dsimp [g, computeGridParams]; push_cast; ring
     rw [hd0_eq]
-    nlinarith
+    have hBn : eb * (n : ℝ) ≤ ((g.eb : ℝ) / M) * (n : ℝ) := mul_le_mul_of_nonneg_right heb_le_g (le_of_lt hn_pos)
+    linarith only [hcardR, hB_eq, hBn, hM_le, hV_le]
   -- 5b: Bad crossing density `eaA` on `A`
   have heaA_bound : (A.epsE : ℝ) ≤ (g.eaA : ℝ) / M := by
     let BadA : Finset (Fin n × Fin n) := Finset.univ.filter fun uv =>
@@ -2360,10 +2381,10 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
       have hwM : w ∉ Mset := fun hm => hw (Finset.mem_union_right _ hm)
       rw [Finset.mem_filter]; refine ⟨Finset.mem_univ _, ?_⟩
       cases hpu : P.part u with
-      | none => exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpu⟩) huB
+      | none => exact absurd (show u ∈ P.badSet from Finset.mem_filter.mpr ⟨Finset.mem_univ u, hpu⟩) huB
       | some i =>
           cases hpw : P.part w with
-          | none => exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpw⟩) hwB
+          | none => exact absurd (show w ∈ P.badSet from Finset.mem_filter.mpr ⟨Finset.mem_univ w, hpw⟩) hwB
           | some j =>
               have hci : c u = i := by
                 by_contra hci; exact huM (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [hpu]; exact hci⟩)
@@ -2394,9 +2415,9 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
           rcases Finset.mem_filter.mp hA with ⟨_, hne, hadj⟩
           refine Finset.mem_coe.mpr (Finset.mem_sigma.mpr ⟨huM, ?_⟩)
           rw [badNeighV, Finset.mem_filter]
-          refine ⟨Finset.mem_erase.mpr ⟨fun hwu => hne (by rw [hwu]), Finset.mem_univ w⟩, ?_⟩
+          refine ⟨Finset.mem_erase.mpr ⟨fun hwu => hne (by dsimp only; rw [hwu]), Finset.mem_univ w⟩, ?_⟩
           cases hpw : P.part w with
-          | none => exact absurd (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpw⟩)) hwBM
+          | none => exact absurd (Finset.mem_union_left Mset (show w ∈ P.badSet from Finset.mem_filter.mpr ⟨Finset.mem_univ w, hpw⟩)) hwBM
           | some j =>
               have hcj : c w = j := by
                 by_contra hc; exact hwBM (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [hpw]; exact hc⟩))
