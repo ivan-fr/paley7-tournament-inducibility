@@ -561,12 +561,12 @@ theorem simFlip_nonrainbow_2111 :
     simp [beq_false_of_ne hd0, beq_false_of_ne hd1, beq_false_of_ne hf0, beq_false_of_ne hf1, beq_false_of_ne hdf]
   simp only [hcond, Bool.false_eq_true, ↓reduceIte, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h1' h2'
   constructor
-  · intro ht; rcases h1' with (h | h) | h
-    · exact absurd ht (by simp [h])
+  · dsimp only; intro ht; rcases h1' with (h | h) | h
+    · simp [h] at ht
     · exact Or.inl (by rcases h with ⟨((h | h) | h) | h, he⟩ <;> simp [h, he])
     · exact Or.inr (by rcases h with ⟨h | h, he⟩ <;> simp [h, he])
-  · intro ht; rcases h2' with (h | h) | h
-    · exact absurd ht (by simp [h])
+  · dsimp only; intro ht; rcases h2' with (h | h) | h
+    · simp [h] at ht
     · exact Or.inl (by rcases h with ⟨h | h, he⟩ <;> simp [h, he])
     · exact Or.inr (by rcases h with ⟨((h | h) | h) | h, he⟩ <;> simp [h, he])
 
@@ -977,7 +977,7 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
     all_goals simp only [Fin.reduceBEq, Bool.false_eq_true, ← Fin.lt_def, Fin.reduceLT,
       Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, Fin.val_ofNat, Nat.reduceMod,
       Nat.reduceBEq, Bool.true_and, Bool.false_and, ↓reduceIte]
-    all_goals first
+    all_goals solve
       | (simp only [hT_irrefl, hC_irrefl]; cases isClean <;> rfl)
       | (simp only [h01T, h01C]; cases isClean <;> rfl)
       | (have := hT_anti 0 1 (by decide); have := hC_anti 0 1 (by decide);
@@ -1148,7 +1148,7 @@ lemma twoPathCanT11_of_adj (a b c d f : Fin 7) (adjT : Fin 5 → Fin 5 → Bool)
     funext x y
     fin_cases x <;> fin_cases y
     all_goals simp only [Fin.reduceBEq, Bool.false_eq_true, ← Fin.lt_def, Fin.reduceLT, ↓reduceIte]
-    all_goals first
+    all_goals solve
       | (simp [hIrrefl])
       | (exact h01.symm)
       | (exact h02.symm)

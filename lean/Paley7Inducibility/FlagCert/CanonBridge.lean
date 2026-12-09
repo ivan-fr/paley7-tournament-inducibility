@@ -277,6 +277,13 @@ lemma array_foldl_add {α : Type*} (arr : Array α) (g : α → Int) (init : Int
       change init + g a + ∑ i : Fin t.length, g t[i] = init + (g a + ∑ i : Fin t.length, g t[i])
       ring
 
+/-- Helper: `List.flatMap` followed by `List.map` and `List.sum`. -/
+lemma list_sum_flatMap {α β : Type*} (l : List α) (f : α → List β) (g : β → Int) :
+    ((l.flatMap f).map g).sum = (l.map fun x => ((f x).map g).sum).sum := by
+  induction l with
+  | nil => simp
+  | cons a t ih => simp [List.flatMap_cons, List.map_append, List.sum_append, ih]
+
 /-- Helper: `List.foldl` of linear addition equals `List.sum`. -/
 lemma list_foldl_add {α : Type*} (l : List α) (g : α → Int) (init : Int) :
     l.foldl (fun s x => s + g x) init = init + (l.map g).sum := by
@@ -677,9 +684,9 @@ private lemma t11MaskTable_sound' : ∀ m : Fin 1024,
   decide +kernel
 
 set_option maxHeartbeats 2400000 in
+set_option maxHeartbeats 8000000 in
 /-- Key structural bridge: on EVERY 7-vertex tournament `H`, the `S₇`-sum of `canonTerm` equals `20 * hostCertLHS H`.
 We establish this by verifying the 4 exact fiberwise sums (`obj/phi`, `blk0`, `blk35`, `blk56`). -/
-set_option maxHeartbeats 8000000 in
 theorem sum_perm_canonTerm_eq (H : Tournament 7) :
     (∑ e : Equiv.Perm (Fin 7), canonTerm (H.induced e e.injective)) = 20 * hostCertLHS H := by
   -- Expand `canonTerm` into its 5 linear pieces across `S₇`:
@@ -1244,9 +1251,17 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
            (acc.1 + 1, acc.2 + (56 * bv + 700 * ba + 140 * bal))) =
         (acc.1 + g1 uv, acc.2 + g2 uv) := by
       intro acc uv; dsimp only [g1, g2]
-      split_ifs with h
-      · simp
-      · simp only [hp7_ba, hsame_eq]
+      set s5 := ((List.finRange 7).filter (fun w => w != uv.1 && w != uv.2)).toArray
+      set m10 :=
+        bbit (H.adj (s5.getD 0 0) (s5.getD 1 0)) + (bbit (H.adj (s5.getD 0 0) (s5.getD 2 0)) <<< 1) +
+        (bbit (H.adj (s5.getD 0 0) (s5.getD 3 0)) <<< 2) + (bbit (H.adj (s5.getD 0 0) (s5.getD 4 0)) <<< 3) +
+        (bbit (H.adj (s5.getD 1 0) (s5.getD 2 0)) <<< 4) + (bbit (H.adj (s5.getD 1 0) (s5.getD 3 0)) <<< 5) +
+        (bbit (H.adj (s5.getD 1 0) (s5.getD 4 0)) <<< 6) + (bbit (H.adj (s5.getD 2 0) (s5.getD 3 0)) <<< 7) +
+        (bbit (H.adj (s5.getD 2 0) (s5.getD 4 0)) <<< 8) + (bbit (H.adj (s5.getD 3 0) (s5.getD 4 0)) <<< 9)
+      set ent := t11MaskTable.getD m10 0
+      cases h : (ent == 0)
+      · simp only [Bool.false_eq_true, ↓reduceIte, hp7_ba, hsame_eq]
+      · simp only [↓reduceIte, add_zero]
     have hhost_eq : hostObjPhi H = ((pairs21.map g1).sum, (pairs21.map g2).sum) := by
       rw [hhost_fold]; simp only [hstep_host]; rw [hfold_pair, zero_add, zero_add]
     have hlist_toFinset : ∀ (f : Fin 7 × Fin 7 → Int), (pairs21.map f).sum = ∑ uv ∈ pairs21.toFinset, f uv := fun f => by
@@ -1525,7 +1540,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
       fun acc p0 => list_foldl_add splits3 _ acc
     simp only [hinner0]
     rw [list_foldl_add, zero_add]
-    simp only [pairs70, List.map_flatMap, List.sum_flatten, List.map_map]
+    simp only [pairs70, list_sum_flatMap, List.map_map]
     rfl
   -- Piece 3 & Piece 4: exact same clean fiberwise decomposition for `blk35` (size 4+4=8) and `blk56` (size 1+1=2)!
   -- Notice: BOTH `blk35` and `blk56` are completely analogous; we write one clean helper for each!
@@ -1866,15 +1881,9 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         apply Finset.sum_eq_zero; intro e he
         have he' := (Finset.mem_filter.mp he).2
         unfold canonBlk35 isSigma3
-        simp only [Tournament.induced, he'.1, he'.2.1, he'.2.2.1]
-        have hf : ((H.adj p0 p1 == sa.adj 0 1) && (H.adj p0 p2 == sa.adj 0 2) && (H.adj p1 p2 == sa.adj 1 2)) = false := by
-          by_cases h1 : H.adj p0 p1 = sa.adj 0 1
-          · by_cases h2 : H.adj p0 p2 = sa.adj 0 2
-            · have h3 : H.adj p1 p2 ≠ sa.adj 1 2 := fun h3 => hsig ⟨h1, h2, h3⟩
-              simp [h1, h2, h3]
-            · simp [h1, h2]
-          · simp [h1]
-        simp [hf]
+        simp only [Tournament.induced, he'.1, he'.2.1, he'.2.2.1, ite_eq_right_iff, Bool.and_eq_true, beq_iff_eq]
+        rintro ⟨⟨h1, h2⟩, h3⟩
+        exact absurd ⟨h1, h2, h3⟩ hsig
     rw [Finset.sum_congr rfl hfib35_eval, ← Finset.mul_sum, List.sum_toFinset _ hitems_nodup]
     congr 1
     -- Match nested `block35Dot` foldl with `(items.map ...).sum`
@@ -1924,7 +1933,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
               let e2 := bbit (H.adj p0 w1) + (bbit (H.adj p1 w1) <<< 1) + (bbit (H.adj p2 w1) <<< 2) +
                         (bbit (H.adj p0 w2) <<< 3) + (bbit (H.adj p1 w2) <<< 4) + (bbit (H.adj p2 w2) <<< 5) + (bbit (H.adj w1 w2) <<< 6)
               acc3 + vecs.foldl (fun (s : Int) v => s + 2 * (v.getD (cls.getD e1 0) 0) * (v.getD (cls.getD e2 0) 0)) 0) acc2) acc1) =
-          acc1 + (((List.finRange 7).filterMap fun p2 =>
+          acc1 + ((((List.finRange 7).filterMap fun p2 =>
             if p1 != p0 && p2 != p0 && p2 != p1 then some (p0, p1, p2) else none).flatMap fun t =>
               sp2.map fun s => (t, s)).map (fun x =>
                 let p0 := x.1.1; let p1 := x.1.2.1; let p2 := x.1.2.2
@@ -1937,7 +1946,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
                             (bbit (H.adj p0 u2) <<< 3) + (bbit (H.adj p1 u2) <<< 4) + (bbit (H.adj p2 u2) <<< 5) + (bbit (H.adj u1 u2) <<< 6)
                   let e2 := bbit (H.adj p0 w1) + (bbit (H.adj p1 w1) <<< 1) + (bbit (H.adj p2 w1) <<< 2) +
                             (bbit (H.adj p0 w2) <<< 3) + (bbit (H.adj p1 w2) <<< 4) + (bbit (H.adj p2 w2) <<< 5) + (bbit (H.adj w1 w2) <<< 6)
-                  vecs.foldl (fun (s : Int) v => s + 2 * (v.getD (cls.getD e1 0) 0) * (v.getD (cls.getD e2 0) 0)) 0) |>.sum := by
+                  vecs.foldl (fun (s : Int) v => s + 2 * (v.getD (cls.getD e1 0) 0) * (v.getD (cls.getD e2 0) 0)) 0)).sum := by
         intro acc1 p1
         by_cases hp1 : p1 = p0
         · simp [hp1]
@@ -1994,14 +2003,14 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
               | cons a t ih =>
                   simp only [List.filterMap_cons, List.map_cons, List.sum_cons]
                   cases p a <;> simp [ih]
-            simp only [List.map_flatMap, List.sum_flatten, List.map_map]
+            simp only [list_sum_flatMap, List.map_map]
             rw [← hfm (List.finRange 7) (fun p2 => p2 != p0 && p2 != p1)]
             congr 1
             induction (List.finRange 7) with
             | nil => simp
             | cons a t ih =>
                 simp only [List.filterMap_cons]
-                cases hpa : (a != p0 && a != p1) <;> simp [ih]
+                cases hpa : (a != p0 && a != p1) <;> simp [ih, h01]
           · simp only [hp1, h01, beq_iff_eq, bne_iff_ne, ne_eq, not_false_eq_true, Bool.or_true, ↓reduceIte]
             have hzero_list : ∀ (l : List ((Fin 7 × Fin 7 × Fin 7) × ((Nat × Nat) × (Nat × Nat)))),
                 (∀ x ∈ l, x.1.1 = p0 ∧ x.1.2.1 = p1) →
@@ -2031,7 +2040,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
               · injection hp2 with hp2; subst hp2; exact ⟨rfl, rfl⟩
               · cases hp2
       simp only [hstep1]
-      rw [hf1, List.map_flatMap, List.sum_flatten]
+      rw [hf1, list_sum_flatMap]
     have houter : block35Dot H sm cls vecs =
         (List.finRange 7).foldl (fun acc0 p0 =>
           (List.finRange 7).foldl (fun acc1 p1 =>
@@ -2056,7 +2065,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
             if p1 != p0 && p2 != p0 && p2 != p1 then some (p0, p1, p2) else none).flatMap fun t =>
               sp2.map fun s => (t, s) := by
       simp only [items, trips, List.flatMap_assoc]
-    rw [hitems_eq, List.map_flatMap, List.sum_flatten, List.map_map]
+    rw [hitems_eq, list_sum_flatMap]
     rfl
   -- Piece 4: block 56 (`∑ e, canonBlk56 (H|_e) sm cls vecs = block56Dot H sm cls vecs`)
   have hblk56 : ∀ (sm : Nat) (cls : Array Nat) (vecs : Array (Array Int)),
@@ -2387,7 +2396,8 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         right_inv := fun ⟨_, _, _, _, _⟩ => rfl }
     have hsum_all : (∑ p0 : Fin 7, ∑ p1 : Fin 7, ∑ p2 : Fin 7, ∑ p3 : Fin 7, ∑ p4 : Fin 7, G5 p0 p1 p2 p3 p4) =
         ∑ y : Fin 5 → Fin 7, G5 (y 0) (y 1) (y 2) (y 3) (y 4) := by
-      rw [← Fintype.sum_equiv tupleEquiv _ (fun t => G5 t.1 t.2.1 t.2.2.1 t.2.2.2.1 t.2.2.2.2) (fun _ => rfl)]
+      symm
+      rw [Fintype.sum_equiv tupleEquiv _ (fun t => G5 t.1 t.2.1 t.2.2.1 t.2.2.2.1 t.2.2.2.2) (fun _ => rfl)]
       simp only [Fintype.sum_prod_type]
     rw [hsum_all]
     symm
@@ -2395,9 +2405,6 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
     · refine Finset.sum_congr rfl fun y hy => ?_
       have hy_inj : Function.Injective y := (Finset.mem_filter.mp hy).2
       dsimp only [G5]
-      have hne : (y 1 != y 0 && y 2 != y 0 && y 2 != y 1 && y 3 != y 0 && y 3 != y 1 && y 3 != y 2 &&
-                  y 4 != y 0 && y 4 != y 1 && y 4 != y 2 && y 4 != y 3) = true := by
-        simp [hy_inj.ne]
       have hall_iff :
           ((List.finRange 5).all fun a => (List.finRange 5).all fun b => H.adj (y a) (y b) == sa.adj a b) =
           (H.adj (y 0) (y 1) == sa.adj 0 1 && H.adj (y 0) (y 2) == sa.adj 0 2 && H.adj (y 1) (y 2) == sa.adj 1 2 &&
@@ -2410,11 +2417,21 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         · intro h; exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨h 0 1, h 0 2⟩, h 1 2⟩, h 0 3⟩, h 1 3⟩, h 2 3⟩, h 0 4⟩, h 1 4⟩, h 2 4⟩, h 3 4⟩
         · rintro ⟨⟨⟨⟨⟨⟨⟨⟨⟨h01, h02⟩, h12⟩, h03⟩, h13⟩, h23⟩, h04⟩, h14⟩, h24⟩, h34⟩ a b
           fin_cases a <;> fin_cases b
-          all_goals try exact (H.irrefl _).trans (sa.irrefl _).symm
-          all_goals try assumption
-          all_goals (rw [H.total _ _ (hy_inj.ne (by decide)), sa.total _ _ (by decide)]; congr 1; assumption)
-      rw [hall_iff]
-      simp only [hne, Bool.true_and, Bool.and_assoc]
+          all_goals solve
+            | exact (H.irrefl _).trans (sa.irrefl _).symm
+            | assumption
+            | (rw [H.total _ _ (hy_inj.ne (by decide)), sa.total _ _ (by decide)]; congr 1; assumption)
+      have hcond_eq :
+          (y 1 != y 0 && y 2 != y 0 && y 2 != y 1 && y 3 != y 0 && y 3 != y 1 && y 3 != y 2 &&
+           y 4 != y 0 && y 4 != y 1 && y 4 != y 2 && y 4 != y 3 &&
+           H.adj (y 0) (y 1) == sa.adj 0 1 && H.adj (y 0) (y 2) == sa.adj 0 2 && H.adj (y 1) (y 2) == sa.adj 1 2 &&
+           H.adj (y 0) (y 3) == sa.adj 0 3 && H.adj (y 1) (y 3) == sa.adj 1 3 && H.adj (y 2) (y 3) == sa.adj 2 3 &&
+           H.adj (y 0) (y 4) == sa.adj 0 4 && H.adj (y 1) (y 4) == sa.adj 1 4 && H.adj (y 2) (y 4) == sa.adj 2 4 && H.adj (y 3) (y 4) == sa.adj 3 4) =
+          ((List.finRange 5).all fun a => (List.finRange 5).all fun b => H.adj (y a) (y b) == sa.adj a b) := by
+        rw [hall_iff]
+        apply Bool.eq_iff_iff.mpr
+        simp [hy_inj.ne]
+      rw [hcond_eq]
     · intro y _ hy_not
       have hnot_inj : ¬ Function.Injective y := by simpa [emb5] using hy_not
       dsimp only [G5]
