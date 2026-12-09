@@ -658,6 +658,21 @@ lemma canonPairPhi_swap56 (H : Tournament 7) :
   rw [hba, hsame]
   ring
 
+private def encodeT11Perm' (e : Equiv.Perm (Fin 5)) : Nat :=
+  let T := T11.induced e e.injective
+  (if T.adj 0 1 then 1 else 0) + (if T.adj 0 2 then 2 else 0) + (if T.adj 0 3 then 4 else 0) + (if T.adj 0 4 then 8 else 0) +
+  (if T.adj 1 2 then 16 else 0) + (if T.adj 1 3 then 32 else 0) + (if T.adj 1 4 then 64 else 0) +
+  (if T.adj 2 3 then 128 else 0) + (if T.adj 2 4 then 256 else 0) + (if T.adj 3 4 then 512 else 0)
+
+private lemma t11MaskTable_complete' : ∀ e : Equiv.Perm (Fin 5), t11MaskTable.getD (encodeT11Perm' e) 0 ≠ 0 := by
+  decide +kernel
+
+private lemma t11MaskTable_sound' : ∀ m : Fin 1024,
+    let ent := t11MaskTable.getD m.val 0
+    ent ≠ 0 → checkPackedIso 5 T11 (Tournament.ofBitmask 5 m.val) (ent - 1) = true := by
+  decide +kernel
+
+set_option maxHeartbeats 2400000 in
 /-- Key structural bridge: on EVERY 7-vertex tournament `H`, the `S₇`-sum of `canonTerm` equals `20 * hostCertLHS H`.
 We establish this by verifying the 4 exact fiberwise sums (`obj/phi`, `blk0`, `blk35`, `blk56`). -/
 theorem sum_perm_canonTerm_eq (H : Tournament 7) :
@@ -846,23 +861,22 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
           choose q hq using hpull
           have hq_inj : Function.Injective q := fun a b hab => hf5_inj (by rw [← hq a, ← hq b, hab])
           let perm5 : Equiv.Perm (Fin 5) := Equiv.ofBijective q (Finite.injective_iff_bijective.mp hq_inj)
-          have hm10_perm : m10 = encodeT11Perm perm5 := by
-            unfold encodeT11Perm
+          have hm10_perm : m10 = encodeT11Perm' perm5 := by
+            unfold encodeT11Perm'
             have hadj5 : ∀ a b : Fin 5, H.adj (f5 a) (f5 b) = (T11.induced perm5 perm5.injective).adj a b := by
               intro a b; rw [← hq a, ← hq b]; exact hct (q a) (q b)
             simp only [m10, bbit, hadj5]; rfl
-          have hcomp := t11MaskTable_complete perm5
+          have hcomp := t11MaskTable_complete' perm5
           rw [← hm10_perm] at hcomp
           exact hcomp hent
-        simp [hent, hzero]
+        have hent' : (ent == 0) = true := by simp [hent]
+        constructor
+        · rw [Finset.sum_eq_zero (fun e he => by simp [hzero e he])]; simp [hent']
+        · rw [Finset.sum_eq_zero (fun e he => by simp [hzero e he])]; simp [hent']
       · -- `ent ≠ 0`: unpack the unique embedding `y : Fin 5 → Fin 7` onto `im(f5)`
-        have hsnd := t11MaskTable_sound
-        unfold checkT11TableSound at hsnd
-        simp only [List.all_eq_true, List.mem_finRange, forall_true_left] at hsnd
-        have hchk := hsnd ⟨m10, hm10_lt⟩
-        dsimp only at hchk
+        have hchk : checkPackedIso 5 T11 (Tournament.ofBitmask 5 m10) (ent - 1) = true :=
+          t11MaskTable_sound' ⟨m10, hm10_lt⟩ hent
         have hent' : (ent == 0) = false := by simp [hent]
-        simp only [hent', Bool.false_eq_true, ↓reduceIte] at hchk
         have hiso := isIso_of_checkPackedIso hchk
         rw [hm10_eq] at hiso
         -- Extract concrete unpacked `y : Fin 5 → Fin 7` from `checkPackedIso`
@@ -1067,7 +1081,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         · have : ∀ a b : Fin 7, a.val < b.val → (a, b) ∈ pairs21 := by decide
           exact this (e 5) (e 6) hlt
         · rintro ⟨a, b⟩ ⟨hab_mem, hab_eq⟩
-          have hab_lt := hpairs_lt (a, b) hab_mem
+          have hab_lt : a.val < b.val := hpairs_lt (a, b) hab_mem
           have ha : a ∈ ({e 5, e 6} : Finset (Fin 7)) := by rw [hab_eq]; simp
           have hb : b ∈ ({e 5, e 6} : Finset (Fin 7)) := by rw [hab_eq]; simp
           simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
@@ -1076,7 +1090,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         · have : ∀ a b : Fin 7, a.val < b.val → (a, b) ∈ pairs21 := by decide
           exact this (e 6) (e 5) hgt
         · rintro ⟨a, b⟩ ⟨hab_mem, hab_eq⟩
-          have hab_lt := hpairs_lt (a, b) hab_mem
+          have hab_lt : a.val < b.val := hpairs_lt (a, b) hab_mem
           have ha : a ∈ ({e 5, e 6} : Finset (Fin 7)) := by rw [hab_eq]; simp
           have hb : b ∈ ({e 5, e 6} : Finset (Fin 7)) := by rw [hab_eq]; simp
           simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
@@ -1095,7 +1109,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
           ∑ uv ∈ pairs21.toFinset, ∑ e ∈ Finset.univ.filter (fun e : Equiv.Perm (Fin 7) => ({e 5, e 6} : Finset (Fin 7)) = {uv.1, uv.2}), g e := by
       intro g
       rw [← Finset.sum_biUnion]
-      · congr 1; ext e; simp only [Finset.mem_univ, Finset.mem_biUnion, List.mem_toFinset, Finset.mem_filter, true_and, true_iff]
+      · refine Finset.sum_congr ?_ (fun _ _ => rfl); ext e; simp only [Finset.mem_univ, Finset.mem_biUnion, List.mem_toFinset, Finset.mem_filter, true_and, true_iff]
         rcases hpairs_cov e with ⟨uv, ⟨h1, h2⟩, _⟩; exact ⟨uv, h1, h2⟩
       · intro uv1 huv1 uv2 huv2 hne
         rw [Finset.disjoint_left]; intro e he1 he2
@@ -1315,7 +1329,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
     have hbiU : (∑ e : Equiv.Perm (Fin 7), canonBlk0 (H.induced e e.injective)) =
         ∑ x ∈ pairs70.toFinset, ∑ e ∈ fib70 x, canonBlk0 (H.induced e e.injective) := by
       rw [← Finset.sum_biUnion]
-      · congr 1; ext e
+      · refine Finset.sum_congr ?_ (fun _ _ => rfl); ext e
         simp only [Finset.mem_univ, Finset.mem_biUnion, List.mem_toFinset, fib70, Finset.mem_filter, true_and, true_iff]
         have h1 : ({e 1, e 2, e 3} : Finset (Fin 7)).card = 3 := by
           rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton] <;> simp [e.injective.ne]
@@ -1605,7 +1619,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
     have hbiU35 : (∑ e : Equiv.Perm (Fin 7), canonBlk35 (H.induced e e.injective) sm cls vecs) =
         ∑ x ∈ items.toFinset, ∑ e ∈ fib35 x, canonBlk35 (H.induced e e.injective) sm cls vecs := by
       rw [← Finset.sum_biUnion]
-      · congr 1; ext e
+      · refine Finset.sum_congr ?_ (fun _ _ => rfl); ext e
         simp only [Finset.mem_univ, Finset.mem_biUnion, List.mem_toFinset, fib35, Finset.mem_filter, true_and, true_iff]
         have hd1 : ∀ p ∈ ({e 0, e 1, e 2} : Finset (Fin 7)), p ∉ ({e 3, e 4} : Finset (Fin 7)) := by
           intro p hp hq; simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq
@@ -1920,7 +1934,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         ∑ y ∈ emb5, ∑ e ∈ Finset.univ.filter (fun e : Equiv.Perm (Fin 7) => ∀ k : Fin 5, e ⟨k.val, by omega⟩ = y k),
           canonBlk56 (H.induced e e.injective) sm cls vecs := by
       rw [← Finset.sum_biUnion]
-      · congr 1; ext e
+      · refine Finset.sum_congr ?_ (fun _ _ => rfl); ext e
         simp only [Finset.mem_univ, Finset.mem_biUnion, emb5, Finset.mem_filter, true_and, true_iff]
         refine ⟨fun k => e ⟨k.val, by omega⟩, fun a b hab => Fin.ext (by have := congrArg Fin.val (e.injective hab); dsimp at this; omega), fun _ => rfl⟩
       · intro y1 _ y2 _ hne
