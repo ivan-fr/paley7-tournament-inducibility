@@ -216,14 +216,14 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
         apply Function.Embedding.ext; intro i
         by_cases hi1 : i.val < t
         · have := congrArg (fun e : Fin t ↪ Fin n => e ⟨i.val, hi1⟩) (h1.trans h2.symm)
-          simpa [splitF] using this
+          simpa [splitF, Function.Embedding.coeFn_mk] using this
         · by_cases hi2 : i.val < t + s
           · have := congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - t, by omega⟩) hg1
             have hadd : t + (i.val - t) = i.val := by omega
-            simpa [splitF, hadd] using this
+            simpa [splitF, Function.Embedding.coeFn_mk, hadd] using this
           · have := congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - (t + s), by omega⟩) hg2
             have hadd : t + s + (i.val - (t + s)) = i.val := by omega
-            simpa [splitF, hadd] using this
+            simpa [splitF, Function.Embedding.coeFn_mk, hadd] using this
       · intro ⟨g₁, g₂⟩ hp
         simp only [DisjPairs, GoodG, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hp
         rcases hp with ⟨⟨hd1, hd2⟩, hd12⟩
@@ -341,12 +341,12 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
         have h1 := (Finset.mem_filter.mp hf₁).2; have h2 := (Finset.mem_filter.mp hf₂).2
         rcases Prod.mk.inj heq with ⟨hg1, hg2⟩; apply Function.Embedding.ext; intro i
         by_cases hi1 : i.val < t
-        · simpa [splitF] using congrArg (fun e : Fin t ↪ Fin n => e ⟨i.val, hi1⟩) (h1.trans h2.symm)
+        · simpa [splitF, Function.Embedding.coeFn_mk] using congrArg (fun e : Fin t ↪ Fin n => e ⟨i.val, hi1⟩) (h1.trans h2.symm)
         · by_cases hi2 : i.val < t + s
           · have hadd : t + (i.val - t) = i.val := by omega
-            simpa [splitF, hadd] using congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - t, by omega⟩) hg1
+            simpa [splitF, Function.Embedding.coeFn_mk, hadd] using congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - t, by omega⟩) hg1
           · have hadd : t + s + (i.val - (t + s)) = i.val := by omega
-            simpa [splitF, hadd] using congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - (t + s), by omega⟩) hg2
+            simpa [splitF, Function.Embedding.coeFn_mk, hadd] using congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - (t + s), by omega⟩) hg2
       · intro ⟨g₁, g₂⟩ hp
         simp only [DisjPairs, GoodG, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hp
         rcases hp with ⟨⟨hd1, hd2⟩, hd12⟩
@@ -737,6 +737,39 @@ def pairPhiOfPart {n : ℕ} (T : Tournament n) (P : PartitionStats T) (u v : Fin
   let bal : Int := 14 * same - 2 * (gu + gv) + 2
   56 * bv + 700 * ba + 140 * bal
 
+private lemma canonPairPhi_helper (pu pv : ℕ) (e56 : Bool) :
+    (let gu : Int := if pu < 7 then 1 else 0
+     let gv : Int := if pv < 7 then 1 else 0
+     let bv : Int := (1 - gu) + (1 - gv)
+     let ba : Int :=
+       if hp : pu < 7 ∧ pv < 7 then
+         if pu ≠ pv ∧ e56 ≠ P7.adj ⟨pu, hp.1⟩ ⟨pv, hp.2⟩ then 1 else 0
+       else 0
+     let same : Int := if pu < 7 ∧ pu = pv then 1 else 0
+     let bal : Int := 14 * same - 2 * (gu + gv) + 2
+     56 * bv + 700 * ba + 140 * bal) =
+    (let opu : Option (Fin 7) := if hp : pu < 7 then some ⟨pu, hp⟩ else none
+     let opv : Option (Fin 7) := if hp : pv < 7 then some ⟨pv, hp⟩ else none
+     let gu : Int := if opu.isSome then 1 else 0
+     let gv : Int := if opv.isSome then 1 else 0
+     let bv : Int := (1 - gu) + (1 - gv)
+     let ba : Int :=
+       match opu, opv with
+       | some a, some b => if a ≠ b ∧ e56 ≠ P7.adj a b then 1 else 0
+       | _, _ => 0
+     let same : Int :=
+       match opu, opv with
+       | some a, some b => if a = b then 1 else 0
+       | _, _ => 0
+     let bal : Int := 14 * same - 2 * (gu + gv) + 2
+     56 * bv + 700 * ba + 140 * bal) := by
+  by_cases hu : pu < 7 <;> by_cases hv : pv < 7
+  · simp [hu, hv, Fin.ext_iff]
+  · have hne : pu ≠ pv := by omega
+    simp [hu, hv, hne]
+  · simp [hu, hv]
+  · simp [hu, hv]
+
 /-- For any `f : Fin 7 ↪ Fin n`, `canonPairPhi (T.induced f)` coincides with `pairPhiOfPart`
 applied to `seedPartition T (f|_5)` at `(f 5, f 6)`. -/
 lemma canonPairPhi_eq_pairPhiOfPart {n : ℕ} (T : Tournament n) (f : Fin 7 ↪ Fin n) :
@@ -766,21 +799,7 @@ lemma canonPairPhi_eq_pairPhiOfPart {n : ℕ} (T : Tournament n) (f : Fin 7 ↪ 
     rfl
   unfold canonPairPhi pairPhiOfPart
   rw [hpart5, hpart6]
-  dsimp only [Tournament.induced]
-  generalize sigToPart.getD
-    (bbit (T.adj (f 5) (f 0)) + (bbit (T.adj (f 5) (f 1)) <<< 1) +
-     (bbit (T.adj (f 5) (f 2)) <<< 2) + (bbit (T.adj (f 5) (f 3)) <<< 3) +
-     (bbit (T.adj (f 5) (f 4)) <<< 4)) 7 = pu
-  generalize sigToPart.getD
-    (bbit (T.adj (f 6) (f 0)) + (bbit (T.adj (f 6) (f 1)) <<< 1) +
-     (bbit (T.adj (f 6) (f 2)) <<< 2) + (bbit (T.adj (f 6) (f 3)) <<< 3) +
-     (bbit (T.adj (f 6) (f 4)) <<< 4)) 7 = pv
-  by_cases hu : pu < 7 <;> by_cases hv : pv < 7
-  · simp [hu, hv, Fin.ext_iff]
-  · have hne : pu ≠ pv := by omega
-    simp [hu, hv, hne]
-  · simp [hu, hv]
-  · simp [hu, hv]
+  exact canonPairPhi_helper _ _ _
 
 set_option maxHeartbeats 1600000 in
 /-- Exact lower bound relating the pair-sum of `pairPhiOfPart` over `u ≠ v ∉ im(y)` to
@@ -1097,8 +1116,8 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
       14 * (n : ℚ) ^ 2 * P.bal := by
     have hn0 : (n : ℚ) ≠ 0 := by positivity
     have hsum_w := P.sum_w_add_epsB (by omega)
-    unfold PartitionStats.epsB at hsum_w
-    unfold PartitionStats.bal PartitionStats.w at hsum_w ⊢
+    unfold PartitionStats.epsB PartitionStats.w at hsum_w
+    unfold PartitionStats.bal PartitionStats.w
     have hexp : ∑ i : Fin 7, (((gi i : ℚ) / (n : ℚ)) - 1 / 7) ^ 2 =
         (∑ i : Fin 7, ((gi i : ℚ) ^ 2 / (n : ℚ) ^ 2)) - (2 / 7) * (∑ i : Fin 7, (gi i : ℚ) / (n : ℚ)) + 1 / 7 := by
       have h1 : ∀ i : Fin 7, (((gi i : ℚ) / (n : ℚ)) - 1 / 7) ^ 2 =
@@ -1238,7 +1257,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
       rcases Prod.mk.inj heq with ⟨h5, h6⟩
       apply Function.Embedding.ext; intro i
       by_cases hi5 : i.val < 5
-      · simpa [split5] using congrArg (fun e : Fin 5 ↪ Fin n => e ⟨i.val, hi5⟩) (h1.trans h2.symm)
+      · simpa [split5, Function.Embedding.coeFn_mk] using congrArg (fun e : Fin 5 ↪ Fin n => e ⟨i.val, hi5⟩) (h1.trans h2.symm)
       · by_cases hi5' : i.val = 5
         · have : i = 5 := Fin.ext hi5'; subst this; exact h5
         · have : i = 6 := Fin.ext (by omega); subst this; exact h6
@@ -1330,7 +1349,13 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
     have hnonneg : (0 : Int) ≤ ((n - 5 : ℕ) : Int) * ((n - 6 : ℕ) : Int) := by positivity
     rw [hdf7, hdf5]
     push_cast
-    nlinarith
+    have hfac : (16800 * certMuNum) * ((countT11 T : Int) * ((n - 5 : ℕ) : Int) * ((n - 6 : ℕ) : Int)) -
+        (120 * (Nat.choose n 5 : Int) * ((n - 5 : ℕ) : Int) * ((n - 6 : ℕ) : Int)) * (21 * certMuNum) =
+        840 * certMuNum * (((n - 5 : ℕ) : Int) * ((n - 6 : ℕ) : Int)) *
+          (20 * (countT11 T : Int) - 3 * (Nat.choose n 5 : Int)) := by ring
+    rw [hfac]
+    have hdiff : (0 : Int) ≤ 20 * (countT11 T : Int) - 3 * (Nat.choose n 5 : Int) := by linarith
+    positivity
   -- Term 1 (stability pair-sum): strictly greater than `countT11 T * (14*(n-5)*(n-6)/30 - 16240*n)`
   have hterm1_gt : (∑ f : Fin 7 ↪ Fin n,
       (if isCanonT11 (T.induced f f.injective) then canonPairPhi (T.induced f f.injective) else 0 : ℚ)) >
@@ -1477,7 +1502,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
           ≥ (n : ℚ) * ((9 / 10 : ℚ) * (n : ℚ)) * ((9 / 10 : ℚ) * (n : ℚ)) *
             ((9 / 10 : ℚ) * (n : ℚ)) * ((9 / 10 : ℚ) * (n : ℚ)) *
             ((9 / 10 : ℚ) * (n : ℚ)) * ((9 / 10 : ℚ) * (n : ℚ)) := by
-              gcongr
+              gcongr <;> linarith
         _ = (n : ℚ) * ((9 / 10 : ℚ) * (n : ℚ)) ^ 6 := by ring
     have h96 : ((9 / 10 : ℚ) ^ 6) ≥ 1 / 2 := by norm_num
     have hn7_nn : (0 : ℚ) ≤ (n : ℚ) ^ 7 := by positivity
