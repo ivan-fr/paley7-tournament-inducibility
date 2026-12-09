@@ -2405,10 +2405,14 @@ theorem degT11_le_polyFull {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
                  ((P.goodFiber c).erase v ×ˢ (P.goodFiber d).erase v)).filter
                 fun q => isGoodMask4 T v q.1.1 q.1.2 q.2.1 q.2.2 g0 g1 g2 = true).card : ℝ) := by
             exact_mod_cast Finset.card_image_le
-          linarith [show (n : ℝ) ^ 4 * (24 * wReal P a * wReal P b_ * wReal P c * wReal P d *
-              (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 + maskFac4R (outFrac T P v) a b_ c d g2)) =
-            24 * ((n : ℝ) ^ 4 * (wReal P a * wReal P b_ * wReal P c * wReal P d *
-              (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 + maskFac4R (outFrac T P v) a b_ c d g2))) by ring]
+          have hhead : 24 * ((Qbox a b_ c d g0 g1 g2).card : ℝ) ≤
+              (n : ℝ) ^ 4 * (24 * wReal P a * wReal P b_ * wReal P c * wReal P d *
+                (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 + maskFac4R (outFrac T P v) a b_ c d g2)) := by
+            linarith [show (n : ℝ) ^ 4 * (24 * wReal P a * wReal P b_ * wReal P c * wReal P d *
+                (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 + maskFac4R (outFrac T P v) a b_ c d g2)) =
+              24 * ((n : ℝ) ^ 4 * (wReal P a * wReal P b_ * wReal P c * wReal P d *
+                (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 + maskFac4R (outFrac T P v) a b_ c d g2))) by ring]
+          exact add_le_add hhead htl
     have hcard_le : (Good1111.card : ℝ) ≤
         ((d4Specs.map fun s => (Qbox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card).sum : ℝ) := by
       exact_mod_cast le_trans (Finset.card_le_card hcov) (hfold_le d4Specs)
@@ -2959,12 +2963,17 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
                  ((P.goodFiber c).erase v ×ˢ (P.goodFiber d).erase v)).filter
                 fun q => isGoodMask4 T v q.1.1 q.1.2 q.2.1 q.2.2 g0 g1 g2 = true).card : ℝ) := by
             exact_mod_cast Finset.card_image_le
-          linarith [show (n : ℝ) ^ 4 * (24 * wReal P a * wReal P b_ * wReal P c * wReal P d *
-              (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 +
-               maskFac4R (outFrac T P v) a b_ c d g2)) =
-            24 * ((n : ℝ) ^ 4 * (wReal P a * wReal P b_ * wReal P c * wReal P d *
-              (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 +
-               maskFac4R (outFrac T P v) a b_ c d g2))) by ring]
+          have hhead : 24 * ((Qbox a b_ c d g0 g1 g2).card : ℝ) ≤
+              (n : ℝ) ^ 4 * (24 * wReal P a * wReal P b_ * wReal P c * wReal P d *
+                (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 +
+                 maskFac4R (outFrac T P v) a b_ c d g2)) := by
+            linarith [show (n : ℝ) ^ 4 * (24 * wReal P a * wReal P b_ * wReal P c * wReal P d *
+                (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 +
+                 maskFac4R (outFrac T P v) a b_ c d g2)) =
+              24 * ((n : ℝ) ^ 4 * (wReal P a * wReal P b_ * wReal P c * wReal P d *
+                (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 +
+                 maskFac4R (outFrac T P v) a b_ c d g2))) by ring]
+          exact add_le_add hhead htl
     have hcard_le : (T0.card : ℝ) ≤
         ((d4Has0.map fun s => (Qbox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card).sum : ℝ) := by
       exact_mod_cast le_trans (Finset.card_le_card hcov) (hfold_le d4Has0)
@@ -3496,8 +3505,8 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
             have h2 := ih (fun x hx => hL x (List.mem_cons_of_mem _ hx))
             rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
             dsimp only at h1
-            simp only [List.map_cons, List.sum_cons] at h1 ⊢
-            omega
+            simp only [List.map_cons, List.sum_cons]
+            exact le_trans (Nat.add_le_add h1 h2) (by omega)
       dsimp only [Bad4Sum]; exact hgo d4No0 (fun _ hs => hs)
     have hcast_fail :
         (d4No0.map fun s => ((FailBox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card : ℝ)).sum ≤
@@ -4890,13 +4899,14 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
                   have h2 : (φ5 x == φ5 y) = false := beq_false_of_ne hneφ
                   have h4 : ¬ ((4 : Fin 5).val < 4) := by decide
                   change H'_G.adj x y = H_G.adj (φ5 x) (φ5 y)
+                  simp only [H'_G, H_G, h1, h2, Bool.false_eq_true, ↓reduceIte]
                   by_cases hx : x.val < 4 <;> by_cases hy : y.val < 4
-                  · simp only [H'_G, H_G, h1, h2, hx, hy, φ5, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte, Fin.isLt, Fin.eta]
+                  · simp only [hx, hy, φ5, ↓reduceDIte, Fin.isLt, Fin.eta]
                     rw [hπ_part ⟨x.val, hx⟩, hπ_part ⟨y.val, hy⟩]
-                  · simp only [H'_G, H_G, h1, h2, hx, hy, φ5, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte, Fin.isLt, h4, Fin.eta]
+                  · simp only [hx, hy, φ5, ↓reduceDIte, Fin.isLt, h4, Fin.eta]
                     rw [hbit ⟨x.val, hx⟩, ← hπ ⟨x.val, hx⟩, ← hTv_eq (π ⟨x.val, hx⟩)]
                     cases (((π ⟨x.val, hx⟩).val == 0) || (bothInN && (π ⟨x.val, hx⟩).val == 1)) <;> simp
-                  · simp only [H'_G, H_G, h1, h2, hx, hy, φ5, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte, Fin.isLt, h4, Fin.eta]
+                  · simp only [hx, hy, φ5, ↓reduceDIte, Fin.isLt, h4, Fin.eta]
                     rw [hbit ⟨y.val, hy⟩, ← hπ ⟨y.val, hy⟩, ← hTv_eq (π ⟨y.val, hy⟩)]
                   · exfalso; exact hxy (Fin.ext (by omega))
               have hT11_H' : isT11Fn H'_G.adj = true :=
