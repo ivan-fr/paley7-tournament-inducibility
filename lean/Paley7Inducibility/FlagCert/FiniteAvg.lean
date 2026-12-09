@@ -381,17 +381,31 @@ lemma descFact_overlap_le (n t s : ℕ) (hn : 7 ≤ n)
     ((n.descFactorial t : Int) * ((n - t).descFactorial s : Int) ^ 2 - (n.descFactorial 7 : Int)) ≤
       9 * (n : Int) ^ 6 := by
   have hsub : ∀ k : ℕ, k ≤ n → ((n - k : ℕ) : Int) = (n : Int) - (k : Int) := fun k hk => by omega
+  have h7 : (n.descFactorial 7 : Int) =
+      (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) *
+      ((n : Int) - 4) * ((n : Int) - 5) * ((n : Int) - 6) := by
+    rw [show (7 : ℕ) = 6 + 1 from rfl, Nat.descFactorial_succ,
+        show (6 : ℕ) = 5 + 1 from rfl, Nat.descFactorial_succ,
+        show (5 : ℕ) = 4 + 1 from rfl, Nat.descFactorial_succ,
+        show (4 : ℕ) = 3 + 1 from rfl, Nat.descFactorial_succ,
+        show (3 : ℕ) = 2 + 1 from rfl, Nat.descFactorial_succ,
+        show (2 : ℕ) = 1 + 1 from rfl, Nat.descFactorial_succ,
+        show (1 : ℕ) = 0 + 1 from rfl, Nat.descFactorial_succ, Nat.descFactorial_zero]
+    push_cast
+    rw [hsub 0 (by omega), hsub 1 (by omega), hsub 2 (by omega), hsub 3 (by omega),
+        hsub 4 (by omega), hsub 5 (by omega), hsub 6 (by omega)]; ring
   rcases hts with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · have h1 : (n.descFactorial 1 : Int) = (n : Int) := by simp [Nat.descFactorial]
+  · have h1 : (n.descFactorial 1 : Int) = (n : Int) := by
+      rw [show (1 : ℕ) = 0 + 1 from rfl, Nat.descFactorial_succ, Nat.descFactorial_zero]
+      simp
     have h2 : ((n - 1).descFactorial 3 : Int) = ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) := by
-      simp only [Nat.descFactorial, Nat.succ_eq_add_one]; push_cast
-      rw [hsub 1 (by omega), hsub 2 (by omega), hsub 3 (by omega)]; ring
-    have h7 : (n.descFactorial 7 : Int) =
-        (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) *
-        ((n : Int) - 4) * ((n : Int) - 5) * ((n : Int) - 6) := by
-      simp only [Nat.descFactorial, Nat.succ_eq_add_one]; push_cast
-      rw [hsub 1 (by omega), hsub 2 (by omega), hsub 3 (by omega),
-          hsub 4 (by omega), hsub 5 (by omega), hsub 6 (by omega)]; ring
+      rw [show (3 : ℕ) = 2 + 1 from rfl, Nat.descFactorial_succ,
+          show (2 : ℕ) = 1 + 1 from rfl, Nat.descFactorial_succ,
+          show (1 : ℕ) = 0 + 1 from rfl, Nat.descFactorial_succ, Nat.descFactorial_zero]
+      push_cast
+      rw [show ((n - 1 - 2 : ℕ) : Int) = (n : Int) - 3 by omega,
+          show ((n - 1 - 1 : ℕ) : Int) = (n : Int) - 2 by omega,
+          show ((n - 1 - 0 : ℕ) : Int) = (n : Int) - 1 by omega]; ring
     rw [h1, h2, h7]
     have hn' : (7 : Int) ≤ (n : Int) := by exact_mod_cast hn
     have hfactor : (n : Int) * (((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3)) ^ 2 -
@@ -415,17 +429,17 @@ lemma descFact_overlap_le (n t s : ℕ) (hn : 7 ≤ n)
     calc _ ≤ (n : Int) ^ 4 * (9 * (n : Int) ^ 2) := mul_le_mul ha hb2 hb1 (by positivity)
       _ = 9 * (n : Int) ^ 6 := by ring
   · have h3 : (n.descFactorial 3 : Int) = (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) := by
-      simp only [Nat.descFactorial, Nat.succ_eq_add_one]; push_cast
-      rw [hsub 1 (by omega), hsub 2 (by omega)]; ring
+      rw [show (3 : ℕ) = 2 + 1 from rfl, Nat.descFactorial_succ,
+          show (2 : ℕ) = 1 + 1 from rfl, Nat.descFactorial_succ,
+          show (1 : ℕ) = 0 + 1 from rfl, Nat.descFactorial_succ, Nat.descFactorial_zero]
+      push_cast
+      rw [hsub 0 (by omega), hsub 1 (by omega), hsub 2 (by omega)]; ring
     have h2 : ((n - 3).descFactorial 2 : Int) = ((n : Int) - 3) * ((n : Int) - 4) := by
-      simp only [Nat.descFactorial, Nat.succ_eq_add_one]; push_cast
-      rw [hsub 3 (by omega), hsub 4 (by omega)]; ring
-    have h7 : (n.descFactorial 7 : Int) =
-        (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) *
-        ((n : Int) - 4) * ((n : Int) - 5) * ((n : Int) - 6) := by
-      simp only [Nat.descFactorial, Nat.succ_eq_add_one]; push_cast
-      rw [hsub 1 (by omega), hsub 2 (by omega), hsub 3 (by omega),
-          hsub 4 (by omega), hsub 5 (by omega), hsub 6 (by omega)]; ring
+      rw [show (2 : ℕ) = 1 + 1 from rfl, Nat.descFactorial_succ,
+          show (1 : ℕ) = 0 + 1 from rfl, Nat.descFactorial_succ, Nat.descFactorial_zero]
+      push_cast
+      rw [show ((n - 3 - 1 : ℕ) : Int) = (n : Int) - 4 by omega,
+          show ((n - 3 - 0 : ℕ) : Int) = (n : Int) - 3 by omega]; ring
     rw [h3, h2, h7]
     have hn' : (7 : Int) ≤ (n : Int) := by exact_mod_cast hn
     have hfactor : (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * (((n : Int) - 3) * ((n : Int) - 4)) ^ 2 -
@@ -441,16 +455,16 @@ lemma descFact_overlap_le (n t s : ℕ) (hn : 7 ≤ n)
       _ = 9 * (n : Int) ^ 6 := by ring
   · have h5 : (n.descFactorial 5 : Int) =
         (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) * ((n : Int) - 4) := by
-      simp only [Nat.descFactorial, Nat.succ_eq_add_one]; push_cast
-      rw [hsub 1 (by omega), hsub 2 (by omega), hsub 3 (by omega), hsub 4 (by omega)]; ring
+      rw [show (5 : ℕ) = 4 + 1 from rfl, Nat.descFactorial_succ,
+          show (4 : ℕ) = 3 + 1 from rfl, Nat.descFactorial_succ,
+          show (3 : ℕ) = 2 + 1 from rfl, Nat.descFactorial_succ,
+          show (2 : ℕ) = 1 + 1 from rfl, Nat.descFactorial_succ,
+          show (1 : ℕ) = 0 + 1 from rfl, Nat.descFactorial_succ, Nat.descFactorial_zero]
+      push_cast
+      rw [hsub 0 (by omega), hsub 1 (by omega), hsub 2 (by omega), hsub 3 (by omega), hsub 4 (by omega)]; ring
     have h1 : ((n - 5).descFactorial 1 : Int) = (n : Int) - 5 := by
-      simp only [Nat.descFactorial]; push_cast; rw [hsub 5 (by omega)]; ring
-    have h7 : (n.descFactorial 7 : Int) =
-        (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) *
-        ((n : Int) - 4) * ((n : Int) - 5) * ((n : Int) - 6) := by
-      simp only [Nat.descFactorial, Nat.succ_eq_add_one]; push_cast
-      rw [hsub 1 (by omega), hsub 2 (by omega), hsub 3 (by omega),
-          hsub 4 (by omega), hsub 5 (by omega), hsub 6 (by omega)]; ring
+      rw [show (1 : ℕ) = 0 + 1 from rfl, Nat.descFactorial_succ, Nat.descFactorial_zero]
+      push_cast; rw [show ((n - 5 - 0 : ℕ) : Int) = (n : Int) - 5 by omega]; ring
     rw [h5, h1, h7]
     have hn' : (7 : Int) ≤ (n : Int) := by exact_mod_cast hn
     have hfactor : (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) * ((n : Int) - 4) * ((n : Int) - 5) ^ 2 -
@@ -738,7 +752,20 @@ lemma canonPairPhi_eq_pairPhiOfPart {n : ℕ} (T : Tournament n) (f : Fin 7 ↪ 
   unfold canonPairPhi pairPhiOfPart
   rw [hpart5, hpart6]
   dsimp only [Tournament.induced]
-  split_ifs <;> simp_all [Fin.ext_iff]
+  set pu := sigToPart.getD
+    (bbit (T.adj (f 5) (f 0)) + (bbit (T.adj (f 5) (f 1)) <<< 1) +
+     (bbit (T.adj (f 5) (f 2)) <<< 2) + (bbit (T.adj (f 5) (f 3)) <<< 3) +
+     (bbit (T.adj (f 5) (f 4)) <<< 4)) 7
+  set pv := sigToPart.getD
+    (bbit (T.adj (f 6) (f 0)) + (bbit (T.adj (f 6) (f 1)) <<< 1) +
+     (bbit (T.adj (f 6) (f 2)) <<< 2) + (bbit (T.adj (f 6) (f 3)) <<< 3) +
+     (bbit (T.adj (f 6) (f 4)) <<< 4)) 7
+  by_cases hu : pu < 7 <;> by_cases hv : pv < 7
+  · simp [hu, hv, Fin.ext_iff]
+  · have hne : pu ≠ pv := by omega
+    simp [hu, hv, hne]
+  · simp [hu, hv]
+  · simp [hu, hv]
 
 /-- Exact lower bound relating the pair-sum of `pairPhiOfPart` over `u ≠ v ∉ im(y)` to
 `14 * (n - 5) * (n - 6) * (8 * P.epsB + 50 * P.epsE + 140 * P.bal) - 16240 * n`. -/
@@ -1145,7 +1172,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
               left_inv := fun f => by ext i; simp
               right_inv := fun f => by ext i; simp }
           refine Fintype.sum_equiv Φ _ _ fun f => ?_
-          congr 1
+          exact congrArg canonTerm (by cases T; rfl)
         simp_rw [hperm_eq, Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin]
         norm_num
       rw [← hdouble]
@@ -1275,7 +1302,8 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun f _ => by split_ifs <;> ring
     rw [hmul, hcount_canon]
     have hdf7 : n.descFactorial 7 = n.descFactorial 5 * (n - 5) * (n - 6) := by
-      simp only [Nat.descFactorial, Nat.succ_eq_add_one]; ring
+      rw [show (7 : ℕ) = 6 + 1 from rfl, Nat.descFactorial_succ,
+          show (6 : ℕ) = 5 + 1 from rfl, Nat.descFactorial_succ]; ring
     have hdf5 : n.descFactorial 5 = 120 * Nat.choose n 5 := by
       have h := Nat.descFactorial_eq_factorial_mul_choose n 5
       simpa [Nat.factorial] using h
@@ -1391,7 +1419,8 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
     exact_mod_cast hle
   have hdf7_eq : (n.descFactorial 7 : ℚ) = (n.descFactorial 5 : ℚ) * ((n - 5 : ℕ) : ℚ) * ((n - 6 : ℕ) : ℚ) := by
     have h : n.descFactorial 7 = n.descFactorial 5 * (n - 5) * (n - 6) := by
-      simp only [Nat.descFactorial, Nat.succ_eq_add_one]; ring
+      rw [show (7 : ℕ) = 6 + 1 from rfl, Nat.descFactorial_succ,
+          show (6 : ℕ) = 5 + 1 from rfl, Nat.descFactorial_succ]; ring
     exact_mod_cast h
   have hdf7_lb : (n : ℚ) ^ 7 / 2 ≤ (n.descFactorial 7 : ℚ) := by
     have hsub : ∀ k : ℕ, k ≤ n → ((n - k : ℕ) : ℚ) = (n : ℚ) - (k : ℚ) := fun k hk => by
@@ -1400,11 +1429,20 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
     have h7 : (n.descFactorial 7 : ℚ) =
         (n : ℚ) * ((n : ℚ) - 1) * ((n : ℚ) - 2) * ((n : ℚ) - 3) *
         ((n : ℚ) - 4) * ((n : ℚ) - 5) * ((n : ℚ) - 6) := by
-      simp only [Nat.descFactorial, Nat.succ_eq_add_one]; push_cast
-      rw [hsub 1 (by omega), hsub 2 (by omega), hsub 3 (by omega),
+      rw [show (7 : ℕ) = 6 + 1 from rfl, Nat.descFactorial_succ,
+          show (6 : ℕ) = 5 + 1 from rfl, Nat.descFactorial_succ,
+          show (5 : ℕ) = 4 + 1 from rfl, Nat.descFactorial_succ,
+          show (4 : ℕ) = 3 + 1 from rfl, Nat.descFactorial_succ,
+          show (3 : ℕ) = 2 + 1 from rfl, Nat.descFactorial_succ,
+          show (2 : ℕ) = 1 + 1 from rfl, Nat.descFactorial_succ,
+          show (1 : ℕ) = 0 + 1 from rfl, Nat.descFactorial_succ, Nat.descFactorial_zero]
+      push_cast
+      rw [hsub 0 (by omega), hsub 1 (by omega), hsub 2 (by omega), hsub 3 (by omega),
           hsub 4 (by omega), hsub 5 (by omega), hsub 6 (by omega)]; ring
     rw [h7]
-    have hn_big : (10 ^ 15 : ℚ) ≤ (n : ℚ) := by exact_mod_cast hn
+    have hn_big : (10 ^ 15 : ℚ) ≤ (n : ℚ) := by
+      have hn' : (10 ^ 15 : ℕ) ≤ n := hn
+      exact_mod_cast hn'
     have h6_ge : (n : ℚ) - 6 ≥ (9 / 10 : ℚ) * (n : ℚ) := by linarith
     have hpos : (0 : ℚ) ≤ (n : ℚ) - 6 := by linarith
     have hprod : (n : ℚ) * ((n : ℚ) - 1) * ((n : ℚ) - 2) * ((n : ℚ) - 3) *
@@ -1427,17 +1465,24 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
     have hn7_nn : (0 : ℚ) ≤ (n : ℚ) ^ 7 := by positivity
     nlinarith [show (n : ℚ) * ((9 / 10 : ℚ) * (n : ℚ)) ^ 6 = ((9 / 10 : ℚ) ^ 6) * (n : ℚ) ^ 7 by ring]
   -- Final contradiction!
-  have hn_big : (10 ^ 15 : ℚ) ≤ (n : ℚ) := by exact_mod_cast hn
+  have hn_big : (10 ^ 15 : ℚ) ≤ (n : ℚ) := by
+    have hn' : (10 ^ 15 : ℕ) ≤ n := hn
+    exact_mod_cast hn'
   have hn6_nn : (0 : ℚ) ≤ (n : ℚ) ^ 6 := by positivity
   have h56_nn : (0 : ℚ) ≤ ((n - 5 : ℕ) : ℚ) * ((n - 6 : ℕ) : ℚ) := by positivity
   have hmain_lb : (countT11 T : ℚ) * (14 * ((n - 5 : ℕ) : ℚ) * ((n - 6 : ℕ) : ℚ) / 30) ≥
       (14 / 24000 : ℚ) * (n.descFactorial 7 : ℚ) := by
     rw [hdf7_eq]; nlinarith
+  have herr_t1 : (countT11 T : ℚ) * (16240 * (n : ℚ)) ≤ 16240 * (n : ℚ) ^ 6 := by
+    have hn_nn : (0 : ℚ) ≤ (n : ℚ) := by positivity
+    nlinarith [show (n : ℚ) ^ 5 * (n : ℚ) = (n : ℚ) ^ 6 by ring]
+  have hn7_ge : (10 ^ 15 : ℚ) * (n : ℚ) ^ 6 ≤ (n : ℚ) ^ 7 := by
+    nlinarith [show (n : ℚ) ^ 7 = (n : ℚ) * (n : ℚ) ^ 6 by ring]
   have hscale : (certScale : ℚ) = 50000 := by unfold certScale; norm_num
   have hbnum : (certBoundNum : ℚ) = 430875968782 := by unfold certBoundNum; norm_num
   rw [hterm_split, hscale] at hupper_q
   rw [hbnum] at hupper_q
   -- Note: `252 * 1200 * 50000^2 * (14 / 24000) = 441000000000` vs `certBoundNum = 430875968782` (gap > 10^10)!
-  nlinarith [show (n : ℚ) ^ 7 = (n : ℚ) * (n : ℚ) ^ 6 by ring]
+  linarith
 
 end Paley7Inducibility.FlagCert

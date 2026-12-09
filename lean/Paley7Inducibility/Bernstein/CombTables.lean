@@ -897,36 +897,38 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
   have hp7_anti : ∀ i j : Fin 7, i ≠ j → P7.adj j i = !(P7.adj i j) := fun i j hij =>
     P7.total j i (Ne.symm hij)
   let parts5 : Fin 5 → Fin 7 | 0 => a | 1 => b | 2 => c | 3 => d | 4 => 0
+  let mkAdj (isClean : Bool) (x y : Fin 5) : Bool :=
+    if x == y then false
+    else if x.val < y.val then
+      match x, y with
+      | 0, 1 => !(P7.adj a b)
+      | _, 4 =>
+          let px := parts5 x
+          if x.val == 0 then if isClean then !(P7.adj 0 a) else P7.adj 0 a
+          else if x.val == 1 && bothInN then if isClean then !(P7.adj 0 b) else P7.adj 0 b
+          else if px == 0 then !(lookupSlotBit freeSlots mask 4 x)
+          else !(P7.adj 0 px)
+      | _, _ =>
+          let px := parts5 x
+          let py := parts5 y
+          if px == py then lookupSlotBit freeSlots mask x y else P7.adj px py
+    else
+      match y, x with
+      | 0, 1 => P7.adj a b
+      | _, 4 =>
+          let py := parts5 y
+          if y.val == 0 then if isClean then P7.adj 0 a else !(P7.adj 0 a)
+          else if y.val == 1 && bothInN then if isClean then P7.adj 0 b else !(P7.adj 0 b)
+          else if py == 0 then lookupSlotBit freeSlots mask 4 y
+          else P7.adj 0 py
+      | _, _ =>
+          let py := parts5 y
+          let px := parts5 x
+          if py == px then !(lookupSlotBit freeSlots mask y x) else P7.adj px py
   have hmk_eq : ∀ (isClean : Bool) (x y : Fin 5),
-      (if x == y then false
-       else if x.val < y.val then
-         match x, y with
-         | 0, 1 => !(P7.adj a b)
-         | _, 4 =>
-             let px := parts5 x
-             if x.val == 0 then if isClean then !(P7.adj 0 a) else P7.adj 0 a
-             else if x.val == 1 && bothInN then if isClean then !(P7.adj 0 b) else P7.adj 0 b
-             else if px == 0 then !(lookupSlotBit freeSlots mask 4 x)
-             else !(P7.adj 0 px)
-         | _, _ =>
-             let px := parts5 x
-             let py := parts5 y
-             if px == py then lookupSlotBit freeSlots mask x y else P7.adj px py
-       else
-         match y, x with
-         | 0, 1 => P7.adj a b
-         | _, 4 =>
-             let py := parts5 y
-             if y.val == 0 then if isClean then P7.adj 0 a else !(P7.adj 0 a)
-             else if y.val == 1 && bothInN then if isClean then P7.adj 0 b else !(P7.adj 0 b)
-             else if py == 0 then lookupSlotBit freeSlots mask 4 y
-             else P7.adj 0 py
-         | _, _ =>
-             let py := parts5 y
-             let px := parts5 x
-             if py == px then !(lookupSlotBit freeSlots mask y x) else P7.adj px py) =
-      (if isClean then adjC x y else adjT x y) := by
+      mkAdj isClean x y = (if isClean then adjC x y else adjT x y) := by
     intro isClean x y
+    dsimp only [mkAdj]
     have h4x_pair : ∀ (k : Fin 5) (hmem : (4, k) ∈ candSlots) (hcond : isFree (4, k) = true),
         lookupSlotBit freeSlots mask 4 k = adjT 4 k := fun k hm hc =>
       hlook 4 k (List.mem_filter.mpr ⟨hm, hc⟩)
@@ -1070,15 +1072,23 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
            rw [hbeq, if_neg (by simp)]
            have hT34 := hT_anti 4 3 (by decide); have hC34 := hC_anti 4 3 (by decide)
            cases isClean <;> simp [hT34, hC34, (h43.1 hd).1, (h43.1 hd).2])
-  have hmkF : (fun x y => _) = adjT := funext fun x => funext fun y => by simpa using hmk_eq false x y
-  have hmkT : (fun x y => _) = adjC := funext fun x => funext fun y => by simpa using hmk_eq true x y
-  have hge := (foldl_max_ge (List.range (1 <<< freeSlots.length)) _ 0).2 mask hmask_mem
-  have hgeI : (_ : Int) ≤ _ := by exact_mod_cast hge
-  refine le_trans ?_ hgeI
-  dsimp only
-  rw [hmkF, hmkT]
-  set w : Int := (if isT11Fn adjT then 1 else 0) - (if isT11Fn adjC then 1 else 0) +
-    (if isQ0 then (1 - (if isT11Fn adjG then 1 else 0)) else 0)
+  have hmkF : mkAdj false = adjT := funext fun x => funext fun y => by simpa using hmk_eq false x y
+  have hmkT : mkAdj true = adjC := funext fun x => funext fun y => by simpa using hmk_eq true x y
+  refine le_trans ?_ (Int.ofNat_le.mpr ((foldl_max_ge (List.range (1 <<< freeSlots.length)) _ 0).2 mask hmask_mem))
+  let gVal : Nat := if isQ0 = true then if isT11Fn adjG = true then 1 else 0 else 0
+  have hg : (if isQ0 = true then (1 : Int) - (gVal : Int) else 0) =
+      (if isQ0 = true then 1 - (if isT11Fn adjG = true then (1 : Int) else 0) else 0) := by
+    change (if isQ0 = true then (1 : Int) - ((if isQ0 = true then if isT11Fn adjG = true then (1 : Nat) else 0 else 0) : Int) else 0) = _
+    cases isQ0 <;> simp
+  let w : Int := (if isT11Fn adjT = true then 1 else 0) - (if isT11Fn adjC = true then 1 else 0) +
+    (if isQ0 = true then (1 - (if isT11Fn adjG = true then 1 else 0)) else 0)
+  change w ≤ ((if ((if isT11Fn (mkAdj false) = true then (1 : Int) else 0) - (if isT11Fn (mkAdj true) = true then 1 else 0) +
+      (if isQ0 = true then (1 : Int) - (gVal : Int) else 0)) > 0
+    then ((if isT11Fn (mkAdj false) = true then (1 : Int) else 0) - (if isT11Fn (mkAdj true) = true then 1 else 0) +
+      (if isQ0 = true then (1 : Int) - (gVal : Int) else 0)).toNat
+    else 0 : Nat) : Int)
+  rw [hmkF, hmkT, hg]
+  change w ≤ ((if w > 0 then w.toNat else 0 : Nat) : Int)
   by_cases hw : w > 0
   · rw [if_pos hw]; exact le_of_eq (Int.toNat_of_nonneg (le_of_lt hw)).symm
   · rw [if_neg hw]; push_neg at hw; exact_mod_cast hw

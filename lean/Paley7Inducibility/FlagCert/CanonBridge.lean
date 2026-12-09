@@ -2508,11 +2508,10 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
       have hf : (y 1 != y 0 && y 2 != y 0 && y 2 != y 1 && y 3 != y 0 && y 3 != y 1 && y 3 != y 2 &&
                  y 4 != y 0 && y 4 != y 1 && y 4 != y 2 && y 4 != y 3) = false := by
         by_contra ht
-        have htrue : _ = true := by cases h : (y 1 != y 0 && y 2 != y 0 && y 2 != y 1 && y 3 != y 0 && y 3 != y 1 && y 3 != y 2 &&
-                 y 4 != y 0 && y 4 != y 1 && y 4 != y 2 && y 4 != y 3) <;> simp_all
+        have htrue := Bool.eq_true_of_not_eq_false ht
         apply hnot_inj; intro a b hab
         simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at htrue
-        fin_cases a <;> fin_cases b <;> first | rfl | exact absurd hab.symm (by tauto) | exact absurd hab (by tauto)
+        fin_cases a <;> fin_cases b <;> solve | rfl | exact absurd hab.symm (by tauto) | exact absurd hab (by tauto)
       simp [hf]
   -- Combine all 5 exact pieces!
   have hb1 := hblk35 blk1SigmaMask blk1Cls blkVecs1 (fun p0 p1 p2 u1 u2 h => (blk12Cls_swap H p0 p1 p2 u1 u2 h).1)
@@ -2533,6 +2532,8 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
   unfold hostCertLHS
   dsimp only
   rw [hd56_fold]
+  cases hostObjPhi H
+  dsimp only
   ring
 
 /-- **Universal Order-7 Certificate Theorem**:
