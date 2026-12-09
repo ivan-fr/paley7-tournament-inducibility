@@ -2946,7 +2946,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
             _ = dmax * (n : ℝ) * (2 * (Ebad.card : ℝ)) := by rw [hsum_d]
         linarith
       simp only [Finset.sum_const, nsmul_eq_mul] at hswap
-      have hmul := mul_le_mul_of_nonneg_right hAllP2_le (mul_nonneg (show (0 : ℝ) ≤ (43 / 2 : ℝ) by norm_num) (sq_nonneg _))
+      have hmul := mul_le_mul_of_nonneg_right hAllP2_le (mul_nonneg (show (0 : ℝ) ≤ (43 / 2 : ℝ) by norm_num) (sq_nonneg ((1 / 7 + DA) * (n : ℝ))))
       have hring : 6 * (dmax * (n : ℝ) * (Ebad.card : ℝ) * ((43 / 2 : ℝ) * ((1 / 7 + DA) * (n : ℝ)) ^ 2)) =
           (Ebad.card : ℝ) * (n : ℝ) ^ 3 * (129 * (1 / 7 + DA) ^ 2 * dmax) := by ring
       linarith
