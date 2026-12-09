@@ -392,7 +392,11 @@ theorem simFlip_singleArc_poly_lb {w : Fin 7 → ℝ} {DA p0 p1 : ℝ}
             (14 * (M3 : ℝ)) ^ 2 * (g 2 - cShift) ^ 2 + (14 * (M3 : ℝ)) ^ 2 * (g 3 - cShift) ^ 2 +
             (14 * (M3 : ℝ)) ^ 2 * (g 4 - cShift) ^ 2 + (14 * (M3 : ℝ)) ^ 2 * (g 5 - cShift) ^ 2 +
             (14 * (M3 : ℝ)) ^ 2 * (g 6 - cShift) ^ 2 := by ring
-        linarith
+        have hsum_s : (14 * (M3 : ℝ)) ^ 2 * ((g 0 - cShift) ^ 2 + (g 1 - cShift) ^ 2 + (g 2 - cShift) ^ 2 +
+            (g 3 - cShift) ^ 2 + (g 4 - cShift) ^ 2 + (g 5 - cShift) ^ 2 + (g 6 - cShift) ^ 2) ≤
+            (s0 : ℝ) + (s1 : ℝ) + (s2 : ℝ) + (s3 : ℝ) + (s4 : ℝ) + (s5 : ℝ) + (s2 : ℝ) := by
+          rw [hdist]; linarith only [hd0', hd1', hd2', hd3', hd4', hd5', hd6']
+        linarith only [hsum_s, hcellR]
       have hM3 : (0 : ℝ) < (14 * (M3 : ℝ)) ^ 2 := by dsimp [M3]; norm_num
       have hRHS : (196 * 5929 * 5929 * (M3 : ℝ) * (M3 : ℝ)) / 10000 =
           (14 * (M3 : ℝ)) ^ 2 * (49 * (121 / 100 : ℝ)) ^ 2 := by dsimp [M3]; norm_num
@@ -415,10 +419,10 @@ theorem simFlip_singleArc_poly_lb {w : Fin 7 → ℝ} {DA p0 p1 : ℝ}
   -- Step 2: Degree-0 bound `2836 / 34300 ≤ (1/343) * (60 - ...)`!
   have hdeg0 : (2836 / 34300 : ℝ) ≤
       (1 / 343 : ℝ) * (60 - (30 + 6 * (p0 - p1) - 12 * (p0 - p1) ^ 2 + 3 * p0 ^ 2 * (1 - p0) + 3 * p1 * (1 - p1) ^ 2)) := by
-    have h1 : 3 * p0 ^ 2 * (1 - p0) ≤ 4 / 9 := by nlinarith [sq_nonneg (3 * p0 - 2), hp0.1]
-    have h2 : 3 * p1 * (1 - p1) ^ 2 ≤ 4 / 9 := by nlinarith [sq_nonneg (3 * p1 - 1), hp1.2]
-    have h3 : 30 + 6 * (p0 - p1) - 12 * (p0 - p1) ^ 2 ≤ 3075 / 100 := by nlinarith [sq_nonneg (p0 - p1 - 1 / 4)]
-    linarith
+    have h1 : 3 * p0 ^ 2 * (1 - p0) ≤ 4 / 9 := by nlinarith only [sq_nonneg (3 * p0 - 2), hp0.1]
+    have h2 : 3 * p1 * (1 - p1) ^ 2 ≤ 4 / 9 := by nlinarith only [sq_nonneg (3 * p1 - 1), hp1.2]
+    have h3 : 30 + 6 * (p0 - p1) - 12 * (p0 - p1) ^ 2 ≤ 3075 / 100 := by nlinarith only [sq_nonneg (p0 - p1 - 1 / 4)]
+    linarith only [h1, h2, h3]
   -- Step 3: Exact algebraic expansion of `rain - nr` in powers of `δ` + triangle inequality on deg 2 & deg 3!
   let monQ (a b c : Fin 7) : ℝ := δ a * δ b + δ a * δ c + δ b * δ c
   let monC (a b c : Fin 7) : ℝ := δ a * δ b * δ c
@@ -480,20 +484,16 @@ theorem simFlip_singleArc_poly_lb {w : Fin 7 → ℝ} {DA p0 p1 : ℝ}
       simp only [Finset.sum_insert, Finset.sum_singleton, Finset.mem_singleton, hac, not_false_eq_true] at hs
       linarith [hsq_le a]
     have hrep3_q : ∀ a : Fin 7, monQ a a a ≤ 3 * DA ^ 2 := fun a => by linarith [(hmq_le a a a).2, hsq_le a]
-    have hc22_nn : 0 ≤ p0 * p1 + (1 - p0) * (1 - p1) := by nlinarith
-    have hc22_le : p0 * p1 + (1 - p0) * (1 - p1) ≤ 1 := by nlinarith
-    have hc30_nn : 0 ≤ p0 * (1 - p0) := by nlinarith
-    have hc30_le : p0 * (1 - p0) ≤ 1 / 4 := by nlinarith [sq_nonneg (p0 - 1 / 2)]
-    have hc31_nn : 0 ≤ p1 * (1 - p1) := by nlinarith
-    have hc31_le : p1 * (1 - p1) ≤ 1 / 4 := by nlinarith [sq_nonneg (p1 - 1 / 2)]
-    have hc40_nn : 0 ≤ 3 * p0 ^ 2 * (1 - p0) := by nlinarith
-    have hc40_le : 3 * p0 ^ 2 * (1 - p0) ≤ 1 := by nlinarith [sq_nonneg (3 * p0 - 2)]
-    have hc41_nn : 0 ≤ 3 * p1 * (1 - p1) ^ 2 := by nlinarith
-    have hc41_le : 3 * p1 * (1 - p1) ^ 2 ≤ 1 := by nlinarith [sq_nonneg (3 * p1 - 1)]
-    -- Wait: sum of upper bounds on `nr` quadratic terms:
-    --   6*p0*(2*DA^2) + 6*(1-p0)*DA^2 + 6*p1*DA^2 + 6*(1-p1)*(2*DA^2) + 6*1*(2*DA^2) + 6*(1/4)*(4*DA^2) + 6*(1/4)*(4*DA^2) + 1*(3*DA^2) + 1*(3*DA^2)
-    --   = (18 + 6*(p0-p1) + 12 + 6 + 6 + 6) * DA^2 <= 54 * DA^2!
-    --   Plus rain `6 * 6 * DA^2 = 36 * DA^2`: total `≤ 90 * DA^2`, divided by 7 = `12.86 * DA^2 ≤ 16 * DA^2`!!
+    have hc22_nn : 0 ≤ p0 * p1 + (1 - p0) * (1 - p1) := by nlinarith only [hp0.1, hp0.2, hp1.1, hp1.2]
+    have hc22_le : p0 * p1 + (1 - p0) * (1 - p1) ≤ 1 := by nlinarith only [hp0.1, hp0.2, hp1.1, hp1.2]
+    have hc30_nn : 0 ≤ p0 * (1 - p0) := by nlinarith only [hp0.1, hp0.2]
+    have hc30_le : p0 * (1 - p0) ≤ 1 / 4 := by nlinarith only [sq_nonneg (p0 - 1 / 2)]
+    have hc31_nn : 0 ≤ p1 * (1 - p1) := by nlinarith only [hp1.1, hp1.2]
+    have hc31_le : p1 * (1 - p1) ≤ 1 / 4 := by nlinarith only [sq_nonneg (p1 - 1 / 2)]
+    have hc40_nn : 0 ≤ 3 * p0 ^ 2 * (1 - p0) := by nlinarith only [sq_nonneg p0, hp0.1, hp0.2]
+    have hc40_le : 3 * p0 ^ 2 * (1 - p0) ≤ 1 := by nlinarith only [sq_nonneg (3 * p0 - 2), hp0.1]
+    have hc41_nn : 0 ≤ 3 * p1 * (1 - p1) ^ 2 := by nlinarith only [sq_nonneg (1 - p1), hp1.1, hp1.2]
+    have hc41_le : 3 * p1 * (1 - p1) ^ 2 ≤ 1 := by nlinarith only [sq_nonneg (3 * p1 - 1), hp1.2]
     have hnr_q :
         6 * p0 * (monQ 0 2 3 + monQ 0 4 6) + 6 * (1 - p0) * monQ 0 4 5 +
         6 * p1 * monQ 1 3 4 + 6 * (1 - p1) * (monQ 1 2 4 + monQ 1 5 6) +
@@ -513,23 +513,52 @@ theorem simFlip_singleArc_poly_lb {w : Fin 7 → ℝ} {DA p0 p1 : ℝ}
       have q003 := hrep2_q 0 3 (by decide); have q005 := hrep2_q 0 5 (by decide)
       have q113 := hrep2_q 1 3 (by decide); have q115 := hrep2_q 1 5 (by decide)
       have q000 := hrep3_q 0; have q111 := hrep3_q 1
-      nlinarith [sq_nonneg DA]
-    dsimp only [quadRem]; linarith
+      have hD2 : 0 ≤ DA ^ 2 := sq_nonneg DA
+      have t1 : 6 * p0 * (monQ 0 2 3 + monQ 0 4 6) ≤ 6 * p0 * (2 * DA ^ 2) := mul_le_mul_of_nonneg_left (by linarith only [q023, q046]) (by linarith only [hp0.1])
+      have t2 : 6 * (1 - p0) * monQ 0 4 5 ≤ 6 * (1 - p0) * DA ^ 2 := mul_le_mul_of_nonneg_left q045 (by linarith only [hp0.2])
+      have t3 : 6 * p1 * monQ 1 3 4 ≤ 6 * p1 * DA ^ 2 := mul_le_mul_of_nonneg_left q134 (by linarith only [hp1.1])
+      have t4 : 6 * (1 - p1) * (monQ 1 2 4 + monQ 1 5 6) ≤ 6 * (1 - p1) * (2 * DA ^ 2) := mul_le_mul_of_nonneg_left (by linarith only [q124, q156]) (by linarith only [hp1.2])
+      have t5 : 6 * (p0 * p1 + (1 - p0) * (1 - p1)) * (monQ 0 1 3 + monQ 0 1 5) ≤ 12 * DA ^ 2 := by
+        calc _ ≤ 6 * (p0 * p1 + (1 - p0) * (1 - p1)) * (2 * DA ^ 2) := mul_le_mul_of_nonneg_left (by linarith only [q013, q015]) (by linarith only [hc22_nn])
+          _ ≤ 6 * 1 * (2 * DA ^ 2) := mul_le_mul_of_nonneg_right (by linarith only [hc22_le]) (by linarith only [hD2])
+          _ = 12 * DA ^ 2 := by ring
+      have t6 : 6 * p0 * (1 - p0) * (monQ 0 0 3 + monQ 0 0 5) ≤ 6 * DA ^ 2 := by
+        calc _ = 6 * (p0 * (1 - p0)) * (monQ 0 0 3 + monQ 0 0 5) := by ring
+          _ ≤ 6 * (p0 * (1 - p0)) * (4 * DA ^ 2) := mul_le_mul_of_nonneg_left (by linarith only [q003, q005]) (by linarith only [hc30_nn])
+          _ ≤ 6 * (1 / 4) * (4 * DA ^ 2) := mul_le_mul_of_nonneg_right (by linarith only [hc30_le]) (by linarith only [hD2])
+          _ = 6 * DA ^ 2 := by ring
+      have t7 : 6 * p1 * (1 - p1) * (monQ 1 1 3 + monQ 1 1 5) ≤ 6 * DA ^ 2 := by
+        calc _ = 6 * (p1 * (1 - p1)) * (monQ 1 1 3 + monQ 1 1 5) := by ring
+          _ ≤ 6 * (p1 * (1 - p1)) * (4 * DA ^ 2) := mul_le_mul_of_nonneg_left (by linarith only [q113, q115]) (by linarith only [hc31_nn])
+          _ ≤ 6 * (1 / 4) * (4 * DA ^ 2) := mul_le_mul_of_nonneg_right (by linarith only [hc31_le]) (by linarith only [hD2])
+          _ = 6 * DA ^ 2 := by ring
+      have t8 : 3 * p0 ^ 2 * (1 - p0) * monQ 0 0 0 ≤ 3 * DA ^ 2 := by
+        calc _ ≤ 3 * p0 ^ 2 * (1 - p0) * (3 * DA ^ 2) := mul_le_mul_of_nonneg_left q000 hc40_nn
+          _ ≤ 1 * (3 * DA ^ 2) := mul_le_mul_of_nonneg_right hc40_le (by linarith only [hD2])
+          _ = 3 * DA ^ 2 := by ring
+      have t9 : 3 * p1 * (1 - p1) ^ 2 * monQ 1 1 1 ≤ 3 * DA ^ 2 := by
+        calc _ ≤ 3 * p1 * (1 - p1) ^ 2 * (3 * DA ^ 2) := mul_le_mul_of_nonneg_left q111 hc41_nn
+          _ ≤ 1 * (3 * DA ^ 2) := mul_le_mul_of_nonneg_right hc41_le (by linarith only [hD2])
+          _ = 3 * DA ^ 2 := by ring
+      have t14 : 6 * p0 * (2 * DA ^ 2) + 6 * (1 - p0) * DA ^ 2 + 6 * p1 * DA ^ 2 + 6 * (1 - p1) * (2 * DA ^ 2) ≤ 24 * DA ^ 2 := by
+        have hlin : (18 + 6 * (p0 - p1)) ≤ 24 := by linarith only [hp0.2, hp1.1]
+        calc _ = (18 + 6 * (p0 - p1)) * DA ^ 2 := by ring
+          _ ≤ 24 * DA ^ 2 := mul_le_mul_of_nonneg_right hlin hD2
+      linarith only [t1, t2, t3, t4, t5, t6, t7, t8, t9, t14]
+    dsimp only [quadRem]; linarith only [hrain_q, hnr_q]
   have hcub_bound : -cubRem ≤ 100 * DA ^ 3 := by
     have hmc : ∀ a b c : Fin 7, -monC a b c ≤ DA ^ 3 ∧ monC a b c ≤ DA ^ 3 := fun a b c => by
-      have h := abs_le.mp (hc3 a b c); exact ⟨by linarith, h.2⟩
-    have hc22_nn : 0 ≤ p0 * p1 + (1 - p0) * (1 - p1) := by nlinarith
-    have hc22_le : p0 * p1 + (1 - p0) * (1 - p1) ≤ 1 := by nlinarith
-    have hc30_nn : 0 ≤ p0 * (1 - p0) := by nlinarith
-    have hc30_le : p0 * (1 - p0) ≤ 1 / 4 := by nlinarith [sq_nonneg (p0 - 1 / 2)]
-    have hc31_nn : 0 ≤ p1 * (1 - p1) := by nlinarith
-    have hc31_le : p1 * (1 - p1) ≤ 1 / 4 := by nlinarith [sq_nonneg (p1 - 1 / 2)]
-    have hc40_nn : 0 ≤ 3 * p0 ^ 2 * (1 - p0) := by nlinarith
-    have hc40_le : 3 * p0 ^ 2 * (1 - p0) ≤ 1 := by nlinarith [sq_nonneg (3 * p0 - 2)]
-    have hc41_nn : 0 ≤ 3 * p1 * (1 - p1) ^ 2 := by nlinarith
-    have hc41_le : 3 * p1 * (1 - p1) ^ 2 ≤ 1 := by nlinarith [sq_nonneg (3 * p1 - 1)]
-    -- Rain cubic: `6 * 10 = 60`; nr cubic: `≤ 18 + 6 + 12 + 3 + 3 + 2 = 44`? Wait: check `6*(3 + (p0-p1) + 2*(p0*p1+(1-p0)*(1-p1) + p0*(1-p0) + p1*(1-p1))) + 8/9 <= 32`!
-    -- Specifically, `6*(p0*2 + (1-p0) + p1 + (1-p1)*2 + 2*(p0*p1+(1-p0)*(1-p1)) + 2*p0*(1-p0) + 2*p1*(1-p1)) + 3*p0^2*(1-p0) + 3*p1*(1-p1)^2 ≤ 32 ≤ 40`!
+      have h := abs_le.mp (hc3 a b c); exact ⟨by linarith only [h.1], h.2⟩
+    have hc22_nn : 0 ≤ p0 * p1 + (1 - p0) * (1 - p1) := by nlinarith only [hp0.1, hp0.2, hp1.1, hp1.2]
+    have hc22_le : p0 * p1 + (1 - p0) * (1 - p1) ≤ 1 := by nlinarith only [hp0.1, hp0.2, hp1.1, hp1.2]
+    have hc30_nn : 0 ≤ p0 * (1 - p0) := by nlinarith only [hp0.1, hp0.2]
+    have hc30_le : p0 * (1 - p0) ≤ 1 / 4 := by nlinarith only [sq_nonneg (p0 - 1 / 2)]
+    have hc31_nn : 0 ≤ p1 * (1 - p1) := by nlinarith only [hp1.1, hp1.2]
+    have hc31_le : p1 * (1 - p1) ≤ 1 / 4 := by nlinarith only [sq_nonneg (p1 - 1 / 2)]
+    have hc40_nn : 0 ≤ 3 * p0 ^ 2 * (1 - p0) := by nlinarith only [sq_nonneg p0, hp0.1, hp0.2]
+    have hc40_le : 3 * p0 ^ 2 * (1 - p0) ≤ 1 := by nlinarith only [sq_nonneg (3 * p0 - 2), hp0.1]
+    have hc41_nn : 0 ≤ 3 * p1 * (1 - p1) ^ 2 := by nlinarith only [sq_nonneg (1 - p1), hp1.1, hp1.2]
+    have hc41_le : 3 * p1 * (1 - p1) ^ 2 ≤ 1 := by nlinarith only [sq_nonneg (3 * p1 - 1), hp1.2]
     have hnr_c :
         6 * p0 * (monC 0 2 3 + monC 0 4 6) + 6 * (1 - p0) * monC 0 4 5 +
         6 * p1 * monC 1 3 4 + 6 * (1 - p1) * (monC 1 2 4 + monC 1 5 6) +
@@ -538,20 +567,41 @@ theorem simFlip_singleArc_poly_lb {w : Fin 7 → ℝ} {DA p0 p1 : ℝ}
         6 * p1 * (1 - p1) * (monC 1 1 3 + monC 1 1 5) +
         3 * p0 ^ 2 * (1 - p0) * monC 0 0 0 +
         3 * p1 * (1 - p1) ^ 2 * monC 1 1 1 ≤ 40 * DA ^ 3 := by
+      have hDA3 : 0 ≤ DA ^ 3 := pow_nonneg hDA0 3
+      have c1 : 6 * p0 * (monC 0 2 3 + monC 0 4 6) ≤ 6 * p0 * (2 * DA ^ 3) := mul_le_mul_of_nonneg_left (by linarith only [(hmc 0 2 3).2, (hmc 0 4 6).2]) (by linarith only [hp0.1])
+      have c2 : 6 * (1 - p0) * monC 0 4 5 ≤ 6 * (1 - p0) * DA ^ 3 := mul_le_mul_of_nonneg_left (hmc 0 4 5).2 (by linarith only [hp0.2])
+      have c3 : 6 * p1 * monC 1 3 4 ≤ 6 * p1 * DA ^ 3 := mul_le_mul_of_nonneg_left (hmc 1 3 4).2 (by linarith only [hp1.1])
+      have c4 : 6 * (1 - p1) * (monC 1 2 4 + monC 1 5 6) ≤ 6 * (1 - p1) * (2 * DA ^ 3) := mul_le_mul_of_nonneg_left (by linarith only [(hmc 1 2 4).2, (hmc 1 5 6).2]) (by linarith only [hp1.2])
+      have c5 : 6 * (p0 * p1 + (1 - p0) * (1 - p1)) * (monC 0 1 3 + monC 0 1 5) ≤ 6 * (p0 * p1 + (1 - p0) * (1 - p1)) * (2 * DA ^ 3) :=
+        mul_le_mul_of_nonneg_left (by linarith only [(hmc 0 1 3).2, (hmc 0 1 5).2]) (by linarith only [hc22_nn])
+      have c6 : 6 * p0 * (1 - p0) * (monC 0 0 3 + monC 0 0 5) ≤ 6 * (p0 * (1 - p0)) * (2 * DA ^ 3) := by
+        rw [show 6 * p0 * (1 - p0) = 6 * (p0 * (1 - p0)) by ring]
+        exact mul_le_mul_of_nonneg_left (by linarith only [(hmc 0 0 3).2, (hmc 0 0 5).2]) (by linarith only [hc30_nn])
+      have c7 : 6 * p1 * (1 - p1) * (monC 1 1 3 + monC 1 1 5) ≤ 6 * (p1 * (1 - p1)) * (2 * DA ^ 3) := by
+        rw [show 6 * p1 * (1 - p1) = 6 * (p1 * (1 - p1)) by ring]
+        exact mul_le_mul_of_nonneg_left (by linarith only [(hmc 1 1 3).2, (hmc 1 1 5).2]) (by linarith only [hc31_nn])
+      have c8 : 3 * p0 ^ 2 * (1 - p0) * monC 0 0 0 ≤ 3 * p0 ^ 2 * (1 - p0) * DA ^ 3 := mul_le_mul_of_nonneg_left (hmc 0 0 0).2 hc40_nn
+      have c9 : 3 * p1 * (1 - p1) ^ 2 * monC 1 1 1 ≤ 3 * p1 * (1 - p1) ^ 2 * DA ^ 3 := mul_le_mul_of_nonneg_left (hmc 1 1 1).2 hc41_nn
       have hsum_coeff :
           6 * p0 * 2 + 6 * (1 - p0) + 6 * p1 + 6 * (1 - p1) * 2 +
           6 * (p0 * p1 + (1 - p0) * (1 - p1)) * 2 +
-          6 * p0 * (1 - p0) * 2 + 6 * p1 * (1 - p1) * 2 +
+          6 * (p0 * (1 - p0)) * 2 + 6 * (p1 * (1 - p1)) * 2 +
           3 * p0 ^ 2 * (1 - p0) + 3 * p1 * (1 - p1) ^ 2 ≤ 40 := by
-        nlinarith [sq_nonneg (p0 - p1), hp0.1, hp0.2, hp1.1, hp1.2]
-      have hDA3 : 0 ≤ DA ^ 3 := pow_nonneg hDA0 3
-      nlinarith [(hmc 0 2 3).2, (hmc 0 4 6).2, (hmc 0 4 5).2, (hmc 1 3 4).2, (hmc 1 2 4).2,
-        (hmc 1 5 6).2, (hmc 0 1 3).2, (hmc 0 1 5).2, (hmc 0 0 3).2, (hmc 0 0 5).2,
-        (hmc 1 1 3).2, (hmc 1 1 5).2, (hmc 0 0 0).2, (hmc 1 1 1).2]
+        nlinarith only [sq_nonneg (p0 - p1), hp0.1, hp0.2, hp1.1, hp1.2, hc40_le, hc41_le]
+      have htot := mul_le_mul_of_nonneg_right hsum_coeff hDA3
+      have hring : (6 * p0 * 2 + 6 * (1 - p0) + 6 * p1 + 6 * (1 - p1) * 2 +
+          6 * (p0 * p1 + (1 - p0) * (1 - p1)) * 2 +
+          6 * (p0 * (1 - p0)) * 2 + 6 * (p1 * (1 - p1)) * 2 +
+          3 * p0 ^ 2 * (1 - p0) + 3 * p1 * (1 - p1) ^ 2) * DA ^ 3 =
+          6 * p0 * (2 * DA ^ 3) + 6 * (1 - p0) * DA ^ 3 + 6 * p1 * DA ^ 3 + 6 * (1 - p1) * (2 * DA ^ 3) +
+          6 * (p0 * p1 + (1 - p0) * (1 - p1)) * (2 * DA ^ 3) +
+          6 * (p0 * (1 - p0)) * (2 * DA ^ 3) + 6 * (p1 * (1 - p1)) * (2 * DA ^ 3) +
+          3 * p0 ^ 2 * (1 - p0) * DA ^ 3 + 3 * p1 * (1 - p1) ^ 2 * DA ^ 3 := by ring
+      linarith only [c1, c2, c3, c4, c5, c6, c7, c8, c9, htot, hring]
     dsimp only [cubRem]
-    linarith [(hmc 2 3 4).1, (hmc 2 3 5).1, (hmc 2 3 6).1, (hmc 2 4 5).1, (hmc 2 4 6).1,
-      (hmc 2 5 6).1, (hmc 3 4 5).1, (hmc 3 4 6).1, (hmc 3 5 6).1, (hmc 4 5 6).1]
-  rw [hexp]; linarith
+    linarith only [(hmc 2 3 4).1, (hmc 2 3 5).1, (hmc 2 3 6).1, (hmc 2 4 5).1, (hmc 2 4 6).1,
+      (hmc 2 5 6).1, (hmc 3 4 5).1, (hmc 3 4 6).1, (hmc 3 5 6).1, (hmc 4 5 6).1, hnr_c]
+  rw [hexp]; linarith only [hdeg0, hlin_bound, hquad_bound, hcub_bound]
 
 /-! ### Per-Edge `k = 1` Exact Single-Arc Drop on Finite Tournaments -/
 
@@ -680,7 +730,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
           have hsp1 := Classical.choose_spec (show ∃ y ∈ (S1.erase u).erase w, qPart y = qPart x from ⟨x, hx, rfl⟩)
           have hsp2 := Classical.choose_spec (show ∃ y ∈ (S2.erase u).erase w, qPart y = qPart x from by
             exact Finset.mem_image.mp (hI2 ▸ hr))
-          have hx1 : Classical.choose (show ∃ y ∈ (S1.erase u).erase w, qPart y = qPart x from _) = x :=
+          have hx1 : Classical.choose (show ∃ y ∈ (S1.erase u).erase w, qPart y = qPart x from ⟨x, hx, rfl⟩) = x :=
             hinj1 _ (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hsp1.1))
                   x (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx)) (σ.symm.injective hsp1.2)
           rw [← hx1, hfn]; exact hsp2.1
@@ -691,7 +741,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
           have hsp2 := Classical.choose_spec (show ∃ y ∈ (S2.erase u).erase w, qPart y = qPart x from ⟨x, hx, rfl⟩)
           have hsp1 := Classical.choose_spec (show ∃ y ∈ (S1.erase u).erase w, qPart y = qPart x from by
             exact Finset.mem_image.mp (hI1 ▸ hr))
-          have hx2 : Classical.choose (show ∃ y ∈ (S2.erase u).erase w, qPart y = qPart x from _) = x :=
+          have hx2 : Classical.choose (show ∃ y ∈ (S2.erase u).erase w, qPart y = qPart x from ⟨x, hx, rfl⟩) = x :=
             hinj2 _ (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hsp2.1))
                   x (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx)) (σ.symm.injective hsp2.2)
           rw [← hx2, hfn]; exact hsp1.1
@@ -705,8 +755,8 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
       · intro g hg
         have hgp : ∀ r : Q, qPart (g r) = r.val := fun r => (Finset.mem_filter.mp (Fintype.mem_piFinset.mp hg r)).2
         have hginj : Function.Injective g := fun a b hab => Subtype.ext (by rw [← hgp a, ← hgp b, hab])
-        have hg_neu : ∀ r : Q, g r ≠ u := fun r h => h0not (by have hr : r.val = 0 := by rw [← hgp r, h, hqu]; exact hr ▸ r.property)
-        have hg_new : ∀ r : Q, g r ≠ w := fun r h => h1not (by have hr : r.val = 1 := by rw [← hgp r, h, hqw]; exact hr ▸ r.property)
+        have hg_neu : ∀ r : Q, g r ≠ u := fun r h => h0not (by have hr : r.val = 0 := (by rw [← hgp r, h, hqu]); exact hr ▸ r.property)
+        have hg_new : ∀ r : Q, g r ≠ w := fun r h => h1not (by have hr : r.val = 1 := (by rw [← hgp r, h, hqw]); exact hr ▸ r.property)
         let S := insert u (insert w (Finset.univ.image g))
         have hu_not : u ∉ insert w (Finset.univ.image g) := by
           simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_univ, true_and, not_or]
@@ -743,9 +793,9 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
         funext r
         have hsp := Classical.choose_spec (show ∃ x ∈ (S.erase u).erase w, qPart x = r.val from by
           rw [her]; exact ⟨g r, Finset.mem_image_of_mem g (Finset.mem_univ r), hgp r⟩)
-        have hmem_img : Classical.choose (show ∃ x ∈ (S.erase u).erase w, qPart x = r.val from by
-            rw [her]; exact ⟨g r, Finset.mem_image_of_mem g (Finset.mem_univ r), hgp r⟩) ∈ Finset.univ.image g :=
-          her ▸ hsp.1
+        let x0 := Classical.choose (show ∃ x ∈ (S.erase u).erase w, qPart x = r.val from by
+          rw [her]; exact ⟨g r, Finset.mem_image_of_mem g (Finset.mem_univ r), hgp r⟩)
+        have hmem_img : x0 ∈ Finset.univ.image g := by rw [← her]; exact hsp.1
         rcases Finset.mem_image.mp hmem_img with ⟨r', _, hr'⟩
         have heq_r : r' = r := Subtype.ext (by rw [← hgp r', hr', hsp.2])
         rw [← hr', heq_r]
@@ -937,14 +987,14 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
           | rfl
           | exact hTuv_f | exact hTwu
           | exact hnot_T a b hab
-          | (by_cases hf : f = r <;> [simp [hf, e24]; simp [hf, hclean_q a c haS hcS (by dsimp [r, f]; exact Ne.symm hf) (hne_pair _ _ haS hcS (Or.inl ⟨hau, haw⟩))]])
-          | (by_cases hf : f = r <;> [simp [hf, e24, hnot_T a c hac]; simp [hf, hclean_q c a hcS haS (by dsimp [r, f]; exact hf) (hne_pair _ _ hcS haS (Or.inl ⟨hcu, hcw⟩))]])
-          | (by_cases hf : f = r <;> [simp [hf, e34]; simp [hf, hclean_q b c hbS hcS (by rw [← hqab]; exact Ne.symm hf) (hne_pair _ _ hbS hcS (Or.inl ⟨hbu, hbw⟩))]])
-          | (by_cases hf : f = r <;> [simp [hf, e34, hnot_T b c hbc]; simp [hf, hclean_q c b hcS hbS (by rw [← hqab]; exact hf) (hne_pair _ _ hcS hbS (Or.inl ⟨hcu, hcw⟩))]])
-          | (by_cases hf : f = 0 <;> [simp [hf, e24, hqa0.symm]; simp [hf, hclean_q u c huS hcS (by rw [hqu]; exact Ne.symm hf) (hne_pair _ _ huS hcS (Or.inr ⟨hcu, hcw⟩)), hqu]])
-          | (by_cases hf : f = 0 <;> [simp [hf, e24, hqa0.symm, hnot_T u c (Ne.symm hcu)]; simp [hf, hclean_q c u hcS huS (by rw [hqu]; exact hf) (hne_pair _ _ hcS huS (Or.inl ⟨hcu, hcw⟩)), hqu]])
-          | (by_cases hf : f = 1 <;> [simp [hf, e24, hqa1.symm]; simp [hf, hclean_q w c hwS hcS (by rw [hqw]; exact Ne.symm hf) (hne_pair _ _ hwS hcS (Or.inr ⟨hcu, hcw⟩)), hqw]])
-          | (by_cases hf : f = 1 <;> [simp [hf, e24, hqa1.symm, hnot_T w c (Ne.symm hcw)]; simp [hf, hclean_q c w hcS hwS (by rw [hqw]; exact hf) (hne_pair _ _ hcS hwS (Or.inl ⟨hcu, hcw⟩)), hqw]])
+          | (by_cases hf : f = r <;> [simp [hf, e24, r, f]; simp [hf, r, f, hclean_q a c haS hcS (by dsimp [r, f]; exact Ne.symm hf) (hne_pair _ _ haS hcS (Or.inl ⟨hau, haw⟩))]])
+          | (by_cases hf : f = r <;> [simp [hf, e24, r, f, hnot_T a c hac]; simp [hf, r, f, hclean_q c a hcS haS (by dsimp [r, f]; exact hf) (hne_pair _ _ hcS haS (Or.inl ⟨hcu, hcw⟩))]])
+          | (by_cases hf : f = r <;> [simp [hf, e34, r, f]; simp [hf, r, f, hclean_q b c hbS hcS (by rw [← hqab]; exact Ne.symm hf) (hne_pair _ _ hbS hcS (Or.inl ⟨hbu, hbw⟩))]])
+          | (by_cases hf : f = r <;> [simp [hf, e34, r, f, hnot_T b c hbc]; simp [hf, r, f, hclean_q c b hcS hbS (by rw [← hqab]; exact hf) (hne_pair _ _ hcS hbS (Or.inl ⟨hcu, hcw⟩))]])
+          | (by_cases hf : f = 0 <;> [simp [hf, e24, r, hqa0.symm]; simp [hf, hclean_q u c huS hcS (by rw [hqu]; exact Ne.symm hf) (hne_pair _ _ huS hcS (Or.inr ⟨hcu, hcw⟩)), hqu]])
+          | (by_cases hf : f = 0 <;> [simp [hf, e24, r, hqa0.symm, hnot_T u c (Ne.symm hcu)]; simp [hf, hclean_q c u hcS huS (by rw [hqu]; exact hf) (hne_pair _ _ hcS huS (Or.inl ⟨hcu, hcw⟩)), hqu]])
+          | (by_cases hf : f = 1 <;> [simp [hf, e24, r, hqa1.symm]; simp [hf, hclean_q w c hwS hcS (by rw [hqw]; exact Ne.symm hf) (hne_pair _ _ hwS hcS (Or.inr ⟨hcu, hcw⟩)), hqw]])
+          | (by_cases hf : f = 1 <;> [simp [hf, e24, r, hqa1.symm, hnot_T w c (Ne.symm hcw)]; simp [hf, hclean_q c w hcS hwS (by rw [hqw]; exact hf) (hne_pair _ _ hcS hwS (Or.inl ⟨hcu, hcw⟩)), hqw]])
           | (simpa [hqu] using hclean_q u a huS haS (by rw [hqu]; exact Ne.symm hqa0) (hne_pair _ _ huS haS (Or.inr ⟨hau, haw⟩)))
           | (simpa [hqu] using hclean_q a u haS huS (by rw [hqu]; exact hqa0) (hne_pair _ _ haS huS (Or.inl ⟨hau, haw⟩)))
           | (simpa [hqw] using hclean_q w a hwS haS (by rw [hqw]; exact Ne.symm hqa1) (hne_pair _ _ hwS haS (Or.inr ⟨hau, haw⟩)))
@@ -1008,8 +1058,14 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
       rcases hmk_t11 x y z hxS hyS hzS hxne.1 hxne.2 hyne.1 hyne.2 hzne.1 hzne.2 hxy hxz hyz with ⟨hf5, ht11⟩
       have hcnt2 := (simFlip_nonrainbow_41 (T.adj u x) (T.adj u y) (T.adj u z) (T.adj x y) (T.adj x z) (T.adj y z)).1 (by
         convert ht11 using 2; symm
-        funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_iff_eq, Fin.mk.injEq, Nat.reduceEq, ↓reduceIte] <;> dsimp only
-        all_goals solve
+        funext p q
+        by_cases hpq : p = q
+        · subst hpq; simp [Tournament.induced, T.irrefl]
+        · have hbeq : (p == q) = false := beq_false_of_ne hpq
+          simp only [Tournament.induced, hbeq, Bool.false_eq_true, ↓reduceIte]
+          fin_cases p <;> fin_cases q <;> try exact absurd rfl hpq
+          all_goals try dsimp only
+          all_goals solve
           | rfl | exact hTuv_f | exact hTwu
           | exact hnot_T u x (Ne.symm hxne.1) | exact hnot_T u y (Ne.symm hyne.1) | exact hnot_T u z (Ne.symm hzne.1)
           | exact hnot_T x y hxy | exact hnot_T x z hxz | exact hnot_T y z hyz
@@ -1048,8 +1104,14 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
         rcases hmk_t11 x y z hxS hyS hzS hxne.1 hxne.2 hyne.1 hyne.2 hzne.1 hzne.2 hxy hxz hyz with ⟨hf5, ht11⟩
         have hcnt1 := (simFlip_nonrainbow_41 (T.adj w x) (T.adj w y) (T.adj w z) (T.adj x y) (T.adj x z) (T.adj y z)).2 (by
           convert ht11 using 2; symm
-          funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_iff_eq, Fin.mk.injEq, Nat.reduceEq, ↓reduceIte] <;> dsimp only
-          all_goals solve
+          funext p q
+          by_cases hpq : p = q
+          · subst hpq; simp [Tournament.induced, T.irrefl]
+          · have hbeq : (p == q) = false := beq_false_of_ne hpq
+            simp only [Tournament.induced, hbeq, Bool.false_eq_true, ↓reduceIte]
+            fin_cases p <;> fin_cases q <;> try exact absurd rfl hpq
+            all_goals try dsimp only
+            all_goals solve
             | rfl | exact hTuv_f | exact hTwu
             | exact hnot_T w x (Ne.symm hxne.2) | exact hnot_T w y (Ne.symm hyne.2) | exact hnot_T w z (Ne.symm hzne.2)
             | exact hnot_T x y hxy | exact hnot_T x z hxz | exact hnot_T y z hyz
@@ -1106,8 +1168,14 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
           rcases hmk_t11 a b c haS hbS hcS hane.1 hane.2 hbne.1 hbne.2 hcne.1 hcne.2 hab hac hbc with ⟨hf5, ht11⟩
           have hfalse : isT11Fn (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj = false := by
             convert (simFlip_nonrainbow_32_impossible (T.adj u a) (T.adj u b) (T.adj a b) (T.adj w c)).1 using 2
-            funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_iff_eq, Fin.mk.injEq, Nat.reduceEq, ↓reduceIte] <;> dsimp only
-            all_goals solve
+            funext p q
+            by_cases hpq : p = q
+            · subst hpq; simp [Tournament.induced, T.irrefl]
+            · have hbeq : (p == q) = false := beq_false_of_ne hpq
+              simp only [Tournament.induced, hbeq, Bool.false_eq_true, ↓reduceIte]
+              fin_cases p <;> fin_cases q <;> try exact absurd rfl hpq
+              all_goals try dsimp only
+              all_goals solve
               | rfl | exact hTuv_f | exact hTwu
               | exact hnot_T u a (Ne.symm hane.1) | exact hnot_T u b (Ne.symm hbne.1) | exact hnot_T a b hab | exact hnot_T w c (Ne.symm hcne.2)
               | (have h1 := hclean_q u c huS hcS (by rw [hqu, hc1]; decide) (hne_pair _ _ huS hcS (Or.inr hcne)); rw [hqu, hc1] at h1; rw [h1]; decide)
@@ -1142,8 +1210,14 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
             rcases hmk_t11 a b c haS hbS hcS hane.1 hane.2 hbne.1 hbne.2 hcne.1 hcne.2 hab hac hbc with ⟨hf5, ht11⟩
             have hfalse : isT11Fn (T.induced (fun k : Fin 5 => match k with | 0 => u | 1 => w | 2 => a | 3 => b | 4 => c) hf5).adj = false := by
               convert (simFlip_nonrainbow_32_impossible (T.adj w a) (T.adj w b) (T.adj a b) (T.adj u c)).2 using 2
-              funext p q; fin_cases p <;> fin_cases q <;> simp only [Tournament.induced, T.irrefl, beq_iff_eq, Fin.mk.injEq, Nat.reduceEq, ↓reduceIte] <;> dsimp only
-              all_goals solve
+              funext p q
+              by_cases hpq : p = q
+              · subst hpq; simp [Tournament.induced, T.irrefl]
+              · have hbeq : (p == q) = false := beq_false_of_ne hpq
+                simp only [Tournament.induced, hbeq, Bool.false_eq_true, ↓reduceIte]
+                fin_cases p <;> fin_cases q <;> try exact absurd rfl hpq
+                all_goals try dsimp only
+                all_goals solve
                 | rfl | exact hTuv_f | exact hTwu
                 | exact hnot_T w a (Ne.symm hane.2) | exact hnot_T w b (Ne.symm hbne.2) | exact hnot_T a b hab | exact hnot_T u c (Ne.symm hcne.1)
                 | (have h1 := hclean_q u a huS haS (by rw [hqu, ha1]; decide) (hne_pair _ _ huS haS (Or.inr hane)); rw [hqu, ha1] at h1; rw [h1]; decide)
