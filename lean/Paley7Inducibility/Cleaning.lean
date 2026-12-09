@@ -80,16 +80,42 @@ private def permMask4 (invP : Fin 4 → Fin 4) (fl : Bool) (m : Nat) : Nat :=
     if xor b fl then 1 else 0
   bit 0 + 2 * bit 1 + 4 * bit 2 + 8 * bit 3
 
+private lemma ite_one_zero_bne_zero (b : Bool) : ((if b then 1 else 0) != 0) = b := by
+  cases b <;> rfl
+
+private lemma ite_prop_one_zero_bne_zero (P : Prop) [Decidable P] :
+    ((if P then 1 else 0) != 0) = decide P := by
+  by_cases h : P <;> simp [h]
+
+private lemma bit4_extract {a0 a1 a2 a3 : Nat} (h0 : a0 < 2) (h1 : a1 < 2) (h2 : a2 < 2) (h3 : a3 < 2) (k : Fin 4) :
+    (((a0 + 2 * a1 + 4 * a2 + 8 * a3) >>> k.val) &&& 1) =
+      match k with | 0 => a0 | 1 => a1 | 2 => a2 | 3 => a3 := by
+  rw [Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
+  fin_cases k <;> dsimp only <;> omega
+
+private lemma bit6_extract {a0 a1 a2 a3 a4 a5 : Nat}
+    (h0 : a0 < 2) (h1 : a1 < 2) (h2 : a2 < 2) (h3 : a3 < 2) (h4 : a4 < 2) (h5 : a5 < 2) (k : Fin 6) :
+    (((a0 + 2 * a1 + 4 * a2 + 8 * a3 + 16 * a4 + 32 * a5) >>> k.val) &&& 1) =
+      match k with | 0 => a0 | 1 => a1 | 2 => a2 | 3 => a3 | 4 => a4 | 5 => a5 := by
+  rw [Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
+  fin_cases k <;> dsimp only <;> omega
+
+private lemma bit7_extract {a0 a1 a2 a3 a4 a5 a6 : Nat}
+    (h0 : a0 < 2) (h1 : a1 < 2) (h2 : a2 < 2) (h3 : a3 < 2) (h4 : a4 < 2) (h5 : a5 < 2) (h6 : a6 < 2) (k : Fin 7) :
+    (((a0 + 2 * a1 + 4 * a2 + 8 * a3 + 16 * a4 + 32 * a5 + 64 * a6) >>> k.val) &&& 1) =
+      match k with | 0 => a0 | 1 => a1 | 2 => a2 | 3 => a3 | 4 => a4 | 5 => a5 | 6 => a6 := by
+  rw [Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod]
+  fin_cases k <;> dsimp only <;> omega
+
 private lemma permMask4_testBit (invP : Fin 4 → Fin 4) (fl : Bool) (m : Nat) (k : Fin 4) :
     (((permMask4 invP fl m >>> k.val) &&& 1) != 0) =
       xor (((m >>> (invP k).val) &&& 1) != 0) fl := by
   unfold permMask4
-  fin_cases k <;>
-    cases (((m >>> (invP 0).val) &&& 1) != 0) <;>
-    cases (((m >>> (invP 1).val) &&& 1) != 0) <;>
-    cases (((m >>> (invP 2).val) &&& 1) != 0) <;>
-    cases (((m >>> (invP 3).val) &&& 1) != 0) <;>
-    cases fl <;> rfl
+  dsimp only
+  have hb : ∀ i : Fin 4, (if xor (((m >>> (invP i).val) &&& 1) != 0) fl then 1 else 0) < 2 :=
+    fun i => by split_ifs <;> omega
+  rw [bit4_extract (hb 0) (hb 1) (hb 2) (hb 3) k]
+  fin_cases k <;> exact ite_one_zero_bne_zero _
 
 private def tripleEq3 (x0 x1 x2 y0 y1 y2 : Nat) : Bool :=
   (x0 == y0 && x1 == y1 && x2 == y2) ||
@@ -594,15 +620,11 @@ private lemma actMask7_testBit (a : Fin 3) (b : Fin 7) (fl : Bool) (mask : Nat) 
     (((actMask7 a b fl mask >>> j.val) &&& 1) != 0) =
       xor (((mask >>> (permG a b fl j).val) &&& 1) != 0) fl := by
   unfold actMask7
-  fin_cases j <;>
-    cases (((mask >>> (permG a b fl 0).val) &&& 1) != 0) <;>
-    cases (((mask >>> (permG a b fl 1).val) &&& 1) != 0) <;>
-    cases (((mask >>> (permG a b fl 2).val) &&& 1) != 0) <;>
-    cases (((mask >>> (permG a b fl 3).val) &&& 1) != 0) <;>
-    cases (((mask >>> (permG a b fl 4).val) &&& 1) != 0) <;>
-    cases (((mask >>> (permG a b fl 5).val) &&& 1) != 0) <;>
-    cases (((mask >>> (permG a b fl 6).val) &&& 1) != 0) <;>
-    cases fl <;> rfl
+  dsimp only
+  have hb : ∀ i : Fin 7, (if xor (((mask >>> (permG a b fl i).val) &&& 1) != 0) fl then 1 else 0) < 2 :=
+    fun i => by split_ifs <;> omega
+  rw [bit7_extract (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5) (hb 6) j]
+  fin_cases j <;> exact ite_one_zero_bne_zero _
 
 private def nonP7Masks : List Nat := [0, 1, 3, 7, 13]
 
@@ -623,13 +645,11 @@ private lemma actMask6_testBit (a : Fin 3) (fl : Bool) (mask6 : Nat) (j : Fin 6)
     (((actMask6 a fl mask6 >>> j.val) &&& 1) != 0) =
       (((mask6 >>> ((permG a 0 fl ⟨j.val + 1, by omega⟩).val - 1)) &&& 1) != 0) := by
   unfold actMask6
-  fin_cases j <;>
-    cases (((mask6 >>> ((permG a 0 fl 1).val - 1)) &&& 1) != 0) <;>
-    cases (((mask6 >>> ((permG a 0 fl 2).val - 1)) &&& 1) != 0) <;>
-    cases (((mask6 >>> ((permG a 0 fl 3).val - 1)) &&& 1) != 0) <;>
-    cases (((mask6 >>> ((permG a 0 fl 4).val - 1)) &&& 1) != 0) <;>
-    cases (((mask6 >>> ((permG a 0 fl 5).val - 1)) &&& 1) != 0) <;>
-    cases (((mask6 >>> ((permG a 0 fl 6).val - 1)) &&& 1) != 0) <;> rfl
+  dsimp only
+  have hb : ∀ i : Fin 6, (if (((mask6 >>> ((permG a 0 fl ⟨i.val + 1, by omega⟩).val - 1)) &&& 1) != 0) then 1 else 0) < 2 :=
+    fun i => by split_ifs <;> omega
+  rw [bit6_extract (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5) j]
+  fin_cases j <;> exact ite_one_zero_bne_zero _
 
 private def subset6Reps : List Nat := [1, 3, 5, 33, 7, 11, 19, 35, 15, 23, 27, 51, 31, 63]
 
@@ -757,16 +777,10 @@ private lemma exists_p7_corner_V {n : ℕ} (hn : 0 < n) {T : Tournament n} {P : 
     omega
   have hmBit : ∀ j : Fin 7, (((mVal >>> j.val) &&& 1) != 0) = decide (1 / 2 ≤ outFrac T P v j) := by
     intro j
-    dsimp only [mVal, bit]
-    fin_cases j <;>
-      by_cases h0 : 1 / 2 ≤ outFrac T P v 0 <;>
-      by_cases h1 : 1 / 2 ≤ outFrac T P v 1 <;>
-      by_cases h2 : 1 / 2 ≤ outFrac T P v 2 <;>
-      by_cases h3 : 1 / 2 ≤ outFrac T P v 3 <;>
-      by_cases h4 : 1 / 2 ≤ outFrac T P v 4 <;>
-      by_cases h5 : 1 / 2 ≤ outFrac T P v 5 <;>
-      by_cases h6 : 1 / 2 ≤ outFrac T P v 6 <;>
-      simp [h0, h1, h2, h3, h4, h5, h6]
+    have hb : ∀ i : Fin 7, bit i < 2 := fun i => by dsimp only [bit]; split_ifs <;> omega
+    dsimp only [mVal]
+    rw [bit7_extract (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5) (hb 6) j]
+    fin_cases j <;> exact ite_prop_one_zero_bne_zero _
   rcases halfCube_orbit_cover ⟨mVal, hmLt⟩ with ⟨a, sh, fl, hmem⟩ | ⟨c, hc⟩
   · exfalso
     let p' : Fin 7 → ℝ := fun j => if fl then 1 - outFrac T P v (permG a sh fl j) else outFrac T P v (permG a sh fl j)
@@ -943,15 +957,11 @@ private lemma corner0_in_cube6_V {n : ℕ} (hn : N0_flag ≤ n) {T : Tournament 
       omega
     have hmBit : ∀ j : Fin 6,
         (((mVal >>> j.val) &&& 1) != 0) = decide (1 / 4 ≤ devQ (outFrac T P v) ⟨j.val + 1, by omega⟩) := by
-      intro j; dsimp only [mVal, bit]
-      fin_cases j <;>
-        by_cases h0 : 1 / 4 ≤ devQ (outFrac T P v) 1 <;>
-        by_cases h1 : 1 / 4 ≤ devQ (outFrac T P v) 2 <;>
-        by_cases h2 : 1 / 4 ≤ devQ (outFrac T P v) 3 <;>
-        by_cases h3 : 1 / 4 ≤ devQ (outFrac T P v) 4 <;>
-        by_cases h4 : 1 / 4 ≤ devQ (outFrac T P v) 5 <;>
-        by_cases h5 : 1 / 4 ≤ devQ (outFrac T P v) 6 <;>
-        simp [h0, h1, h2, h3, h4, h5]
+      intro j
+      have hb : ∀ i : Fin 6, bit i < 2 := fun i => by dsimp only [bit]; split_ifs <;> omega
+      dsimp only [mVal]
+      rw [bit6_extract (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5) j]
+      fin_cases j <;> exact ite_prop_one_zero_bne_zero _
     have hmNe0 : mVal ≠ 0 := by
       intro h0
       let j6 : Fin 6 := ⟨jbad.val - 1, by omega⟩
