@@ -83,12 +83,16 @@ lemma isT11Slow_iff (H : Tournament 5) : isT11Slow H.adj = true ↔ T11.IsIso H 
     simp only [List.any_eq_true, List.mem_finRange, true_and] at h
     rcases h with ⟨p0, h0⟩
     split_ifs at h0 with hs0
+    simp only [List.any_eq_true, List.mem_finRange, true_and] at h0
     rcases h0 with ⟨p1, h1⟩
     split_ifs at h1 with hs1
+    simp only [List.any_eq_true, List.mem_finRange, true_and] at h1
     rcases h1 with ⟨p2, h2⟩
     split_ifs at h2 with hs2
+    simp only [List.any_eq_true, List.mem_finRange, true_and] at h2
     rcases h2 with ⟨p3, h3⟩
     split_ifs at h3 with hs3
+    simp only [List.any_eq_true, List.mem_finRange, true_and] at h3
     rcases h3 with ⟨p4, h4⟩
     split_ifs at h4 with hs4
     simp only [List.all_eq_true, List.mem_finRange, forall_true_left, beq_iff_eq] at h4
@@ -109,18 +113,17 @@ lemma isT11Slow_iff (H : Tournament 5) : isT11Slow H.adj = true ↔ T11.IsIso H 
                 exact absurd hab hs4.1.2 | exact absurd hab.symm hs4.1.2
     exact ⟨Equiv.ofBijective p (Finite.injective_iff_bijective.mp hp_inj), fun a b => (h4 a b).symm⟩
   · rintro ⟨f, hf⟩
+    have hcnt : ∀ P : Fin 5 → Bool,
+        (List.finRange 5).countP P = (Finset.univ.filter fun j : Fin 5 => P j = true).card := by
+      intro P
+      rw [Finset.card_filter, Fin.sum_univ_five]
+      change ([0, 1, 2, 3, 4] : List (Fin 5)).countP P = _
+      simp only [List.countP_cons, List.countP_nil]
+      cases P 0 <;> cases P 1 <;> cases P 2 <;> cases P 3 <;> cases P 4 <;> rfl
     have hscore : ∀ a : Fin 5, (List.finRange 5).countP (fun j => H.adj (f a) j) = t11OutDeg a := by
       intro a
       unfold t11OutDeg
-      have h1 : (List.finRange 5).countP (fun j => H.adj (f a) j) =
-          (Finset.univ.filter fun j : Fin 5 => H.adj (f a) j = true).card := by
-        rw [List.countP_eq_length_filter]; simp [Finset.card_filter]
-        exact Finset.sum_congr rfl fun j _ => by cases H.adj (f a) j <;> simp
-      have h2 : (List.finRange 5).countP (fun j => T11.adj a j) =
-          (Finset.univ.filter fun j : Fin 5 => T11.adj a j = true).card := by
-        rw [List.countP_eq_length_filter]; simp [Finset.card_filter]
-        exact Finset.sum_congr rfl fun j _ => by cases T11.adj a j <;> simp
-      rw [h1, h2]
+      rw [hcnt, hcnt]
       refine Finset.card_bij (fun j _ => f.symm j) ?_ ?_ ?_
       · intro j hj; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
         rw [hf a (f.symm j), Equiv.apply_symm_apply]; exact hj
@@ -128,22 +131,21 @@ lemma isT11Slow_iff (H : Tournament 5) : isT11Slow H.adj = true ↔ T11.IsIso H 
       · intro b hb; refine ⟨f b, ?_, f.symm_apply_apply b⟩
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
         rw [← hf a b]; exact hb
-    simp only [List.any_eq_true, List.mem_finRange, true_and]
-    refine ⟨f 0, ?_⟩
+    rw [List.any_eq_true]; refine ⟨f 0, List.mem_finRange _, ?_⟩
     simp only [hscore 0, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
-    refine ⟨f 1, ?_⟩
+    rw [List.any_eq_true]; refine ⟨f 1, List.mem_finRange _, ?_⟩
     have h10 : (f 1 == f 0) = false := beq_false_of_ne (fun h => by have := f.injective h; exact absurd this (by decide))
     simp only [h10, hscore 1, bne_self_eq_false, Bool.or_self, Bool.false_eq_true, ↓reduceIte]
-    refine ⟨f 2, ?_⟩
+    rw [List.any_eq_true]; refine ⟨f 2, List.mem_finRange _, ?_⟩
     have h20 : (f 2 == f 0) = false := beq_false_of_ne (fun h => by have := f.injective h; exact absurd this (by decide))
     have h21 : (f 2 == f 1) = false := beq_false_of_ne (fun h => by have := f.injective h; exact absurd this (by decide))
     simp only [h20, h21, hscore 2, bne_self_eq_false, Bool.or_self, Bool.false_eq_true, ↓reduceIte]
-    refine ⟨f 3, ?_⟩
+    rw [List.any_eq_true]; refine ⟨f 3, List.mem_finRange _, ?_⟩
     have h30 : (f 3 == f 0) = false := beq_false_of_ne (fun h => by have := f.injective h; exact absurd this (by decide))
     have h31 : (f 3 == f 1) = false := beq_false_of_ne (fun h => by have := f.injective h; exact absurd this (by decide))
     have h32 : (f 3 == f 2) = false := beq_false_of_ne (fun h => by have := f.injective h; exact absurd this (by decide))
     simp only [h30, h31, h32, hscore 3, bne_self_eq_false, Bool.or_self, Bool.false_eq_true, ↓reduceIte]
-    refine ⟨f 4, ?_⟩
+    rw [List.any_eq_true]; refine ⟨f 4, List.mem_finRange _, ?_⟩
     have h40 : (f 4 == f 0) = false := beq_false_of_ne (fun h => by have := f.injective h; exact absurd this (by decide))
     have h41 : (f 4 == f 1) = false := beq_false_of_ne (fun h => by have := f.injective h; exact absurd this (by decide))
     have h42 : (f 4 == f 2) = false := beq_false_of_ne (fun h => by have := f.injective h; exact absurd this (by decide))
@@ -210,7 +212,7 @@ lemma isT11Fn_iff (H : Tournament 5) : isT11Fn H.adj = true ↔ T11.IsIso H := b
   rw [isT11Fn_eq_isT11Slow, isT11Slow_iff]
 
 /-- Converse (arc-reversal) of a tournament `T`. -/
-def Tournament.converse {n : ℕ} (T : Tournament n) : Tournament n where
+def _root_.Paley7Inducibility.Tournament.converse {n : ℕ} (T : Tournament n) : Tournament n where
   adj u v := T.adj v u
   irrefl u := T.irrefl u
   total u v h := T.total v u (Ne.symm h)
@@ -232,10 +234,10 @@ theorem countT11_converse {n : ℕ} (T : Tournament n) : countT11 T.converse = c
   constructor
   · rintro ⟨f, ⟨hf_inj, hf_adj⟩, hf_img⟩
     refine ⟨f ∘ φ, ⟨hf_inj.comp φ.injective, fun a b => ?_⟩, ?_⟩
-    · have h1 := hφ a b; have h2 := hf_adj (φ a) (φ b)
+    · have h1 := hφ a b
       change T11.adj a b = T.adj (f (φ a)) (f (φ b))
       simpa [Tournament.converse] using h1.trans (hf_adj (φ b) (φ a))
-    · rw [Finset.image_comp, Equiv.image_eq_preimage]; simp [hf_img]
+    · rw [Finset.image_comp, Finset.image_univ_of_surjective φ.surjective, hf_img]
   · rintro ⟨f, ⟨hf_inj, hf_adj⟩, hf_img⟩
     refine ⟨f ∘ φ.symm, ⟨hf_inj.comp φ.symm.injective, fun a b => ?_⟩, ?_⟩
     · have h1 := hφ (φ.symm a) (φ.symm b)
@@ -243,7 +245,7 @@ theorem countT11_converse {n : ℕ} (T : Tournament n) : countT11 T.converse = c
       change T11.adj a b = T.adj (f (φ.symm b)) (f (φ.symm a))
       rw [← hf_adj (φ.symm b) (φ.symm a)]
       exact h1
-    · rw [Finset.image_comp, Equiv.image_eq_preimage]; simp [hf_img]
+    · rw [Finset.image_comp, Finset.image_univ_of_surjective φ.symm.surjective, hf_img]
 
 /-! ### Exact 5-Type Combinatorial Lemmas (All Proved by Pure-Kernel `decide`) -/
 
@@ -322,7 +324,33 @@ theorem T11_type1111_iff_d4Specs :
           else false
       isT11Fn adj = true ↔
         ∃ g0 g1 g2 : Nat, (a, b, c, d, g0, g1, g2) ∈ d4Specs ∧ (m.val = g0 ∨ m.val = g1 ∨ m.val = g2) := by
-  decide +kernel
+  have hdec : ∀ (a b c d : Fin 7) (m : Fin 16),
+      a < b → b < c → c < d →
+      let parts : Fin 4 → Fin 7 | 0 => a | 1 => b | 2 => c | 3 => d
+      let adj : Fin 5 → Fin 5 → Bool := fun x y =>
+        if x == y then false
+        else if hx : x.val < 4 then
+          if hy : y.val < 4 then P7.adj (parts ⟨x.val, hx⟩) (parts ⟨y.val, hy⟩)
+          else !(((m.val >>> x.val) &&& 1) != 0)
+        else
+          if hy : y.val < 4 then (((m.val >>> y.val) &&& 1) != 0)
+          else false
+      isT11Fn adj =
+        d4Specs.any (fun (a', b', c', d', g0, g1, g2) =>
+          a' == a && b' == b && c' == c && d' == d && (m.val == g0 || m.val == g1 || m.val == g2)) := by
+    decide +kernel
+  intro a b c d m hab hbc hcd
+  dsimp only
+  rw [hdec a b c d m hab hbc hcd, List.any_eq_true]
+  constructor
+  · rintro ⟨⟨a', b', c', d', g0, g1, g2⟩, hmem, hcond⟩
+    simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hcond
+    rcases hcond with ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, hm⟩
+    exact ⟨g0, g1, g2, hmem, by rcases hm with (h | h) | h <;> [exact Or.inl h; exact Or.inr (Or.inl h); exact Or.inr (Or.inr h)]⟩
+  · rintro ⟨g0, g1, g2, hmem, hm⟩
+    refine ⟨(a, b, c, d, g0, g1, g2), hmem, ?_⟩
+    simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, and_self, true_and]
+    rcases hm with h | h | h <;> [exact Or.inl (Or.inl h); exact Or.inl (Or.inr h); exact Or.inr h]
 
 /-- **Type `2-1-1` exact match**: For every `r : Fin 7`, `a < b` distinct from `r`, `u₁ → u₂`,
 `v → u₁`, `u₂ → v` (`isA = true`) or `u₁ → v`, `v → u₂` (`isA = false`), and `ba, bb : Bool`,
@@ -344,7 +372,26 @@ theorem T11_type211_iff_specs :
         | _, _ => false
       isT11Fn adj = true ↔
         (if isA then (r, a, b, ba, bb) ∈ t211ASpecs else (r, a, b, ba, bb) ∈ t211BSpecs) := by
-  decide +kernel
+  have hA : ∀ (r a b : Fin 7) (ba bb : Bool), r ≠ a → r ≠ b → a < b →
+      isT11Fn (fun x y => if x == y then false else match x, y with
+        | 0, 1 => true | 1, 0 => false | 0, 2 | 1, 2 => P7.adj r a | 2, 0 | 2, 1 => P7.adj a r
+        | 0, 3 | 1, 3 => P7.adj r b | 3, 0 | 3, 1 => P7.adj b r | 2, 3 => P7.adj a b | 3, 2 => P7.adj b a
+        | 4, 0 => true | 0, 4 => false | 4, 1 => false | 1, 4 => true | 4, 2 => ba | 2, 4 => !ba
+        | 4, 3 => bb | 3, 4 => !bb | _, _ => false) =
+      t211ASpecs.any (fun s => s == (r, a, b, ba, bb)) := by decide +kernel
+  have hB : ∀ (r a b : Fin 7) (ba bb : Bool), r ≠ a → r ≠ b → a < b →
+      isT11Fn (fun x y => if x == y then false else match x, y with
+        | 0, 1 => true | 1, 0 => false | 0, 2 | 1, 2 => P7.adj r a | 2, 0 | 2, 1 => P7.adj a r
+        | 0, 3 | 1, 3 => P7.adj r b | 3, 0 | 3, 1 => P7.adj b r | 2, 3 => P7.adj a b | 3, 2 => P7.adj b a
+        | 4, 0 => false | 0, 4 => true | 4, 1 => true | 1, 4 => false | 4, 2 => ba | 2, 4 => !ba
+        | 4, 3 => bb | 3, 4 => !bb | _, _ => false) =
+      t211BSpecs.any (fun s => s == (r, a, b, ba, bb)) := by decide +kernel
+  intro r a b ba bb isA hra hrb hab
+  cases isA
+  · dsimp only; rw [hB r a b ba bb hra hrb hab, List.any_eq_true]
+    simp only [beq_iff_eq, exists_eq_right]
+  · dsimp only; rw [hA r a b ba bb hra hrb hab, List.any_eq_true]
+    simp only [beq_iff_eq, exists_eq_right]
 
 /-- Shared helper: look up the bit for `(x, y)` inside bitmask `mask` indexed by `slots`. -/
 def lookupSlotBitGo (mask : Nat) (x y : Fin 5) : List (Fin 5 × Fin 5) → Nat → Bool
@@ -390,33 +437,34 @@ def badArcWeightAt (a b c d : Fin 7) (bothInN : Bool) : Nat :=
   let freeSlots := candSlots.filter isFree
   let evalMask (mask : Nat) : Nat :=
     let lookupBit (x y : Fin 5) : Bool := lookupSlotBit freeSlots mask x y
+    let parts5 : Fin 5 → Fin 7 | 0 => a | 1 => b | 2 => c | 3 => d | 4 => 0
     let mkAdj (isClean : Bool) (x y : Fin 5) : Bool :=
       if x == y then false
       else if x.val < y.val then
         match x, y with
         | 0, 1 => !(P7.adj a b)
         | _, 4 =>
-            let px := parts ⟨x.val, by omega⟩
+            let px := parts5 x
             if x.val == 0 then if isClean then !(P7.adj 0 a) else P7.adj 0 a
             else if x.val == 1 && bothInN then if isClean then !(P7.adj 0 b) else P7.adj 0 b
             else if px == 0 then !(lookupBit 4 x)
             else !(P7.adj 0 px)
         | _, _ =>
-            let px := parts ⟨x.val, by omega⟩
-            let py := parts ⟨y.val, by omega⟩
+            let px := parts5 x
+            let py := parts5 y
             if px == py then lookupBit x y else P7.adj px py
       else
         match y, x with
         | 0, 1 => P7.adj a b
         | _, 4 =>
-            let py := parts ⟨y.val, by omega⟩
+            let py := parts5 y
             if y.val == 0 then if isClean then P7.adj 0 a else !(P7.adj 0 a)
             else if y.val == 1 && bothInN then if isClean then P7.adj 0 b else !(P7.adj 0 b)
             else if py == 0 then lookupBit 4 y
             else P7.adj 0 py
         | _, _ =>
-            let py := parts ⟨y.val, by omega⟩
-            let px := parts ⟨x.val, by omega⟩
+            let py := parts5 y
+            let px := parts5 x
             if py == px then !(lookupBit y x) else P7.adj px py
     let t1 : Int := if isT11Fn (mkAdj false) then 1 else 0
     let c1 : Int := if isT11Fn (mkAdj true) then 1 else 0
@@ -425,6 +473,7 @@ def badArcWeightAt (a b c d : Fin 7) (bothInN : Bool) : Nat :=
   let nMasks := 1 <<< freeSlots.length
   (List.range nMasks).foldl (fun acc m => max acc (evalMask m)) 0
 
+set_option maxHeartbeats 1600000 in
 theorem badArcWeight_sum_le_32 :
     (List.finRange 7).all (fun a =>
       if a == 0 then true else
@@ -484,6 +533,9 @@ theorem simFlip_nonrainbow_2111 :
        isT11Fn adj = true →
          (((d = 3 ∧ f = 4) ∨ (d = 4 ∧ f = 3)) ∧ eBit = true) ∨
          (((d = 2 ∧ f = 4) ∨ (d = 4 ∧ f = 2) ∨ (d = 5 ∧ f = 6) ∨ (d = 6 ∧ f = 5)) ∧ eBit = false)) := by
+  intro c d f eBit hd0 hd1 hf0 hf1 hdf
+  dsimp only
+  revert d f eBit hd0 hd1 hf0 hf1 hdf
   decide +kernel
 
 theorem simFlip_nonrainbow_221 :
@@ -613,6 +665,7 @@ def twoPathCanT11 (a b c d f : Fin 7) : Bool :=
           | _, _ => if parts y == parts x then !(lookupBit y x) else P7.adj (parts x) (parts y)
       isT11Fn adj
 
+set_option maxHeartbeats 1600000 in
 theorem twoPathCanT11_count_le_27 :
     (List.finRange 7).all (fun a =>
       (List.finRange 7).all (fun b =>
@@ -629,7 +682,8 @@ theorem twoPathCanT11_count_le_27 :
 
 lemma foldl_add_finRange7 (f : Fin 7 → Nat) (init : Nat) :
     (List.finRange 7).foldl (fun acc x => acc + f x) init = init + ∑ x : Fin 7, f x := by
-  simp only [List.finRange, Fin.sum_univ_seven]
+  change ([0, 1, 2, 3, 4, 5, 6] : List (Fin 7)).foldl (fun acc x => acc + f x) init = init + ∑ x : Fin 7, f x
+  rw [Fin.sum_univ_seven]
   simp only [List.foldl_cons, List.foldl_nil]
   omega
 
@@ -809,33 +863,34 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
     fun x y hm => packSlotMask_lookup adjT freeSlots hnodup x y hm
   have hp7_anti : ∀ i j : Fin 7, i ≠ j → P7.adj j i = !(P7.adj i j) := fun i j hij =>
     P7.total j i (Ne.symm hij)
+  let parts5 : Fin 5 → Fin 7 | 0 => a | 1 => b | 2 => c | 3 => d | 4 => 0
   have hmk_eq : ∀ (isClean : Bool) (x y : Fin 5),
       (if x == y then false
        else if x.val < y.val then
          match x, y with
          | 0, 1 => !(P7.adj a b)
          | _, 4 =>
-             let px := parts ⟨x.val, by omega⟩
+             let px := parts5 x
              if x.val == 0 then if isClean then !(P7.adj 0 a) else P7.adj 0 a
              else if x.val == 1 && bothInN then if isClean then !(P7.adj 0 b) else P7.adj 0 b
              else if px == 0 then !(lookupSlotBit freeSlots mask 4 x)
              else !(P7.adj 0 px)
          | _, _ =>
-             let px := parts ⟨x.val, by omega⟩
-             let py := parts ⟨y.val, by omega⟩
+             let px := parts5 x
+             let py := parts5 y
              if px == py then lookupSlotBit freeSlots mask x y else P7.adj px py
        else
          match y, x with
          | 0, 1 => P7.adj a b
          | _, 4 =>
-             let py := parts ⟨y.val, by omega⟩
+             let py := parts5 y
              if y.val == 0 then if isClean then P7.adj 0 a else !(P7.adj 0 a)
              else if y.val == 1 && bothInN then if isClean then P7.adj 0 b else !(P7.adj 0 b)
              else if py == 0 then lookupSlotBit freeSlots mask 4 y
              else P7.adj 0 py
          | _, _ =>
-             let py := parts ⟨y.val, by omega⟩
-             let px := parts ⟨x.val, by omega⟩
+             let py := parts5 y
+             let px := parts5 x
              if py == px then !(lookupSlotBit freeSlots mask y x) else P7.adj px py) =
       (if isClean then adjC x y else adjT x y) := by
     intro isClean x y
@@ -851,15 +906,20 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
           (if isClean then adjC ⟨u.val, by omega⟩ ⟨v.val, by omega⟩ else adjT ⟨u.val, by omega⟩ ⟨v.val, by omega⟩) := by
       intro u v huv hne01 hmem
       have hc := hcross u v huv hne01
+      dsimp only at hc
       by_cases hp : parts u = parts v
       · have hbeq : (parts u == parts v) = true := beq_iff_eq.mpr hp
         have hisF : isFree (⟨u.val, by omega⟩, ⟨v.val, by omega⟩) = true := by
           fin_cases u <;> fin_cases v <;> simp [isFree, parts, hbeq] at huv hne01 ⊢
         rw [hbeq, if_pos rfl, hxy_pair _ _ hmem hisF]
-        cases isClean <;> simp [hc.2 hp]
+        cases isClean
+        · rfl
+        · exact (hc.2 hp).symm
       · have hbeq : (parts u == parts v) = false := beq_false_of_ne hp
         rw [hbeq, if_neg (by simp)]
-        cases isClean <;> simp [(hc.1 hp).1, (hc.1 hp).2]
+        cases isClean
+        · exact ((hc.1 hp).1).symm
+        · exact ((hc.1 hp).2).symm
     have hcross_vu : ∀ (u v : Fin 4) (huv : u.val < v.val) (hne01 : ¬ (u = 0 ∧ v = 1))
         (hmem : (⟨u.val, by omega⟩, ⟨v.val, by omega⟩) ∈ candSlots),
         (if parts u == parts v then !(lookupSlotBit freeSlots mask ⟨u.val, by omega⟩ ⟨v.val, by omega⟩) else P7.adj (parts v) (parts u)) =
@@ -881,9 +941,10 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
         · rw [hT_anti _ _ hne_uv]; simp [h1]
         · rw [hC_anti _ _ hne_uv]; simp [h1]
     fin_cases x <;> fin_cases y
+    all_goals dsimp only [parts5]
     all_goals first
-      | (simp [hT_irrefl, hC_irrefl])
-      | (simp [h01T, h01C]; cases isClean <;> rfl)
+      | (simp only [Fin.reduceBEq, ↓reduceIte, hT_irrefl, hC_irrefl]; cases isClean <;> rfl)
+      | (simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte, Fin.reduceLT, h01T, h01C]; cases isClean <;> rfl)
       | (simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte, Fin.reduceLT];
          have := hT_anti 0 1 (by decide); have := hC_anti 0 1 (by decide);
          cases isClean <;> simp [h01T, h01C, this])
@@ -1029,11 +1090,12 @@ lemma twoPathCanT11_of_adj (a b c d f : Fin 7) (adjT : Fin 5 → Fin 5 → Bool)
       hlook 1 2 (List.mem_filter.mpr ⟨by decide, by simp [isFree]⟩)
     funext x y
     fin_cases x <;> fin_cases y
+    all_goals simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte, Fin.reduceLT]
     all_goals first
       | (simp [hIrrefl])
-      | (simp [h01])
-      | (simp [h02])
-      | (simp [h12])
+      | (exact h01.symm)
+      | (exact h02.symm)
+      | (exact h12)
       | (simp [hAnti 0 1 (by decide), h01])
       | (simp [hAnti 0 2 (by decide), h02])
       | (simp [hAnti 1 2 (by decide), h12])
@@ -1120,6 +1182,7 @@ def twoPathTotalWeight (a b c d f : Fin 7) : Nat :=
   else
     if twoPathCanT11 a b c d f then 1 else 0
 
+set_option maxHeartbeats 1600000 in
 theorem twoPathTotalWeight_count_le_43 :
     (List.finRange 7).all (fun a =>
       (List.finRange 7).all (fun b =>
