@@ -991,8 +991,8 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
           | exact hnot_T a b hab
           | (by_cases hf : f = r <;> [simp [hf, e24, r, f]; simp [hf, r, f, hclean_q a c haS hcS (by dsimp [r, f]; exact Ne.symm hf) (hne_pair _ _ haS hcS (Or.inl ⟨hau, haw⟩))]])
           | (by_cases hf : f = r <;> [simp [hf, e24, r, f, hnot_T a c hac]; simp [hf, r, f, hclean_q c a hcS haS (by dsimp [r, f]; exact hf) (hne_pair _ _ hcS haS (Or.inl ⟨hcu, hcw⟩))]])
-          | (by_cases hf : f = r <;> [simp [hf, e34, r, f]; simp [hf, r, f, hqab, hclean_q b c hbS hcS (by rw [← hqab]; exact Ne.symm hf) (hne_pair _ _ hbS hcS (Or.inl ⟨hbu, hbw⟩))]])
-          | (by_cases hf : f = r <;> [simp [hf, e34, r, f, hnot_T b c hbc]; simp [hf, r, f, hqab, hclean_q c b hcS hbS (by rw [← hqab]; exact hf) (hne_pair _ _ hcS hbS (Or.inl ⟨hcu, hcw⟩))]])
+          | (by_cases hf : f = r <;> [simp [hf, e34]; (rw [if_neg hf]; simpa [r, f, hqab] using hclean_q b c hbS hcS (by rw [← hqab]; exact Ne.symm hf) (hne_pair _ _ hbS hcS (Or.inl ⟨hbu, hbw⟩)))])
+          | (by_cases hf : f = r <;> [simp [hf, e34, hnot_T b c hbc]; (rw [if_neg hf]; simpa [r, f, hqab] using hclean_q c b hcS hbS (by rw [← hqab]; exact hf) (hne_pair _ _ hcS hbS (Or.inl ⟨hcu, hcw⟩)))])
           | (by_cases hf : f = 0 <;> [simp [hf, e24, r, hqa0.symm]; simp [hf, f, hclean_q u c huS hcS (by rw [hqu]; exact Ne.symm hf) (hne_pair _ _ huS hcS (Or.inr ⟨hcu, hcw⟩)), hqu]])
           | (by_cases hf : f = 0 <;> [simp [hf, e24, r, hqa0.symm, hnot_T u c (Ne.symm hcu)]; simp [hf, f, hclean_q c u hcS huS (by rw [hqu]; exact hf) (hne_pair _ _ hcS huS (Or.inl ⟨hcu, hcw⟩)), hqu]])
           | (by_cases hf : f = 1 <;> [simp [hf, e24, r, hqa1.symm]; simp [hf, f, hclean_q w c hwS hcS (by rw [hqw]; exact Ne.symm hf) (hne_pair _ _ hwS hcS (Or.inr ⟨hcu, hcw⟩)), hqw]])
@@ -2084,8 +2084,10 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
       have hScard := (Finset.mem_powersetCard.mp hS5).2
       have hdisj_nn : (0 : ℝ) ≤ 2 * ((disjPairsIn S).card : ℝ) := by positivity
       have hstar_nn : (0 : ℝ) ≤ ((star3In S).card : ℝ) := by positivity
+      have hp2W_nonneg : ∀ (u w1 w2 : Fin n), 0 ≤ p2W S u w1 w2 := fun u w1 w2 =>
+        Finset.sum_nonneg fun _ _ => div_nonneg (Nat.cast_nonneg _) (by norm_num)
       have hpath_nn : (0 : ℝ) ≤ ∑ t ∈ ordPath2 S, p2W S t.1 t.2.1 t.2.2 :=
-        Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => by positivity
+        Finset.sum_nonneg fun t _ => hp2W_nonneg t.1 t.2.1 t.2.2
       -- Helper: every pair of distinct bad edges `{e1, e2} ⊆ badIn S` is EITHER in `disjPairsIn S` OR corresponds to a unique `t ∈ ordPath2 S`!
       have hp2_ge_1_of_rain : isRain S → ∀ t ∈ ordPath2 S, (1 : ℝ) ≤ p2W S t.1 t.2.1 t.2.2 := by
         intro hrain t ht
@@ -2263,9 +2265,12 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
               have hch : Nat.choose 2 2 = 1 := by decide
               rw [hk_eq2, hch, hdisj0, zero_add] at hpairs_le; exact hpairs_le
             rcases Finset.card_pos.mp (by omega : 0 < (ordPath2 S).card) with ⟨t, ht⟩
-            have hsingle : p2W S t.1 t.2.1 t.2.2 ≤ ∑ t' ∈ ordPath2 S, p2W S t'.1 t'.2.1 t'.2.2 :=
-              Finset.single_le_sum (f := fun t' => p2W S t'.1 t'.2.1 t'.2.2)
-                (fun t' _ => Finset.sum_nonneg fun _ _ => div_nonneg (Nat.cast_nonneg _) (by norm_num)) ht
+            have hsingle : p2W S t.1 t.2.1 t.2.2 ≤ ∑ t' ∈ ordPath2 S, p2W S t'.1 t'.2.1 t'.2.2 := by
+              have h1 : ∑ t' ∈ ({t} : Finset (Fin n × Fin n × Fin n)), p2W S t'.1 t'.2.1 t'.2.2 ≤
+                  ∑ t' ∈ ordPath2 S, p2W S t'.1 t'.2.1 t'.2.2 :=
+                Finset.sum_le_sum_of_subset_of_nonneg (Finset.singleton_subset_iff.mpr ht)
+                  (fun t' _ _ => hp2W_nonneg t'.1 t'.2.1 t'.2.2)
+              simpa only [Finset.sum_singleton] using h1
             -- If `¬ T.Induces T11 S`, then `excess S = 2 - 1 + 0 = 1 ≤ p2W` by `hp2_ge_1_of_rain`!
             -- If `T.Induces T11 S`, then `p2W = 2` (since the ONLY 2 bad edges in `S` are `(t.1, t.2.1)` and `(t.1, t.2.2)`!)!
             by_cases hT11 : T.Induces T11 S
@@ -2466,9 +2471,12 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                 rw [h]; omega
               have hpath1 : 1 ≤ (ordPath2 S).card := by omega
               rcases Finset.card_pos.mp (by omega : 0 < (ordPath2 S).card) with ⟨t, ht⟩
-              have hsingle : p2W S t.1 t.2.1 t.2.2 ≤ ∑ t' ∈ ordPath2 S, p2W S t'.1 t'.2.1 t'.2.2 :=
-                Finset.single_le_sum (f := fun t' => p2W S t'.1 t'.2.1 t'.2.2)
-                  (fun t' _ => Finset.sum_nonneg fun _ _ => div_nonneg (Nat.cast_nonneg _) (by norm_num)) ht
+              have hsingle : p2W S t.1 t.2.1 t.2.2 ≤ ∑ t' ∈ ordPath2 S, p2W S t'.1 t'.2.1 t'.2.2 := by
+                have h1 : ∑ t' ∈ ({t} : Finset (Fin n × Fin n × Fin n)), p2W S t'.1 t'.2.1 t'.2.2 ≤
+                    ∑ t' ∈ ordPath2 S, p2W S t'.1 t'.2.1 t'.2.2 :=
+                  Finset.sum_le_sum_of_subset_of_nonneg (Finset.singleton_subset_iff.mpr ht)
+                    (fun t' _ _ => hp2W_nonneg t'.1 t'.2.1 t'.2.2)
+                simpa only [Finset.sum_singleton] using h1
               rcases Finset.mem_filter.mp ht with ⟨_, huS, hw1S, hw2S, hlt12, hw1B, hw2B⟩
               have hne12 : t.2.1 ≠ t.2.2 := fun h => by rw [h] at hlt12; exact lt_irrefl _ hlt12
               have hneu1 : t.1 ≠ t.2.1 := fun h => (Finset.mem_filter.mp hw1B).2.1 (by rw [h])
