@@ -855,7 +855,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
         apply Finset.eq_of_subset_of_card_le
         · intro t ht; rcases Finset.mem_image.mp ht with ⟨k, _, rfl⟩; fin_cases k <;> assumption
         · rw [hScard, Finset.card_image_of_injective _ hf5, Finset.card_fin]
-      exact ⟨hf5, (induces_T11_iff_isT11Fn T S ⟨f5, hf5⟩ himg).mp hSind⟩
+      exact ⟨hf5, (induces_T11_iff_isT11Fn T S f5 hf5 himg).mp hSind⟩
     -- First rule out ANY repeated part `r ∉ {0, 1}` among `{x, y, z}` via `simFlip_nonrainbow_other_impossible`!
     have hno_rep_out : ∀ a b c : Fin n, ({a, b, c} : Finset (Fin n)) = {x, y, z} →
         a ≠ b → a ≠ c → b ≠ c → qPart a = qPart b → qPart a ≠ 0 → qPart a ≠ 1 → False := by
@@ -1712,7 +1712,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
       apply Finset.eq_of_subset_of_card_le
       · intro t ht; rcases Finset.mem_image.mp ht with ⟨k, _, rfl⟩; fin_cases k <;> assumption
       · rw [hScard, Finset.card_image_of_injective _ hf5, Finset.card_fin]
-    have ht11 := (induces_T11_iff_isT11Fn T S ⟨f5, hf5⟩ himg).mp hT11
+    have ht11 := (induces_T11_iff_isT11Fn T S f5 hf5 himg).mp hT11
     have hq_inj : ∀ p q : Fin 5, p ≠ q → qPart (f5 p) ≠ qPart (f5 q) := fun p q hpq h =>
       hpq (hf5 (hrain (f5 p) (himg ▸ Finset.mem_image_of_mem f5 (Finset.mem_univ p))
         (f5 q) (himg ▸ Finset.mem_image_of_mem f5 (Finset.mem_univ q)) (σ.symm.injective h)))
@@ -2193,7 +2193,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                   apply Finset.eq_of_subset_of_card_le
                   · intro z hz; rcases Finset.mem_image.mp hz with ⟨k, _, rfl⟩; fin_cases k <;> assumption
                   · rw [hScard, Finset.card_image_of_injective _ hf5, Finset.card_fin]
-                have ht11 := (induces_T11_iff_isT11Fn T S ⟨f5, hf5⟩ himg).mp hT11
+                have ht11 := (induces_T11_iff_isT11Fn T S f5 hf5 himg).mp hT11
                 have hadj_eq : (T.induced f5 hf5).adj =
                     fun p q =>
                       let parts : Fin 5 → Fin 7 | 0 => part t.1 | 1 => part t.2.1 | 2 => part t.2.2 | 3 => part x | 4 => part y
@@ -2432,7 +2432,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                 apply Finset.eq_of_subset_of_card_le
                 · intro z hz; rcases Finset.mem_image.mp hz with ⟨k, _, rfl⟩; fin_cases k <;> assumption
                 · rw [hScard, Finset.card_image_of_injective _ hf5, Finset.card_fin]
-              have ht11 := (induces_T11_iff_isT11Fn T S ⟨f5, hf5⟩ himg).mp hT11
+              have ht11 := (induces_T11_iff_isT11Fn T S f5 hf5 himg).mp hT11
               have hnonRain5 : ¬ (part t.1 ≠ part t.2.1 ∧ part t.1 ≠ part t.2.2 ∧ part t.1 ≠ part x ∧ part t.1 ≠ part y ∧
                   part t.2.1 ≠ part t.2.2 ∧ part t.2.1 ≠ part x ∧ part t.2.1 ≠ part y ∧ part t.2.2 ≠ part x ∧
                   part t.2.2 ≠ part y ∧ part x ≠ part y) := by

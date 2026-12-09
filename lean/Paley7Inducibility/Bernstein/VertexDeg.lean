@@ -21,6 +21,14 @@ to the exact degree-2 Bernstein polynomials `polyFull` and `polyReor`:
 namespace Paley7Inducibility.Bernstein
 
 open Paley7Inducibility.FlagCert
+
+private lemma t211ASpecs_nodup : t211ASpecs.Nodup := by decide
+private lemma t211BSpecs_nodup : t211BSpecs.Nodup := by decide
+private lemma d4No0_nodup : (d4Specs.filter fun s => s.1 != 0).Nodup := by decide
+private lemma d4No0_finset_uniq : ∀ x ∈ d4Specs.filter (fun s => s.1 != 0),
+    ∀ y ∈ d4Specs.filter (fun s => s.1 != 0),
+    ({x.1, x.2.1, x.2.2.1, x.2.2.2.1} : Finset (Fin 7)) = {y.1, y.2.1, y.2.2.1, y.2.2.2.1} → x = y := by decide
+
 open scoped Classical
 
 lemma _root_.Paley7Inducibility.Tournament.total_cases {n : ℕ} (T : Tournament n)
@@ -75,7 +83,7 @@ theorem countT11_eq_delete_add_deg {m : ℕ} (T : Tournament (m + 1)) (v : Fin (
   let NoV := All.filter (fun S => v ∉ S)
   have hsplit : All.card = NoV.card + HasV.card := by
     have h := card_filter_add_not (s := All) (p := fun S => v ∈ S)
-    omega
+    dsimp only [HasV, NoV]; omega
   have hHasV : HasV.card = degT11 T v := by
     unfold degT11
     refine Finset.card_bij (fun S _ => S.erase v) ?_ ?_ ?_
@@ -160,7 +168,8 @@ theorem countT11_eq_delete_add_deg {m : ℕ} (T : Tournament (m + 1)) (v : Fin (
 `v` and `u ∈ V_j` (`j ≠ i`), leaving all arcs to `V_i`, `B`, and all non-`v` pairs untouched! -/
 def reorientVert {n : ℕ} (T : Tournament n) (P : PartitionStats T) (i : Fin 7) (v : Fin n) : Tournament n where
   adj a b :=
-    if a = v then
+    if a = b then false
+    else if a = v then
       match P.part b with
       | some j => if j ≠ i then P7.adj i j else T.adj a b
       | none => T.adj a b
@@ -169,18 +178,13 @@ def reorientVert {n : ℕ} (T : Tournament n) (P : PartitionStats T) (i : Fin 7)
       | some j => if j ≠ i then P7.adj j i else T.adj a b
       | none => T.adj a b
     else T.adj a b
-  irrefl a := by
-    by_cases h : a = v
-    · subst h; simp only [↓reduceIte]
-      cases P.part a with
-      | none => exact T.irrefl a
-      | some j => dsimp only; split_ifs with hj; · exact absurd rfl hj; · exact T.irrefl a
-    · simp [h, T.irrefl a]
+  irrefl a := by simp
   total a b hab := by
+    have hba : b ≠ a := Ne.symm hab
+    simp only [hab, hba, ↓reduceIte]
     by_cases ha : a = v
     · subst ha
-      have hb : b ≠ a := Ne.symm hab
-      simp only [↓reduceIte, hb]
+      simp only [↓reduceIte, hba]
       cases P.part b with
       | none => exact T.total a b hab
       | some j =>
@@ -295,7 +299,8 @@ lemma card_partOut_eq {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : PartitionSt
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn)
   unfold wReal outFrac; split_ifs with h0
   · have : (partOut T P v r).card = 0 := Nat.eq_zero_of_le_zero (by
-      have := le_trans (Finset.card_filter_le ((P.goodFiber r).erase v) (fun u => T.adj v u = true)) Finset.card_erase_le; omega)
+      have := le_trans (Finset.card_filter_le ((P.goodFiber r).erase v) (fun u => T.adj v u = true)) Finset.card_erase_le
+      unfold partOut; omega)
     simp [this, h0]
   · have hr0 : ((P.goodFiber r).card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr h0
     field_simp [hn0, hr0]
@@ -349,7 +354,7 @@ lemma discrete_jensen_c3 {α β : Type} [DecidableEq α] [DecidableEq β]
       have hc := card_filter_add_not (s := A) (p := fun a => R a b = true)
       have hneg : A.filter (fun a => ¬ R a b = true) = A.filter (fun a => R a b = false) := by
         ext a; simp
-      rw [hneg] at hc; exact_mod_cast hc
+      rw [hneg] at hc; dsimp only [d1, d0]; exact_mod_cast hc
     have hsum_d1 : (∑ b ∈ B, d1 b) = E := by
       have hcard : (∑ b ∈ B, (A.filter fun a => R a b = true).card) =
           ((A ×ˢ B).filter fun p => R p.1 p.2 = true).card := by
@@ -361,7 +366,7 @@ lemma discrete_jensen_c3 {α β : Type} [DecidableEq α] [DecidableEq β]
     have hexp : ∑ b ∈ B, d1 b * d0 b =
         (A.card : ℝ) * (∑ b ∈ B, d1 b) - ∑ b ∈ B, d1 b ^ 2 := by
       rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun b hb => by nlinarith [hsum_d b hb]
+      refine Finset.sum_congr rfl fun b hb => by have hd := hsum_d b hb; nlinarith
     have hexp2 : ∑ b ∈ B, (d1 b - (A.card : ℝ) * x) ^ 2 =
         (∑ b ∈ B, d1 b ^ 2) - 2 * ((A.card : ℝ) * x) * (∑ b ∈ B, d1 b) +
         (B.card : ℝ) * ((A.card : ℝ) * x) ^ 2 := by
@@ -406,7 +411,7 @@ def good4Set {n : ℕ} (T : Tournament n) (P : PartitionStats T) (v : Fin n) : F
     (∀ u ∈ S, ∀ w ∈ S, ∀ i j : Fin 7, P.part u = some i → P.part w = some j → i ≠ j → T.adj u w = P7.adj i j)
 
 /-- Set of bad crossing neighbors of `v` relative to target part `i` (only inside `V \ (V_i ∪ B)`). -/
-def badNeighV {n : ℕ} (T : Tournament n) (P : PartitionStats T) (i : Fin 7) (v : Fin n) : Finset (Fin n) :=
+noncomputable def badNeighV {n : ℕ} (T : Tournament n) (P : PartitionStats T) (i : Fin 7) (v : Fin n) : Finset (Fin n) :=
   ((Finset.univ : Finset (Fin n)).erase v).filter fun u =>
     match P.part u with
     | some j => j ≠ i ∧ T.adj v u ≠ P7.adj i j
@@ -421,7 +426,7 @@ lemma card_badNeighV_zero_le {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Part
     intro u hu
     rcases Finset.mem_filter.mp hu with ⟨huE, hmatch⟩
     cases hp : P.part u with
-    | none => rw [hp] at hmatch; exact False.elim hmatch
+    | none => rw [hp] at hmatch; simp at hmatch
     | some j =>
         rw [hp] at hmatch
         rcases hmatch with ⟨hj0, hne⟩
@@ -430,7 +435,8 @@ lemma card_badNeighV_zero_le {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Part
         have hne_vu : v ≠ u := Ne.symm (Finset.mem_erase.mp huE).1
         fin_cases j
         · exact absurd rfl hj0
-        · have h1 : P7.adj 0 1 = true := by decide
+        · change T.adj v u ≠ P7.adj 0 1 at hne
+          have h1 : P7.adj 0 1 = true := by decide
           rw [h1] at hne
           have hvu : T.adj v u = false := Bool.eq_false_iff.mpr hne
           have huv : T.adj u v = true := by
@@ -439,7 +445,8 @@ lemma card_badNeighV_zero_le {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Part
             · exact ht
           exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
             (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hmem_fib, huv⟩)))))
-        · have h1 : P7.adj 0 2 = true := by decide
+        · change T.adj v u ≠ P7.adj 0 2 at hne
+          have h1 : P7.adj 0 2 = true := by decide
           rw [h1] at hne
           have huv : T.adj u v = true := by
             rcases T.total_cases v u hne_vu with ⟨ht, _⟩ | ⟨_, ht⟩
@@ -447,12 +454,14 @@ lemma card_badNeighV_zero_le {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Part
             · exact ht
           exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
             (Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hmem_fib, huv⟩)))))
-        · have h1 : P7.adj 0 3 = false := by decide
+        · change T.adj v u ≠ P7.adj 0 3 at hne
+          have h1 : P7.adj 0 3 = false := by decide
           rw [h1] at hne
           have hvu : T.adj v u = true := Bool.eq_true_of_not_eq_false hne
           exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
             (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hmem_fib, hvu⟩))))
-        · have h1 : P7.adj 0 4 = true := by decide
+        · change T.adj v u ≠ P7.adj 0 4 at hne
+          have h1 : P7.adj 0 4 = true := by decide
           rw [h1] at hne
           have huv : T.adj u v = true := by
             rcases T.total_cases v u hne_vu with ⟨ht, _⟩ | ⟨_, ht⟩
@@ -460,11 +469,13 @@ lemma card_badNeighV_zero_le {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Part
             · exact ht
           exact Finset.mem_union_left _ (Finset.mem_union_left _
             (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hmem_fib, huv⟩)))
-        · have h1 : P7.adj 0 5 = false := by decide
+        · change T.adj v u ≠ P7.adj 0 5 at hne
+          have h1 : P7.adj 0 5 = false := by decide
           rw [h1] at hne
           have hvu : T.adj v u = true := Bool.eq_true_of_not_eq_false hne
           exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hmem_fib, hvu⟩))
-        · have h1 : P7.adj 0 6 = false := by decide
+        · change T.adj v u ≠ P7.adj 0 6 at hne
+          have h1 : P7.adj 0 6 = false := by decide
           rw [h1] at hne
           have hvu : T.adj v u = true := Bool.eq_true_of_not_eq_false hne
           exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hmem_fib, hvu⟩)
@@ -510,9 +521,9 @@ lemma card_badNeighV_zero_le {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Part
 
 /-- Key helper: if a 5-vertex subset `insert v S` induces `T₁₁`, and `f : Fin 5 ↪ Fin n` enumerates
 `insert v S`, then `isT11Fn (T.induced f f.injective).adj = true`. -/
-lemma induces_T11_iff_isT11Fn {n : ℕ} (T : Tournament n) (S : Finset (Fin n)) (f : Fin 5 ↪ Fin n)
-    (himg : Finset.univ.image f = S) :
-    T.Induces T11 S ↔ isT11Fn (T.induced f f.injective).adj = true := by
+lemma induces_T11_iff_isT11Fn {n : ℕ} (T : Tournament n) (S : Finset (Fin n)) (f : Fin 5 → Fin n)
+    (hf : Function.Injective f) (himg : Finset.univ.image f = S) :
+    T.Induces T11 S ↔ isT11Fn (T.induced f hf).adj = true := by
   rw [isT11Fn_iff]
   unfold Tournament.Induces Tournament.IsIso Tournament.IsEmb
   constructor
@@ -527,7 +538,7 @@ lemma induces_T11_iff_isT11Fn {n : ℕ} (T : Tournament n) (S : Finset (Fin n)) 
     change T11.adj a b = T.adj (f (φ a)) (f (φ b))
     rw [hφ a, hφ b, hg_adj a b]
   · rintro ⟨φ, hφ⟩
-    refine ⟨f ∘ φ, ⟨f.injective.comp φ.injective, fun a b => hφ a b⟩, ?_⟩
+    refine ⟨f ∘ φ, ⟨hf.comp φ.injective, fun a b => hφ a b⟩, ?_⟩
     have hφ_img : Finset.univ.image φ = Finset.univ := by
       ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and, iff_true]
       exact ⟨φ.symm x, φ.apply_symm_apply x⟩
@@ -681,7 +692,7 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
               · exact ⟨1, rfl⟩
               · exact ⟨2, rfl⟩
               · exact ⟨3, rfl⟩
-          have ht11 := (induces_T11_iff_isT11Fn T (insert v S) ⟨f5, hf5_inj⟩ hf5_img).mp hSind
+          have ht11 := (induces_T11_iff_isT11Fn T (insert v S) f5 hf5_inj hf5_img).mp hSind
           have hadj_eq : (T.induced f5 hf5_inj).adj =
               fun a b =>
                 if a == b then false
@@ -746,7 +757,7 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
       24 * ((G40 r).card : ℝ) ≤ (n : ℝ) ^ 4 * (if omitR0 ∧ r = 0 then 0 else 4 * w r ^ 4 * p r * (1 - p r)) := by
     intro r
     by_cases homit : omitR0 = true ∧ r = 0
-    · simp only [homit, and_self, ↓reduceIte, mul_zero]
+    · simp only [homit.1, homit.2, and_self, ↓reduceIte, mul_zero]
       have hemp : G40 r = ∅ := by
         rw [Finset.eq_empty_iff_forall_notMem]; intro S hS
         have h4 := (Finset.mem_filter.mp hS).2
@@ -921,7 +932,7 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
             · exact ⟨1, rfl⟩
             · exact ⟨2, rfl⟩
             · exact ⟨3, rfl⟩
-        have ht11 := (induces_T11_iff_isT11Fn T (insert v S) ⟨f5, hf5_inj⟩ hf5_img).mp hSind
+        have ht11 := (induces_T11_iff_isT11Fn T (insert v S) f5 hf5_inj hf5_img).mp hSind
         have hnot : ∀ a b : Fin n, a ≠ b → T.adj b a = !(T.adj a b) := fun a b hab => by
           rcases T.total_cases a b hab with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [h1, h2]
         have hadj_eq : (T.induced f5 hf5_inj).adj =
@@ -1058,7 +1069,8 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
         rw [hEp]; exact mul_le_mul_of_nonneg_left hEm (sq_nonneg _)
       have h3 : ((partIn T P v r2).card : ℝ) * ((Ep.card : ℝ) ^ 2 * (Em.card : ℝ)) ≤
           ((n : ℝ) * w r2 * (1 - p r2)) * (((n : ℝ) * w r * p r) ^ 2 * ((n : ℝ) * w r * (1 - p r))) :=
-        mul_le_mul hz h2 (by positivity) (by nlinarith [hpr2.2])
+        mul_le_mul hz h2 (mul_nonneg (sq_nonneg _) (Nat.cast_nonneg _))
+          (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) hwr2_nn) (by linarith [hpr2.2]))
       have h4 := mul_le_mul_of_nonneg_right h3 hxnn
       linarith [show ((n : ℝ) * w r2 * (1 - p r2)) * (((n : ℝ) * w r * p r) ^ 2 * ((n : ℝ) * w r * (1 - p r))) * (x r * (1 - x r)) =
         (n : ℝ) ^ 4 * (w r ^ 3 * w r2 * (p r ^ 2 * (1 - p r) * (1 - p r2)) * (x r * (1 - x r))) by ring]
@@ -1120,7 +1132,7 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
             · exact ⟨1, rfl⟩
             · exact ⟨2, rfl⟩
             · exact ⟨3, rfl⟩
-        have ht11 := (induces_T11_iff_isT11Fn T (insert v S) ⟨f5, hf5_inj⟩ hf5_img).mp hSind
+        have ht11 := (induces_T11_iff_isT11Fn T (insert v S) f5 hf5_inj hf5_img).mp hSind
         have hnot : ∀ a b : Fin n, a ≠ b → T.adj b a = !(T.adj a b) := fun a b hab => by
           rcases T.total_cases a b hab with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [h1, h2]
         have hadj_eq : (T.induced f5 hf5_inj).adj =
@@ -1235,7 +1247,7 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
             ∑ u1 ∈ Ep, ((Em.filter fun u => T.adj u1 u = true).card : ℝ) * ((Em.filter fun u => T.adj u u1 = true).card : ℝ) := by
           exact_mod_cast hcard
         refine le_trans h1 (le_of_eq ?_); congr 1
-        refine Finset.sum_congr rfl fun u1 hu1 => ?_; congr 1; congr 1
+        refine Finset.sum_congr rfl fun u1 hu1 => ?_; congr 3
         ext u; simp only [Finset.mem_filter]
         refine and_congr_right fun hu => ?_
         have hne_u : u1 ≠ u := fun h => (Finset.disjoint_left.mp (partOut_disjoint_partIn T P v r) hu1 (h ▸ hu))
@@ -1253,6 +1265,7 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
       have hdens_x : (if Em.card * Ep.card = 0 then (0 : ℝ) else
           (((Em ×ˢ Ep).filter fun p => T.adj p.2 p.1 = true).card : ℝ) / ((Em.card * Ep.card : ℕ) : ℝ)) = x r := by
         unfold x crossFrac; rw [mul_comm Em.card Ep.card, hdens_eq]
+      dsimp only at hjens
       rw [hdens_x] at hjens
       have hEp := card_partOut_eq hn T P v r
       have hEm := card_partIn_le hn T P v r
@@ -1344,8 +1357,8 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
         have hk01 : k0 ≠ k1 := fun h => hu01 (hk0.symm.trans (h ▸ hk1))
         let M : Finset (Fin 5) := {k0, k1}
         have hMcard : M.card = 2 := Finset.card_pair hk01
-        have hmod : ∀ x ∈ M, ∀ y ∈ M, ∀ z : Fin 5, z ∉ M → T11.adj x z = T11.adj y z := by
-          intro x hx y hy z hz
+        have hmod : IsModule T11 M := by
+          intro z hz x hx y hy
           have hx' : f x = u0 ∨ f x = u1 := by simp [M] at hx; rcases hx with rfl | rfl <;> simp [hk0, hk1]
           have hy' : f y = u0 ∨ f y = u1 := by simp [M] at hy; rcases hy with rfl | rfl <;> simp [hk0, hk1]
           have hz_ne : f z ≠ u0 ∧ f z ≠ u1 :=
@@ -1354,9 +1367,14 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
           have hz_in : f z ∈ insert v S := hf_img ▸ Finset.mem_image_of_mem f (Finset.mem_univ z)
           have hS_eq : ({u0, u1, ua, ub} : Finset (Fin n)) = S := by
             apply Finset.eq_of_subset_of_card_le
-            · intro w hw; simp at hw; rcases hw with rfl | rfl | rfl | rfl <;> exact ‹_›
+            · intro w hw; simp at hw
+              rcases hw with rfl | rfl | rfl | rfl
+              · exact hmu0.1
+              · exact hmu1.1
+              · exact hma.1
+              · exact hmb.1
             · rw [hScard]; simp [hu01, hne_u.1, hne_u.2.1, hne_u.2.2.1, hne_u.2.2.2.1, hne_u.2.2.2.2]
-          rw [hf_adj x z, hf_adj y z]
+          rw [hf_adj z x, hf_adj z y]
           have hfz_cases : f z = v ∨ f z = ua ∨ f z = ub := by
             rw [← hS_eq] at hz_in; simp at hz_in
             rcases hz_in with h | h | h | h | h
@@ -1365,20 +1383,18 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
             · exact absurd h hz_ne.2
             · exact Or.inr (Or.inl h)
             · exact Or.inr (Or.inr h)
-          have hnot : ∀ p1 p2 : Fin n, p1 ≠ p2 → T.adj p2 p1 = !(T.adj p1 p2) := fun p1 p2 h => by
-            rcases T.total_cases p1 p2 h with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;> simp [a1, a2]
           rcases hx' with hx0 | hx1 <;> rcases hy' with hy0 | hy1
           · rw [hx0, hy0]
           · rw [hx0, hy1]
             rcases hfz_cases with hvz | haz | hbz
-            · rw [hvz, hnot v u0 (Ne.symm hne_v.1), hnot v u1 (Ne.symm hne_v.2.1), heq]
-            · rw [haz, hSclean u0 hmu0.1 ua hma.1 r a hmu0.2 hma.2 hra, hSclean u1 hmu1.1 ua hma.1 r a hmu1.2 hma.2 hra]
-            · rw [hbz, hSclean u0 hmu0.1 ub hmb.1 r b_ hmu0.2 hmb.2 hrb, hSclean u1 hmu1.1 ub hmb.1 r b_ hmu1.2 hmb.2 hrb]
+            · rw [hvz, heq]
+            · rw [haz, hSclean ua hma.1 u0 hmu0.1 a r hma.2 hmu0.2 (Ne.symm hra), hSclean ua hma.1 u1 hmu1.1 a r hma.2 hmu1.2 (Ne.symm hra)]
+            · rw [hbz, hSclean ub hmb.1 u0 hmu0.1 b_ r hmb.2 hmu0.2 (Ne.symm hrb), hSclean ub hmb.1 u1 hmu1.1 b_ r hmb.2 hmu1.2 (Ne.symm hrb)]
           · rw [hx1, hy0]
             rcases hfz_cases with hvz | haz | hbz
-            · rw [hvz, hnot v u0 (Ne.symm hne_v.1), hnot v u1 (Ne.symm hne_v.2.1), heq]
-            · rw [haz, hSclean u0 hmu0.1 ua hma.1 r a hmu0.2 hma.2 hra, hSclean u1 hmu1.1 ua hma.1 r a hmu1.2 hma.2 hra]
-            · rw [hbz, hSclean u0 hmu0.1 ub hmb.1 r b_ hmu0.2 hmb.2 hrb, hSclean u1 hmu1.1 ub hmb.1 r b_ hmu1.2 hmb.2 hrb]
+            · rw [hvz, heq]
+            · rw [haz, hSclean ua hma.1 u0 hmu0.1 a r hma.2 hmu0.2 (Ne.symm hra), hSclean ua hma.1 u1 hmu1.1 a r hma.2 hmu1.2 (Ne.symm hra)]
+            · rw [hbz, hSclean ub hmb.1 u0 hmu0.1 b_ r hmb.2 hmu0.2 (Ne.symm hrb), hSclean ub hmb.1 u1 hmu1.1 b_ r hmb.2 hmu1.2 (Ne.symm hrb)]
           · rw [hx1, hy1]
         have htriv := T11_prime M hmod
         omega
@@ -1398,7 +1414,12 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
                   exact absurd hxy hne_v.2.2.2 | exact absurd hxy.symm hne_v.2.2.2
       have hS_eq : ({u0, u1, ua, ub} : Finset (Fin n)) = S := by
         apply Finset.eq_of_subset_of_card_le
-        · intro w hw; simp at hw; rcases hw with rfl | rfl | rfl | rfl <;> exact ‹_›
+        · intro w hw; simp at hw
+          rcases hw with rfl | rfl | rfl | rfl
+          · exact hmu0.1
+          · exact hmu1.1
+          · exact hma.1
+          · exact hmb.1
         · rw [hScard]; simp [hu01, hne_u.1, hne_u.2.1, hne_u.2.2.1, hne_u.2.2.2.1, hne_u.2.2.2.2]
       have hf5_img : Finset.univ.image f5 = insert v S := by
         rw [← hS_eq]; ext u; simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_singleton]
@@ -1410,7 +1431,7 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
           · exact ⟨1, rfl⟩
           · exact ⟨2, rfl⟩
           · exact ⟨3, rfl⟩
-      have ht11 := (induces_T11_iff_isT11Fn T (insert v S) ⟨f5, hf5_inj⟩ hf5_img).mp hSind
+      have ht11 := (induces_T11_iff_isT11Fn T (insert v S) f5 hf5_inj hf5_img).mp hSind
       have hnot : ∀ p1 p2 : Fin n, p1 ≠ p2 → T.adj p2 p1 = !(T.adj p1 p2) := fun p1 p2 h => by
         rcases T.total_cases p1 p2 h with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;> simp [a1, a2]
       let ba := T.adj v ua; let bb := T.adj v ub; let isA := T.adj v u0
@@ -1497,7 +1518,8 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
       rw [hx_eq]
       have hxr := crossFrac_mem_Icc T P v r
       have h1 : (Ep.card : ℝ) * (Em.card : ℝ) ≤ ((n : ℝ) * w r * p r) * ((n : ℝ) * w r * (1 - p r)) := by
-        rw [hEp]; exact mul_le_mul_of_nonneg_left hEm (by positivity)
+        rw [hEp]; exact mul_le_mul_of_nonneg_left hEm
+          (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))) (outFrac_mem_Icc T P v r).1)
       have h2 := mul_le_mul_of_nonneg_right h1 hxr.1
       linarith [show ((n : ℝ) * w r * p r) * ((n : ℝ) * w r * (1 - p r)) * x r =
         (n : ℝ) ^ 2 * w r ^ 2 * (p r * (1 - p r)) * x r by ring]
@@ -1533,7 +1555,8 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
       rw [hx_eq]
       have hxr := crossFrac_mem_Icc T P v r
       have h1 : (Ep.card : ℝ) * (Em.card : ℝ) ≤ ((n : ℝ) * w r * p r) * ((n : ℝ) * w r * (1 - p r)) := by
-        rw [hEp]; exact mul_le_mul_of_nonneg_left hEm (by positivity)
+        rw [hEp]; exact mul_le_mul_of_nonneg_left hEm
+          (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))) (outFrac_mem_Icc T P v r).1)
       have h2 := mul_le_mul_of_nonneg_right h1 (by linarith [hxr.2] : 0 ≤ 1 - x r)
       linarith [show ((n : ℝ) * w r * p r) * ((n : ℝ) * w r * (1 - p r)) * (1 - x r) =
         (n : ℝ) ^ 2 * w r ^ 2 * (p r * (1 - p r)) * (1 - x r) by ring]
@@ -1574,11 +1597,12 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
             exact_mod_cast hle
           have hba := hfibB a ba; have hbb := hfibB b_ bb
           have hnn1 : 0 ≤ (n : ℝ) ^ 2 * w r ^ 2 * (p r * (1 - p r)) * x r := by
-            have := outFrac_mem_Icc T P v r; have := crossFrac_mem_Icc T P v r; have : 0 ≤ w r := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-            nlinarith
+            have hpr := outFrac_mem_Icc T P v r; have hxr := crossFrac_mem_Icc T P v r
+            exact mul_nonneg (mul_nonneg (mul_nonneg (sq_nonneg _) (sq_nonneg _)) (mul_nonneg hpr.1 (by linarith [hpr.2]))) hxr.1
           have hnn2 : 0 ≤ (n : ℝ) * w a * bitFacR p a ba := by
-            have := outFrac_mem_Icc T P v a; have : 0 ≤ w a := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-            unfold bitFacR; split_ifs <;> nlinarith
+            have hpa := outFrac_mem_Icc T P v a
+            have hwa : 0 ≤ w a := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+            exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) hwa) (by unfold bitFacR; split_ifs; exact hpa.1; linarith [hpa.2])
           have h1 := mul_le_mul hPA hba (Nat.cast_nonneg _) hnn1
           have h2 := mul_le_mul h1 hbb (Nat.cast_nonneg _) (mul_nonneg hnn1 hnn2)
           linarith [show ((n : ℝ) ^ 2 * w r ^ 2 * (p r * (1 - p r)) * x r) * ((n : ℝ) * w a * bitFacR p a ba) * ((n : ℝ) * w b_ * bitFacR p b_ bb) =
@@ -1592,19 +1616,20 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
             exact_mod_cast hle
           have hba := hfibB a ba; have hbb := hfibB b_ bb
           have hnn1 : 0 ≤ (n : ℝ) ^ 2 * w r ^ 2 * (p r * (1 - p r)) * (1 - x r) := by
-            have := outFrac_mem_Icc T P v r; have := crossFrac_mem_Icc T P v r; have : 0 ≤ w r := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-            nlinarith
+            have hpr := outFrac_mem_Icc T P v r; have hxr := crossFrac_mem_Icc T P v r
+            exact mul_nonneg (mul_nonneg (mul_nonneg (sq_nonneg _) (sq_nonneg _)) (mul_nonneg hpr.1 (by linarith [hpr.2]))) (by linarith [hxr.2])
           have hnn2 : 0 ≤ (n : ℝ) * w a * bitFacR p a ba := by
-            have := outFrac_mem_Icc T P v a; have : 0 ≤ w a := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-            unfold bitFacR; split_ifs <;> nlinarith
+            have hpa := outFrac_mem_Icc T P v a
+            have hwa : 0 ≤ w a := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+            exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) hwa) (by unfold bitFacR; split_ifs; exact hpa.1; linarith [hpa.2])
           have h1 := mul_le_mul hPB hba (Nat.cast_nonneg _) hnn1
           have h2 := mul_le_mul h1 hbb (Nat.cast_nonneg _) (mul_nonneg hnn1 hnn2)
           linarith [show ((n : ℝ) ^ 2 * w r ^ 2 * (p r * (1 - p r)) * (1 - x r)) * ((n : ℝ) * w a * bitFacR p a ba) * ((n : ℝ) * w b_ * bitFacR p b_ bb) =
             (n : ℝ) ^ 4 * (w r ^ 2 * w a * w b_ * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r)) by ring]
         · exact le_refl 0
     -- Match the `(ba, bb)` sum against the `t211ASpecs` / `t211BSpecs` `List.sum` (each `(r, a, b_, ba, bb)` appears at most once, nodup by `decide`!)
-    have hnodupA : t211ASpecs.Nodup := by decide
-    have hnodupB : t211BSpecs.Nodup := by decide
+    have hnodupA : t211ASpecs.Nodup := t211ASpecs_nodup
+    have hnodupB : t211BSpecs.Nodup := t211BSpecs_nodup
     have hmatch_list : ∀ (L : List (Fin 7 × Fin 7 × Fin 7 × Bool × Bool)), L.Nodup →
         ∀ (F : Bool → Bool → ℝ),
         (∑ ba : Bool, ∑ bb : Bool, if (r, a, b_, ba, bb) ∈ L then F ba bb else 0) =
@@ -1622,11 +1647,13 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
               (if (r, a, b_, ba, bb) ∈ tl then F ba bb else 0) := by
             intro ba bb
             by_cases heq : (r, a, b_, ba, bb) = (r', a', b', ba', bb')
-            · rcases Prod.mk.inj heq with ⟨rfl, hrest⟩
-              rcases Prod.mk.inj hrest with ⟨rfl, hrest⟩
-              rcases Prod.mk.inj hrest with ⟨rfl, hrest⟩
-              rcases Prod.mk.inj hrest with ⟨rfl, rfl⟩
-              simp [hnotmem]
+            · have h5 : r' = r ∧ a' = a ∧ b' = b_ ∧ ba' = ba ∧ bb' = bb := by
+                rcases Prod.mk.inj heq with ⟨h1, hrest⟩
+                rcases Prod.mk.inj hrest with ⟨h2, hrest⟩
+                rcases Prod.mk.inj hrest with ⟨h3, hrest⟩
+                rcases Prod.mk.inj hrest with ⟨h4, h5⟩
+                exact ⟨h1.symm, h2.symm, h3.symm, h4.symm, h5.symm⟩
+              simp [List.mem_cons, heq, h5, hnotmem]
             · have hne : ¬ (r' = r ∧ a' = a ∧ b' = b_ ∧ ba' = ba ∧ bb' = bb) := by
                 rintro ⟨rfl, rfl, rfl, rfl, rfl⟩; exact heq rfl
               simp [List.mem_cons, heq, hne]
@@ -1641,7 +1668,7 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
           · have : ∀ ba bb : Bool, ¬ (r' = r ∧ a' = a ∧ b' = b_ ∧ ba' = ba ∧ bb' = bb) := by
               intro ba bb h; exact h3 ⟨h.1, h.2.1, h.2.2.1⟩
             simp [h3, this]
-    rw [Finset.sum_add_distrib] at hcov_card
+    simp_rw [Finset.sum_add_distrib] at hcov_card
     have hA_eq := hmatch_list t211ASpecs hnodupA
       (fun ba bb => 24 * (n : ℝ) ^ 4 * (w r ^ 2 * w a * w b_ * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * x r))
     have hB_eq := hmatch_list t211BSpecs hnodupB
@@ -1725,7 +1752,7 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
     | nil => simp
     | cons s tl ih =>
         rcases s with ⟨r0, a0, b0, ba0, bb0⟩
-        have ho := hord _ (List.mem_cons_self _ _)
+        have ho := hord _ (List.mem_cons_self)
         have htl := ih (fun s' hs' => hord s' (List.mem_cons_of_mem _ hs'))
         simp only [List.map_cons, List.sum_cons, Finset.sum_add_distrib, htl]
         congr 1
@@ -1776,8 +1803,18 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
           24 * w r ^ 2 * w a * w b_ * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * x r).sum +
         (t211BSpecs.map fun (r, a, b_, ba, bb) =>
           24 * w r ^ 2 * w a * w b_ * (p r * (1 - p r)) * bitFacR p a ba * bitFacR p b_ bb * (1 - x r)).sum) := by
-    rw [Finset.mul_sum]
-    have h1 := Finset.sum_le_sum fun r (_ : r ∈ Finset.univ) => by
+    have h1 : 24 * (∑ r : Fin 7, ∑ a ∈ Finset.univ.erase r, ∑ b_ ∈ (Finset.univ.erase r).filter (fun b_ => a < b_), ((G211 r a b_).card : ℝ)) ≤
+        ∑ r : Fin 7, ∑ a ∈ Finset.univ.erase r, ∑ b_ ∈ (Finset.univ.erase r).filter (fun b_ => a < b_),
+          ((n : ℝ) ^ 4 * (t211ASpecs.map fun (r', a', b', ba, bb) =>
+              if r' = r ∧ a' = a ∧ b' = b_ then
+                24 * w r' ^ 2 * w a' * w b' * (p r' * (1 - p r')) * bitFacR p a' ba * bitFacR p b' bb * x r'
+              else 0).sum +
+           (n : ℝ) ^ 4 * (t211BSpecs.map fun (r', a', b', ba, bb) =>
+              if r' = r ∧ a' = a ∧ b' = b_ then
+                24 * w r' ^ 2 * w a' * w b' * (p r' * (1 - p r')) * bitFacR p a' ba * bitFacR p b' bb * (1 - x r')
+              else 0).sum) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_le_sum fun r _ => ?_
       rw [Finset.mul_sum]; refine Finset.sum_le_sum fun a ha => ?_
       rw [Finset.mul_sum]; refine Finset.sum_le_sum fun b_ hb =>
         hG211_le r a b_ (Ne.symm (Finset.mem_erase.mp ha).1)
@@ -1842,7 +1879,7 @@ lemma card_1111_goodMask_le {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
         · simp only [Finset.mem_filter]; refine and_congr_right fun hu => ?_
           have hne : v ≠ u := Ne.symm (Finset.mem_erase.mp hu).1
           rcases T.total_cases v u hne with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [h1, h2]
-        · simp
+        · simp only [Finset.mem_filter]
       simp only [Mbox, Qa, Qb, Qc, Qd, Finset.mem_product, hfib_iff]
       constructor
       · rintro ⟨⟨⟨ha1, ha2⟩, ⟨hb1, hb2⟩⟩, ⟨⟨hc1, hc2⟩, ⟨hd1, hd2⟩⟩⟩
@@ -1873,8 +1910,9 @@ lemma card_1111_goodMask_le {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
       simp only [Mbox, Finset.card_product, Nat.cast_mul]; ring
     rw [hc]
     have hbf_nn : ∀ j bit, 0 ≤ (n : ℝ) * w j * bitFacR p j bit := fun j bit => by
-      have := outFrac_mem_Icc T P v j; have : 0 ≤ w j := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-      unfold bitFacR; split_ifs <;> nlinarith
+      have hpj := outFrac_mem_Icc T P v j
+      have hwj : 0 ≤ w j := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+      exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) hwj) (by unfold bitFacR; split_ifs; exact hpj.1; linarith [hpj.2])
     have h1 := mul_le_mul (hfib_le a _) (hfib_le b_ _) (Nat.cast_nonneg _) (hbf_nn a _)
     have h2 := mul_le_mul h1 (hfib_le c _) (Nat.cast_nonneg _) (mul_nonneg (hbf_nn a _) (hbf_nn b_ _))
     have h3 := mul_le_mul h2 (hfib_le d _) (Nat.cast_nonneg _) (mul_nonneg (mul_nonneg (hbf_nn a _) (hbf_nn b_ _)) (hbf_nn c _))
@@ -1901,7 +1939,10 @@ lemma card_1111_goodMask_le {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
       have hQ : ∀ j, v ∉ P.goodFiber j → (((P.goodFiber j).erase v).card : ℝ) = (n : ℝ) * w j := by
         intro j hvj; rw [Finset.erase_eq_of_notMem hvj]; unfold w wReal
         have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn); field_simp [hn0]
-      simp only [Qa, Qb, Qc, Qd, Finset.card_product, Nat.cast_mul, hQ a hnotmem.1, hQ b_ hnotmem.2.1, hQ c hnotmem.2.2.1, hQ d hnotmem.2.2.2]
+      dsimp only [Qa, Qb, Qc, Qd]
+      rw [Finset.card_product, Finset.card_product, Finset.card_product]
+      push_cast
+      rw [hQ a hnotmem.1, hQ b_ hnotmem.2.1, hQ c hnotmem.2.2.1, hQ d hnotmem.2.2.2]
       ring
     have hcast : (Gset.card : ℝ) = ((Mbox g0).card : ℝ) + ((Mbox g1).card : ℝ) + ((Mbox g2).card : ℝ) := by exact_mod_cast hGcard
     rw [hcast, hbox_eq g0, hbox_eq g1, hbox_eq g2, hall_eq]; ring
@@ -1969,13 +2010,19 @@ theorem degT11_le_polyFull {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
         · intro uv huv
           rcases Finset.mem_filter.mp huv with ⟨hB, hlt⟩
           have hb := (Finset.mem_filter.mp hB).2
-          cases h1 : P.part uv.1 <;> cases h2 : P.part uv.2 <;> simp [h1, h2] at hb
-          rcases hb with ⟨hij, hadj⟩
-          have hne : uv.1 ≠ uv.2 := fun h => by rw [h, h2] at h1; exact hij (Option.some.inj h1.symm)
-          have hadj' : T.adj uv.2 uv.1 ≠ P7.adj _ _ := by
-            rcases T.total_cases uv.1 uv.2 hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-              rcases P7.total_cases _ _ hij with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
-          exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [h1, h2, Ne.symm hij, hadj']⟩, hlt⟩
+          cases h1 : P.part uv.1 with
+          | none => simp [h1] at hb
+          | some i =>
+            cases h2 : P.part uv.2 with
+            | none => simp [h1, h2] at hb
+            | some j =>
+              simp only [h1, h2] at hb
+              rcases hb with ⟨hij, hadj⟩
+              have hne : uv.1 ≠ uv.2 := fun h => by rw [h, h2] at h1; exact hij (Option.some.inj h1.symm)
+              have hadj' : T.adj uv.2 uv.1 ≠ P7.adj j i := by
+                rcases T.total_cases uv.1 uv.2 hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
+                  rcases P7.total_cases i j hij with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+              exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [h1, h2, Ne.symm hij, hadj']⟩, hlt⟩
         · intro p1 _ p2 _ h; rcases Prod.mk.inj h with ⟨h2, h1⟩; exact Prod.ext h1 h2
         · intro uv huv
           rcases Finset.mem_filter.mp huv with ⟨hB, hlt⟩
@@ -2107,7 +2154,7 @@ theorem degT11_le_polyFull {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
           · exact ⟨1, rfl⟩
           · exact ⟨2, rfl⟩
           · exact ⟨3, rfl⟩
-      have ht11 := (induces_T11_iff_isT11Fn T (insert v S) ⟨f5, hf5_inj⟩ hf5_img).mp hSind
+      have ht11 := (induces_T11_iff_isT11Fn T (insert v S) f5 hf5_inj hf5_img).mp hSind
       let mVal : Nat :=
         (if T.adj v (u 0) then 1 else 0) + (if T.adj v (u 1) then 2 else 0) +
         (if T.adj v (u 2) then 4 else 0) + (if T.adj v (u 3) then 8 else 0)
@@ -2135,7 +2182,7 @@ theorem degT11_le_polyFull {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
             | exact absurd rfl hxy
             | exact hSclean (u _) (huS _) (u _) (huS _) (emb _) (emb _) (hup _) (hup _) (emb.injective.ne (by decide))
             | exact (hbit _).symm
-            | exact (hnot v (u _) (Ne.symm (hu_nev _))).trans (by rw [hbit _])
+            | exact (hnot v (u _) (Ne.symm (hu_nev _))).trans (congrArg Bool.not (hbit _).symm)
       have hiff := (T11_type1111_iff_d4Specs a b_ c d ⟨mVal, hmLt⟩ hab hbc hcd).mp (by
         have hparts_eq : (fun k : Fin 4 => match k with | 0 => a | 1 => b_ | 2 => c | 3 => d) = emb := by
           funext k; fin_cases k <;> rfl
@@ -2156,7 +2203,7 @@ theorem degT11_le_polyFull {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
           Finset.mem_erase.mpr ⟨hu_nev 1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hup 1⟩⟩⟩,
          Finset.mem_product.mpr ⟨Finset.mem_erase.mpr ⟨hu_nev 2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hup 2⟩⟩,
           Finset.mem_erase.mpr ⟨hu_nev 3, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hup 3⟩⟩⟩⟩, ?_⟩, hS_eq⟩
-      unfold isGoodMask4; simp only [Bool.or_eq_true, beq_iff_eq]; exact hm_eq
+      unfold isGoodMask4; simp only [Bool.or_eq_true, beq_iff_eq]; simpa [mVal] using hm_eq
     have hfold_le : ∀ L : List (Fin 7 × Fin 7 × Fin 7 × Fin 7 × Nat × Nat × Nat),
         (L.foldr (fun s acc => Qbox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2 ∪ acc) ∅).card ≤
         (L.map fun s => (Qbox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card).sum := by
@@ -2178,7 +2225,7 @@ theorem degT11_le_polyFull {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
       | nil => simp
       | cons s tl ih =>
           rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
-          have hm := hL _ (List.mem_cons_self _ _)
+          have hm := hL _ (List.mem_cons_self)
           have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
           simp only [List.map_cons, List.sum_cons, Nat.cast_add, mul_add]
           have hq := (card_1111_goodMask_le hn T P v hm.1 hm.2.1 hm.2.2.1 g0 g1 g2
@@ -2202,7 +2249,7 @@ theorem degT11_le_polyFull {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
       calc All4.card ≤ (HitB ∪ BadArc ∪ Good).card := Finset.card_le_card hsub
         _ ≤ (HitB ∪ BadArc).card + Good.card := Finset.card_union_le _ _
         _ ≤ HitB.card + BadArc.card + Good.card := Nat.add_le_add_right (Finset.card_union_le _ _) _
-    rw [hGsplit] at hnat
+    rw [hGsplit, ← Nat.add_assoc] at hnat
     have : All4.card = degT11 T v := rfl
     rw [← this]; exact_mod_cast hnat
   unfold polyFull
@@ -2245,36 +2292,38 @@ lemma reorientVert_induces_iff_of_disjoint {n : ℕ} (T : Tournament n) (P : Par
           by_contra hne
           exact hnotin (Finset.mem_filter.mpr ⟨hSsub hu, by simp [hp, hj0, hne]⟩)
     unfold reorientVert
-    by_cases hav : a = v
-    · subst hav; simp only [↓reduceIte]
-      by_cases hbv : b = a
-      · subst hbv; cases P.part a with
-        | none => rfl
-        | some j => split_ifs with hj; · exact absurd rfl hj; · rfl
-      · have hbS : b ∈ S := (Finset.mem_insert.mp hb).resolve_left hbv
+    dsimp only
+    by_cases hab : a = b
+    · subst hab; simp [T.irrefl]
+    · simp only [hab, ↓reduceIte]
+      by_cases hav : a = v
+      · subst hav; simp only [↓reduceIte]
+        have hbS : b ∈ S := (Finset.mem_insert.mp hb).resolve_left (Ne.symm hab)
         have hnb := hnotbad b hbS
         cases hp : P.part b with
         | none => rfl
         | some j =>
             rw [hp] at hnb
+            dsimp only
             split_ifs with hj
             · exact (hnb hj).symm
             · rfl
-    · by_cases hbv : b = v
-      · subst hbv; simp only [hav, ↓reduceIte]
-        have haS : a ∈ S := (Finset.mem_insert.mp ha).resolve_left hav
-        have hnb := hnotbad a haS
-        cases hp : P.part a with
-        | none => rfl
-        | some j =>
-            rw [hp] at hnb
-            split_ifs with hj
-            · have h1 := hnb hj
-              have hne_av : v ≠ a := Ne.symm hav
-              rcases T.total_cases v a hne_av with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-                rcases P7.total_cases 0 j (Ne.symm hj) with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
-            · rfl
-      · simp [hav, hbv]
+      · by_cases hbv : b = v
+        · subst hbv; simp only [hav, ↓reduceIte]
+          have haS : a ∈ S := (Finset.mem_insert.mp ha).resolve_left hav
+          have hnb := hnotbad a haS
+          cases hp : P.part a with
+          | none => rfl
+          | some j =>
+              rw [hp] at hnb
+              dsimp only
+              split_ifs with hj
+              · have h1 := hnb hj
+                have hne_av : v ≠ a := Ne.symm hav
+                rcases T.total_cases v a hne_av with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
+                  rcases P7.total_cases 0 j (Ne.symm hj) with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+              · rfl
+        · simp [hav, hbv]
   constructor
   · rintro ⟨f, ⟨hf_inj, hf_adj⟩, hf_img⟩
     refine ⟨f, ⟨hf_inj, fun i j => ?_⟩, hf_img⟩
@@ -2299,10 +2348,10 @@ lemma reorientVert_induces_T11_of_clean_quad0 {n : ℕ} (T : Tournament n) (P : 
   have hvNot : v ∉ S := fun hv => (Finset.mem_erase.mp (hSsub hv)).1 rfl
   let pmap : Fin n → Fin 7 := fun u => if u = v then 0 else (P.part u).getD 0
   have hcard5 : (insert v S).card = 5 := by rw [Finset.card_insert_of_notMem hvNot, hScard]
-  have hpmap_inj : Set.InjOn pmap (insert v S : Set (Fin n)) := by
+  have hpmap_inj : Set.InjOn pmap ((insert v S : Finset (Fin n)) : Set (Fin n)) := by
     intro x hx y hy heq
-    have hx' := Finset.mem_insert.mp hx
-    have hy' := Finset.mem_insert.mp hy
+    have hx' := Finset.mem_insert.mp (Finset.mem_coe.mp hx)
+    have hy' := Finset.mem_insert.mp (Finset.mem_coe.mp hy)
     rcases hx' with rfl | hxS <;> rcases hy' with rfl | hyS
     · rfl
     · rcases hno0 y hyS with ⟨jy, hjy0, hpy⟩
@@ -2334,16 +2383,16 @@ lemma reorientVert_induces_T11_of_clean_quad0 {n : ℕ} (T : Tournament n) (P : 
       · exfalso; exact hab (hf_inj (ha.trans hb.symm))
       · rcases hno0 (f b) hbS with ⟨jb, hjb0, hpb⟩
         have hbv : f b ≠ v := fun h => hvNot (h ▸ hbS)
-        simp only [reorientVert, ha, ↓reduceIte, hpb, hjb0, pmap, hbv, Option.getD_some]
+        simp only [reorientVert, hf_inj.ne hab, ha, ↓reduceIte, hpb, hjb0, pmap, hbv, Option.getD_some]
       · rcases hno0 (f a) haS with ⟨ja, hja0, hpa⟩
         have hav : f a ≠ v := fun h => hvNot (h ▸ haS)
-        simp only [reorientVert, hb, hav, ↓reduceIte, hpa, hja0, pmap, Option.getD_some]
+        simp only [reorientVert, hf_inj.ne hab, hb, hav, ↓reduceIte, hpa, hja0, pmap, Option.getD_some]
       · rcases hno0 (f a) haS with ⟨ja, _, hpa⟩
         rcases hno0 (f b) hbS with ⟨jb, _, hpb⟩
         have hav : f a ≠ v := fun h => hvNot (h ▸ haS)
         have hbv : f b ≠ v := fun h => hvNot (h ▸ hbS)
         have hne_ab : ja ≠ jb := by simpa [pmap, hav, hbv, hpa, hpb] using hpne
-        simp only [reorientVert, hav, hbv, ↓reduceIte, pmap, hpa, hpb, Option.getD_some]
+        simp only [reorientVert, hf_inj.ne hab, hav, hbv, ↓reduceIte, pmap, hpa, hpb, Option.getD_some]
         exact (hSclean (f a) haS (f b) hbS ja jb hpa hpb hne_ab).symm
   · apply Finset.eq_of_subset_of_card_le
     · intro x hx; rcases Finset.mem_image.mp hx with ⟨k, _, rfl⟩; exact hfM k
@@ -2383,6 +2432,7 @@ lemma isGoodMask4_of_disjoint_badNeigh {n : ℕ} (T : Tournament n) (P : Partiti
   rw [e0, e1, e2, e3]
   exact htab _ hmem_d4 ha0 hb0 hc0 hd0
 
+set_option maxHeartbeats 1600000 in
 /-- Shared master reorientation inequality (used by BOTH `reorient_diff_le_polyReor_V` and
 `reorient_diff_le_polyReor_A`): isolates the exact `HitB_N` and `BadArc_N` remainder sums! -/
 lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : PartitionStats T) (v : Fin n) :
@@ -2451,7 +2501,12 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
     have hBad_eq : NoB.filter (fun S => ∃ u ∈ S, ∃ w ∈ S, ∃ i j : Fin 7, P.part u = some i ∧ P.part w = some j ∧ i ≠ j ∧ T.adj u w ≠ P7.adj i j) = BadArcN := by
       ext S; simp only [Finset.mem_filter, hNoB_eq, BadArcN]; tauto
     have hGood_eq : NoB.filter (fun S => ¬ ∃ u ∈ S, ∃ w ∈ S, ∃ i j : Fin 7, P.part u = some i ∧ P.part w = some j ∧ i ≠ j ∧ T.adj u w ≠ P7.adj i j) = GoodN := by
-      ext S; simp only [Finset.mem_filter, hNoB_eq, GoodN]; push_neg; tauto
+      ext S; simp only [Finset.mem_filter, hNoB_eq, GoodN]
+      constructor
+      · rintro ⟨⟨h1, h2⟩, h3⟩; refine ⟨h1, h2, fun u hu w hw i j hi hj hij => ?_⟩
+        by_contra hne; exact h3 ⟨u, hu, w, hw, i, j, hi, hj, hij, hne⟩
+      · rintro ⟨h1, h2, h3⟩; refine ⟨⟨h1, h2⟩, ?_⟩
+        rintro ⟨u, hu, w, hw, i, j, hi, hj, hij, hne⟩; exact hne (h3 u hu w hw i j hi hj hij)
     rw [hBad_eq, hGood_eq] at hsp2
     linarith
   -- Bound `HitBN`: each term `diffS S ≤ 1`
@@ -2623,7 +2678,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
           · exact ⟨1, rfl⟩
           · exact ⟨2, rfl⟩
           · exact ⟨3, rfl⟩
-      have ht11 := (induces_T11_iff_isT11Fn T (insert v S) ⟨f5, hf5_inj⟩ hf5_img).mp hSind
+      have ht11 := (induces_T11_iff_isT11Fn T (insert v S) f5 hf5_inj hf5_img).mp hSind
       let mVal : Nat :=
         (if T.adj v (u 0) then 1 else 0) + (if T.adj v (u 1) then 2 else 0) +
         (if T.adj v (u 2) then 4 else 0) + (if T.adj v (u 3) then 8 else 0)
@@ -2649,7 +2704,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
             | exact absurd rfl hxy
             | exact hSclean (u _) (huS _) (u _) (huS _) (emb _) (emb _) (hup _) (hup _) (emb.injective.ne (by decide))
             | exact (hbit _).symm
-            | exact (hnot v (u _) (Ne.symm (hu_nev _))).trans (by rw [hbit _])
+            | exact (hnot v (u _) (Ne.symm (hu_nev _))).trans (congrArg Bool.not (hbit _).symm)
       rcases (T11_type1111_iff_d4Specs a b_ c d ⟨mVal, hmLt⟩ hab hbc hcd).mp (by
         have hparts_eq : (fun k : Fin 4 => match k with | 0 => a | 1 => b_ | 2 => c | 3 => d) = emb := by
           funext k; fin_cases k <;> rfl
@@ -2671,7 +2726,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
           Finset.mem_erase.mpr ⟨hu_nev 1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hup 1⟩⟩⟩,
          Finset.mem_product.mpr ⟨Finset.mem_erase.mpr ⟨hu_nev 2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hup 2⟩⟩,
           Finset.mem_erase.mpr ⟨hu_nev 3, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hup 3⟩⟩⟩⟩, ?_⟩, hS_eq⟩
-      unfold isGoodMask4; simp only [Bool.or_eq_true, beq_iff_eq]; exact hm_eq
+      unfold isGoodMask4; simp only [Bool.or_eq_true, beq_iff_eq]; simpa [mVal] using hm_eq
     have hfold_le : ∀ L : List (Fin 7 × Fin 7 × Fin 7 × Fin 7 × Nat × Nat × Nat),
         (L.foldr (fun s acc => Qbox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2 ∪ acc) ∅).card ≤
         (L.map fun s => (Qbox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card).sum := by
@@ -2691,7 +2746,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
       | nil => simp
       | cons s tl ih =>
           rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
-          have hm := hmeta _ (hL _ (List.mem_cons_self _ _))
+          have hm := hmeta _ (hL _ (List.mem_cons_self))
           have htl := ih (fun s' hs' => hL s' (List.mem_cons_of_mem _ hs'))
           simp only [List.map_cons, List.sum_cons, Nat.cast_add, mul_add]
           have hq := (card_1111_goodMask_le hn T P v hm.1 hm.2.1 hm.2.2.1 g0 g1 g2
@@ -2904,7 +2959,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
             · exact ⟨1, rfl⟩
             · exact ⟨2, rfl⟩
             · exact ⟨3, rfl⟩
-        have ht11 := (induces_T11_iff_isT11Fn T _ ⟨f5, hf5_inj⟩ hf5_img).mp hT11
+        have ht11 := (induces_T11_iff_isT11Fn T _ f5 hf5_inj hf5_img).mp hT11
         let mVal : Nat :=
           (if T.adj v q.1.1 then 1 else 0) + (if T.adj v q.1.2 then 2 else 0) +
           (if T.adj v q.2.1 then 4 else 0) + (if T.adj v q.2.2 then 8 else 0)
@@ -2983,11 +3038,11 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
         have hopt := h1.symm.trans h2
         ext r; have := Finset.ext_iff.mp hopt (some r); simpa using this
       have huniq : ∀ x ∈ d4No0, ∀ y ∈ d4No0,
-          ({x.1, x.2.1, x.2.2.1, x.2.2.2.1} : Finset (Fin 7)) = {y.1, y.2.1, y.2.2.1, y.2.2.2.1} → x = y := by decide
+          ({x.1, x.2.1, x.2.2.1, x.2.2.2.1} : Finset (Fin 7)) = {y.1, y.2.1, y.2.2.1, y.2.2.2.1} → x = y := d4No0_finset_uniq
       exact hne (huniq _ hs1 _ hs2 hset_eq)
     -- Therefore `∑_{s ∈ d4No0} |FailGood s| ≤ |Lost|`!
     have hsum_FG_le : (d4No0.map fun s => (FailGood s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card).sum ≤ Lost.card := by
-      have hnodup : d4No0.Nodup := (by decide : d4No0.Nodup)
+      have hnodup : d4No0.Nodup := d4No0_nodup
       have hgo : ∀ L : List (Fin 7 × Fin 7 × Fin 7 × Fin 7 × Nat × Nat × Nat),
           L.Nodup → (∀ s ∈ L, s ∈ d4No0) →
           (L.map fun s => (FailGood s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card).sum =
@@ -3007,10 +3062,10 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
               | nil => intro h; simp at h
               | cons y mtl ihm =>
                   intro h; rcases Finset.mem_union.mp h with hy | hrest
-                  · exact ⟨y, List.mem_cons_self _ _, hy⟩
+                  · exact ⟨y, List.mem_cons_self, hy⟩
                   · rcases ihm hrest with ⟨x, hx, hSx⟩; exact ⟨x, List.mem_cons_of_mem _ hx, hSx⟩
             rcases hmem_ex tl hS with ⟨x, hx, hSx⟩
-            exact Finset.disjoint_right.mp (hFG_disj s (hL s (List.mem_cons_self _ _)) x (hL x (List.mem_cons_of_mem _ hx)) (fun h => hnm (h ▸ hx))) hSx
+            exact Finset.disjoint_right.mp (hFG_disj s (hL s (List.mem_cons_self)) x (hL x (List.mem_cons_of_mem _ hx)) (fun h => hnm (h ▸ hx))) hSx
       rw [hgo d4No0 hnodup (fun _ h => h)]
       apply Finset.card_le_card
       intro S hS
@@ -3021,12 +3076,12 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
         | nil => intro h; simp at h
         | cons y mtl ihm =>
             intro h; rcases Finset.mem_union.mp h with hy | hrest
-            · exact ⟨y, List.mem_cons_self _ _, hy⟩
+            · exact ⟨y, List.mem_cons_self, hy⟩
             · rcases ihm hrest with ⟨x, hx, hSx⟩; exact ⟨x, List.mem_cons_of_mem _ hx, hSx⟩
       rcases hmem_ex d4No0 hS with ⟨x, hx, hSx⟩
       exact hFG_sub x hx hSx
     -- Now relate `-(FailBox.card : ℝ) = |Gset| - |Qa × Qb × Qc × Qd|` to `(n^4)*w_a*w_b*w_c*w_d*(g0+g1+g2-1) + (0 or n^3)`!
-    have hfail_bound : ∀ s ∈ d4No0, let (a, b_, c, d, g0, g1, g2) := s
+    have hfail_bound : ∀ s ∈ d4No0, let (a, b_, c, d, g0, g1, g2) := s;
         -((FailBox a b_ c d g0 g1 g2).card : ℝ) ≤
           (n : ℝ) ^ 4 * (wReal P a * wReal P b_ * wReal P c * wReal P d *
             (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 +
@@ -3158,7 +3213,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
         intro L hL; induction L with
         | nil => simp
         | cons s tl ih =>
-            have h1 := hfail_bound s (hL s (List.mem_cons_self _ _))
+            have h1 := hfail_bound s (hL s (List.mem_cons_self))
             have h2 := ih (fun x hx => hL x (List.mem_cons_of_mem _ hx))
             rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
             simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.cast_add, Nat.cast_one]
@@ -3179,7 +3234,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
         intro L hL; induction L with
         | nil => simp
         | cons s tl ih =>
-            have h1 := hfail_card_le s (hL s (List.mem_cons_self _ _))
+            have h1 := hfail_card_le s (hL s (List.mem_cons_self))
             have h2 := ih (fun x hx => hL x (List.mem_cons_of_mem _ hx))
             rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
             simp only [List.map_cons, List.sum_cons] at h1 ⊢; omega
@@ -3220,6 +3275,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
   rw [hdeg_diff, hsum_All4N, hpart_All4N, hGood_split, hd4_split]
   linarith
 
+set_option maxHeartbeats 1600000 in
 /-- **Main Reorientation Bound on Initial Partition `V`** (trivial `8 * epsE` bound, ZERO pair-counting lemma!):
 For EVERY `n > 0`, `T : Tournament n`, `P : PartitionStats T`, `v : Fin n`, and `0 ≤ D ≤ 1/60` with
 `∀ j, wReal P j ≤ 1/7 + D`:
@@ -3261,7 +3317,7 @@ theorem reorient_diff_le_polyReor_V {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
       rcases Finset.not_disjoint_iff.mp hnotDisj with ⟨u, huS, huN⟩
       have hub : u ≠ b := by
         intro h; subst h
-        have hm := (Finset.mem_filter.mp huN).2; rw [hbB] at hm; exact False.elim hm
+        have hm := (Finset.mem_filter.mp huN).2; rw [hbB] at hm; simp at hm
       have hb_er : b ∈ S.erase u := Finset.mem_erase.mpr ⟨Ne.symm hub, hbS⟩
       refine Finset.mem_image.mpr ⟨((u, b), (S.erase u).erase b), Finset.mem_product.mpr
         ⟨Finset.mem_product.mpr ⟨huN, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbB⟩⟩,
@@ -3275,14 +3331,21 @@ theorem reorient_diff_le_polyReor_V {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
     have hch : 2 * Nat.choose n 2 ≤ n ^ 2 := by
       have h := Nat.descFactorial_eq_factorial_mul_choose n 2
       simpa [Nat.factorial] using h.symm.trans_le (Nat.descFactorial_le_pow n 2)
-    have h24 : 24 * HitBN.card ≤ 12 * N.card * P.badSet.card * n ^ 2 := by nlinarith
+    have h24 : 24 * HitBN.card ≤ 12 * N.card * P.badSet.card * n ^ 2 := by
+      calc 24 * HitBN.card ≤ 24 * (N.card * P.badSet.card * Nat.choose n 2) := Nat.mul_le_mul_left 24 hc
+        _ = 12 * N.card * P.badSet.card * (2 * Nat.choose n 2) := by ring
+        _ ≤ 12 * N.card * P.badSet.card * n ^ 2 := Nat.mul_le_mul_left _ hch
     have h24R : 24 * (HitBN.card : ℝ) ≤ 12 * (N.card : ℝ) * (P.badSet.card : ℝ) * (n : ℝ) ^ 2 := by exact_mod_cast h24
     have hNle := card_badNeighV_zero_le hn T P v hwD
     have hB_eq : (P.badSet.card : ℝ) = (P.epsB : ℝ) * (n : ℝ) := by
       unfold PartitionStats.epsB; push_cast; field_simp [ne_of_gt hn_pos]
     rw [hB_eq] at h24R
-    have hBnn : (0 : ℝ) ≤ (P.epsB : ℝ) := by unfold PartitionStats.epsB; positivity
-    nlinarith [sq_nonneg (n : ℝ)]
+    have hBnn : (0 : ℝ) ≤ (P.epsB : ℝ) := by unfold PartitionStats.epsB; push_cast; exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+    calc 24 * (HitBN.card : ℝ)
+        ≤ 12 * (N.card : ℝ) * ((P.epsB : ℝ) * (n : ℝ)) * (n : ℝ) ^ 2 := h24R
+      _ ≤ 12 * ((n : ℝ) * (1 / 7 + D) * bsSum (outFrac T P v)) * ((P.epsB : ℝ) * (n : ℝ)) * (n : ℝ) ^ 2 := by
+            gcongr
+      _ = 12 * (1 / 7 + D) * bsSum (outFrac T P v) * (P.epsB : ℝ) * (n : ℝ) ^ 4 := by ring
   -- 2. `24 * ∑_{BadArcN} (1_T - 1_T') ≤ 6 * epsE * n^4` (trivial: each term ≤ 1, `|BadArcN| ≤ |BadLt| * C(n, 2)`!)
   let BadPairs := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
     match P.part uv.1, P.part uv.2 with
@@ -3380,7 +3443,7 @@ theorem reorient_diff_le_polyReor_V {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
     have hBad4_le_Q : Bad4Sum ≤ QBad4.card := by
       -- Distinct `s ∈ d4No0` have disjoint images, and on each `s`, `q ↦ {q.1.1, q.1.2, q.2.1, q.2.2}` is injective!
       have hmeta : ∀ s ∈ d4No0, s.1 < s.2.1 ∧ s.2.1 < s.2.2.1 ∧ s.2.2.1 < s.2.2.2.1 := by decide
-      have hnodup : d4No0.Nodup := by decide
+      have hnodup : d4No0.Nodup := d4No0_nodup
       have hgo : ∀ L : List (Fin 7 × Fin 7 × Fin 7 × Fin 7 × Nat × Nat × Nat),
           L.Nodup → (∀ s ∈ L, s ∈ d4No0) →
           (L.map fun (a, b_, c, d, g0, g1, g2) =>
@@ -3399,7 +3462,7 @@ theorem reorient_diff_le_polyReor_V {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
         | cons s tl ih =>
             rcases List.nodup_cons.mp hnd with ⟨hnm, hnd_tl⟩
             rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
-            have hm := hmeta _ (hL _ (List.mem_cons_self _ _))
+            have hm := hmeta _ (hL _ (List.mem_cons_self))
             simp only [List.map_cons, List.sum_cons, List.foldr_cons]
             rw [ih hnd_tl (fun x hx => hL x (List.mem_cons_of_mem _ hx))]
             have hinj : Set.InjOn (fun q : (Fin n × Fin n) × (Fin n × Fin n) => ({q.1.1, q.1.2, q.2.1, q.2.2} : Finset (Fin n)))
@@ -3446,7 +3509,7 @@ theorem reorient_diff_le_polyReor_V {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
               | nil => intro h; simp at h
               | cons y mtl ihm =>
                   intro h; rcases Finset.mem_union.mp h with hy | hrest
-                  · refine ⟨y, List.mem_cons_self _ _, ?_⟩
+                  · refine ⟨y, List.mem_cons_self, ?_⟩
                     rcases Finset.mem_image.mp hy with ⟨q, hq, rfl⟩
                     exact Finset.mem_image.mpr ⟨q, (Finset.mem_filter.mp hq).1, rfl⟩
                   · rcases ihm hrest with ⟨x, hx, hSx⟩; exact ⟨x, List.mem_cons_of_mem _ hx, hSx⟩
@@ -3468,7 +3531,7 @@ theorem reorient_diff_le_polyReor_V {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
                 ({z1.1, z1.2.1, z1.2.2.1, z1.2.2.2.1} : Finset (Fin 7)) = {z2.1, z2.2.1, z2.2.2.1, z2.2.2.2.1} → z1 = z2 := by
               -- exact 4-tuple fields: `z.1`, `z.2.1`, `z.2.2.1`, `z.2.2.2.1`!
               decide
-            exact hnm ((huniq' _ (hL _ (List.mem_cons_self _ _)) x (hL x (List.mem_cons_of_mem _ hx)) hset_eq) ▸ hx)
+            exact hnm ((huniq' _ (hL _ (List.mem_cons_self)) x (hL x (List.mem_cons_of_mem _ hx)) hset_eq) ▸ hx)
       exact le_of_eq (hgo d4No0 hnodup (fun _ hs => hs))
     -- Restrict `BadLt` to `BadLtNo0` (both endpoints in `{1..6}`): then `GoodPairs2 i j` ALWAYS has card 6!
     let BadLtNo0 := BadLt.filter fun e => P.part e.1 ≠ some 0 ∧ P.part e.2 ≠ some 0
@@ -3502,7 +3565,7 @@ theorem reorient_diff_le_polyReor_V {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
         | nil => intro h; simp at h
         | cons y mtl ihm =>
             intro h; rcases Finset.mem_union.mp h with hy | hrest
-            · exact ⟨y, List.mem_cons_self _ _, hy⟩
+            · exact ⟨y, List.mem_cons_self, hy⟩
             · rcases ihm hrest with ⟨x, hx, hSx⟩; exact ⟨x, List.mem_cons_of_mem _ hx, hSx⟩
       rcases hmem_ex d4No0 hS with ⟨⟨a, b_, c, d, g0, g1, g2⟩, hs, hSq⟩
       have ha0 : a ≠ 0 := bne_iff_ne.mp (List.mem_filter.mp hs).2
@@ -3669,6 +3732,7 @@ theorem reorient_diff_le_polyReor_V {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
   have hdiv360 : 360 / (n : ℝ) * (n : ℝ) ^ 4 = 360 * (n : ℝ) ^ 3 := by field_simp [ne_of_gt hn_pos]
   linarith
 
+set_option maxHeartbeats 1600000 in
 /-- **Main Reorientation Bound on a Clean Partition `A`** (`B = ∅`, `P.part v = some 0`, ZERO `O(1/n)` error!):
 Uses the pure-kernel `32/49` weighted bad-arc table (`badArcWeightAt_ge` + `badArcWeight_sum_le`)!
 For EVERY `n > 0`, `T : Tournament n`, `P : PartitionStats T` with `P.badSet = ∅`, `v : Fin n` with
@@ -3747,7 +3811,7 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
     have hnat : Bad4Sum ≤ QFail.card := by
       -- Same disjointness + injectivity over `d4No0` as in `reorient_diff_le_polyReor_V`!
       have hmeta : ∀ s ∈ d4No0, s.1 < s.2.1 ∧ s.2.1 < s.2.2.1 ∧ s.2.2.1 < s.2.2.2.1 := by decide
-      have hnodup : d4No0.Nodup := by decide
+      have hnodup : d4No0.Nodup := d4No0_nodup
       have hgo : ∀ L : List (Fin 7 × Fin 7 × Fin 7 × Fin 7 × Nat × Nat × Nat),
           L.Nodup → (∀ s ∈ L, s ∈ d4No0) →
           (L.map fun (a, b_, c, d, g0, g1, g2) =>
@@ -3766,7 +3830,7 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
         | cons s tl ih =>
             rcases List.nodup_cons.mp hnd with ⟨hnm, hnd_tl⟩
             rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
-            have hm := hmeta _ (hL _ (List.mem_cons_self _ _))
+            have hm := hmeta _ (hL _ (List.mem_cons_self))
             simp only [List.map_cons, List.sum_cons, List.foldr_cons]
             rw [ih hnd_tl (fun x hx => hL x (List.mem_cons_of_mem _ hx))]
             have hinj : Set.InjOn (fun q : (Fin n × Fin n) × (Fin n × Fin n) => ({q.1.1, q.1.2, q.2.1, q.2.2} : Finset (Fin n)))
@@ -3813,7 +3877,7 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
               | nil => intro h; simp at h
               | cons y mtl ihm =>
                   intro h; rcases Finset.mem_union.mp h with hy | hrest
-                  · refine ⟨y, List.mem_cons_self _ _, ?_⟩
+                  · refine ⟨y, List.mem_cons_self, ?_⟩
                     rcases Finset.mem_image.mp hy with ⟨q, hq, rfl⟩
                     exact Finset.mem_image.mpr ⟨q, (Finset.mem_filter.mp hq).1, rfl⟩
                   · rcases ihm hrest with ⟨x, hx, hSx⟩; exact ⟨x, List.mem_cons_of_mem _ hx, hSx⟩
@@ -3832,8 +3896,8 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
               rw [← hSeq] at h1
               ext r; have := Finset.ext_iff.mp (h1.symm.trans h2) (some r); simpa using this
             have huniq' : ∀ z1 ∈ d4No0, ∀ z2 ∈ d4No0,
-                ({z1.1, z1.2.1, z1.2.2.1, z1.2.2.2.1} : Finset (Fin 7)) = {z2.1, z2.2.1, z2.2.2.1, z2.2.2.2.1} → z1 = z2 := by decide
-            exact hnm ((huniq' _ (hL _ (List.mem_cons_self _ _)) x (hL x (List.mem_cons_of_mem _ hx)) hset_eq) ▸ hx)
+                ({z1.1, z1.2.1, z1.2.2.1, z1.2.2.2.1} : Finset (Fin 7)) = {z2.1, z2.2.1, z2.2.2.1, z2.2.2.2.1} → z1 = z2 := d4No0_finset_uniq
+            exact hnm ((huniq' _ (hL _ (List.mem_cons_self)) x (hL x (List.mem_cons_of_mem _ hx)) hset_eq) ▸ hx)
       rw [hgo d4No0 hnodup (fun _ hs => hs)]
       apply Finset.card_le_card; intro S hS
       have hmem_ex : ∀ M : List (Fin 7 × Fin 7 × Fin 7 × Fin 7 × Nat × Nat × Nat),
@@ -3852,7 +3916,7 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
         | nil => intro h; simp at h
         | cons y mtl ihm =>
             intro h; rcases Finset.mem_union.mp h with hy | hrest
-            · exact ⟨y, List.mem_cons_self _ _, hy⟩
+            · exact ⟨y, List.mem_cons_self, hy⟩
             · rcases ihm hrest with ⟨x, hx, hSx⟩; exact ⟨x, List.mem_cons_of_mem _ hx, hSx⟩
       rcases hmem_ex d4No0 hS with ⟨s, hs, hSq⟩
       rcases Finset.mem_image.mp hSq with ⟨q, hq, rfl⟩
@@ -3966,7 +4030,10 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
       calc CaseA.card ≤ _ := Finset.card_le_card hcov
         _ ≤ _ := Finset.card_image_le
         _ = BadLt.card * N.card * n := by simp [Finset.card_product]
-    have h48 : 48 * CaseA.card ≤ 24 * P.badCrossOrdered * N.card * n := by nlinarith
+    have h48 : 48 * CaseA.card ≤ 24 * P.badCrossOrdered * N.card * n := by
+      calc 48 * CaseA.card ≤ 48 * (BadLt.card * N.card * n) := Nat.mul_le_mul_left 48 hc
+        _ = 24 * (2 * BadLt.card) * N.card * n := by ring
+        _ = 24 * P.badCrossOrdered * N.card * n := by rw [hhalf]
     have h48R : 48 * (CaseA.card : ℝ) ≤ 24 * (P.badCrossOrdered : ℝ) * (N.card : ℝ) * (n : ℝ) := by exact_mod_cast h48
     rw [hE_eq] at h48R; linarith
   -- Bound CaseB: `24 * ∑_{CaseB} W S ≤ 24 * d0 * epsE * n^4`
@@ -3998,7 +4065,9 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
       refine Finset.mem_biUnion.mpr ⟨u, Finset.mem_univ _, Finset.mem_image.mpr ⟨({w1, w2}, y), Finset.mem_product.mpr
         ⟨Finset.mem_powersetCard.mpr ⟨fun x hx => by
             simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-            rcases hx with rfl | rfl <;> exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by assumption⟩,
+            rcases hx with rfl | rfl
+            · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hub1⟩
+            · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hub2⟩,
           by simp [hw12]⟩, Finset.mem_univ _⟩, ?_⟩⟩
       have h1 : insert u (insert w1 (insert w2 ({y} : Finset (Fin n)))) = S := by
         rw [← hy_eq, Finset.insert_erase hw2_er, Finset.insert_erase hw1_er, Finset.insert_erase huS]
@@ -4015,14 +4084,16 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
       simpa [Nat.factorial] using h.symm.trans_le (Nat.descFactorial_le_pow (BadOf u).card 2)
     have hsum_deg : ∑ u : Fin n, (BadOf u).card = P.badCrossOrdered := by
       show ∑ u : Fin n, (BadOf u).card = BadPairs.card
-      simp only [BadOf, BadPairs, Finset.card_filter, Finset.sum_product]
+      simp only [BadOf, Finset.card_filter]
+      rw [← Fintype.sum_prod_type]
       rfl
     have hsum_sq : (∑ u : Fin n, ((BadOf u).card : ℝ) ^ 2) ≤ d0 * (n : ℝ) * (P.badCrossOrdered : ℝ) := by
       have hdeg_le : ∀ u : Fin n, ((BadOf u).card : ℝ) ≤ d0 * (n : ℝ) := fun u => by
         simpa [BadOf, BadPairs] using hbadDeg u
       calc (∑ u : Fin n, ((BadOf u).card : ℝ) ^ 2)
           ≤ ∑ u : Fin n, (d0 * (n : ℝ)) * ((BadOf u).card : ℝ) := Finset.sum_le_sum fun u _ => by
-              nlinarith [hdeg_le u, Nat.cast_nonneg (BadOf u).card]
+              have hnn : (0 : ℝ) ≤ ((BadOf u).card : ℝ) := Nat.cast_nonneg _
+              nlinarith [hdeg_le u]
         _ = d0 * (n : ℝ) * ∑ u : Fin n, ((BadOf u).card : ℝ) := (Finset.mul_sum _ _ _).symm
         _ = d0 * (n : ℝ) * (P.badCrossOrdered : ℝ) := by rw [← Nat.cast_sum, hsum_deg]
     have h48R : 48 * (CaseB.card : ℝ) ≤ 24 * (n : ℝ) * ∑ u : Fin n, ((BadOf u).card : ℝ) ^ 2 := by
@@ -4068,7 +4139,9 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
       rcases lt_or_gt_of_ne (fun h => hne_uw (Fin.ext h)) with hlt | hgt
       · refine Finset.mem_biUnion.mpr ⟨(u, w), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨hub, hlt⟩, ?_⟩,
           Finset.mem_filter.mpr ⟨hS, huS, hwS⟩⟩
-        rcases hz_in with rfl | rfl; · exact Or.inl hzN; · exact Or.inr hzN
+        rcases hz_in with rfl | rfl
+        · exact Or.inl hzN
+        · exact Or.inr hzN
       · have hwu : (w, u) ∈ BadPairs := by
           have hadj' : T.adj w u ≠ P7.adj j i := by
             rcases T.total_cases u w hne_uw with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
@@ -4076,7 +4149,9 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hpi, hpj, Ne.symm hij, hadj']⟩
         refine Finset.mem_biUnion.mpr ⟨(w, u), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨hwu, hgt⟩, ?_⟩,
           Finset.mem_filter.mpr ⟨hS, hwS, huS⟩⟩
-        rcases hz_in with rfl | rfl; · exact Or.inr hzN; · exact Or.inl hzN
+        rcases hz_in with rfl | rfl
+        · exact Or.inr hzN
+        · exact Or.inl hzN
     -- Even simpler: since `W S` can be negative (Wait: `W S ≥ -1`!), use `max 0 (W S)` so summing over a cover is valid!
     have hle_pos : ∑ S ∈ CaseC, W S ≤ ∑ e ∈ BadLtN, ∑ S ∈ FibC e, max 0 (W S) := by
       calc ∑ S ∈ CaseC, W S
@@ -4262,8 +4337,8 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
               exact hno_other_bad _ _ hfxS hfyS hne_pair (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hpx, hpy, hne, hbad]⟩)
             exact ⟨hclean, (hT'_nonv x y).trans hclean⟩)
         -- Connect `isT11Fn adjT`, `isT11Fn adjC`, and `gFail S` to `badArcWeightAt_ge`!
-        have hT_iff := induces_T11_iff_isT11Fn T (insert v S) ⟨f5, hf5_inj⟩ hf5_img
-        have hC_iff := induces_T11_iff_isT11Fn T' (insert v S) ⟨f5, hf5_inj⟩ hf5_img
+        have hT_iff := induces_T11_iff_isT11Fn T (insert v S) f5 hf5_inj hf5_img
+        have hC_iff := induces_T11_iff_isT11Fn T' (insert v S) f5 hf5_inj hf5_img
         have hgFail_le : gFail S ≤
             ((if (a != 0 && b != 0 && c != 0 && d != 0 && a != b && a != c && a != d && b != c && b != d && c != d) then
               (1 - (if isT11Fn (fun x y : Fin 5 =>
