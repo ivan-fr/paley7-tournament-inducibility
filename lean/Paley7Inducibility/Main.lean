@@ -79,52 +79,51 @@ theorem finite_upper_bound : ∀ (n : ℕ) (T : Tournament n),
           _ ≤ FlagCert.N0_flag * n ^ 4 := Nat.mul_le_mul_right _ (le_of_lt hn)
       nlinarith
     · have hn_ge : FlagCert.N0_flag ≤ n := le_of_not_gt hn
+      cases n with
+      | zero => unfold N0_flag at hn_ge; omega
+      | succ m =>
       intro T
       by_contra hbad
       push_neg at hbad
-      -- Pick a global maximizer `Tmax` on `Fin n`
-      rcases exists_extremal_tournament n with ⟨Tmax, _, hmax⟩
-      have hgt : n ^ 5 + 7 * FlagCert.N0_flag * n ^ 4 < 800 * countT11 Tmax := by
+      -- Pick a global maximizer `Tmax` on `Fin (m + 1)`
+      rcases exists_extremal_tournament (m + 1) with ⟨Tmax, _, hmax⟩
+      have hgt : (m + 1) ^ 5 + 7 * FlagCert.N0_flag * (m + 1) ^ 4 < 800 * countT11 Tmax := by
         have := hmax T; omega
-      -- Every vertex of `Tmax` satisfies `5 * n^4 < 800 * degT11 Tmax v` via `ih (n - 1)`!
-      have hdeg : ∀ v : Fin n, 5 * n ^ 4 < 800 * Bernstein.degT11 Tmax v := by
+      -- Every vertex of `Tmax` satisfies `5 * (m+1)^4 < 800 * degT11 Tmax v` via `ih m`!
+      have hdeg : ∀ v : Fin (m + 1), 5 * (m + 1) ^ 4 < 800 * Bernstein.degT11 Tmax v := by
         intro v
-        cases hn_eq : n with
-        | zero => unfold N0_flag at hn_ge; omega
-        | succ m =>
-            subst hn_eq
-            have hdel := countT11_eq_delete_add_deg Tmax v
-            have hih := ih m (Nat.lt_succ_self m) (deleteVert Tmax v)
-            have hm_ge : 10 ≤ m := by unfold N0_flag at hn_ge; omega
-            have hC_ge : 100 ≤ 7 * FlagCert.N0_flag := by unfold N0_flag; norm_num
-            -- `(m+1)^5 + C*(m+1)^4 - (m^5 + C*m^4) > 5*(m+1)^4`!
-            have hstep : m ^ 5 + 7 * FlagCert.N0_flag * m ^ 4 + 5 * (m + 1) ^ 4 ≤
-                (m + 1) ^ 5 + 7 * FlagCert.N0_flag * (m + 1) ^ 4 := by
-              have hZ : ((m : ℤ) ^ 5 + (7 * (FlagCert.N0_flag : ℤ)) * (m : ℤ) ^ 4 + 5 * ((m : ℤ) + 1) ^ 4) ≤
-                  ((m : ℤ) + 1) ^ 5 + (7 * (FlagCert.N0_flag : ℤ)) * ((m : ℤ) + 1) ^ 4 := by
-                have hmZ : (10 : ℤ) ≤ (m : ℤ) := by exact_mod_cast hm_ge
-                have hCZ : (100 : ℤ) ≤ 7 * (FlagCert.N0_flag : ℤ) := by exact_mod_cast hC_ge
-                have hdiff : ((m : ℤ) + 1) ^ 5 + (7 * (FlagCert.N0_flag : ℤ)) * ((m : ℤ) + 1) ^ 4 -
-                    ((m : ℤ) ^ 5 + (7 * (FlagCert.N0_flag : ℤ)) * (m : ℤ) ^ 4 + 5 * ((m : ℤ) + 1) ^ 4) =
-                    (4 * (7 * (FlagCert.N0_flag : ℤ)) - 10) * (m : ℤ) ^ 3 +
-                    (6 * (7 * (FlagCert.N0_flag : ℤ)) - 20) * (m : ℤ) ^ 2 +
-                    (4 * (7 * (FlagCert.N0_flag : ℤ)) - 15) * (m : ℤ) +
-                    ((7 * (FlagCert.N0_flag : ℤ)) - 4) := by ring
-                nlinarith [pow_nonneg (by linarith : (0 : ℤ) ≤ (m : ℤ)) 2,
-                           pow_nonneg (by linarith : (0 : ℤ) ≤ (m : ℤ)) 3]
-              exact_mod_cast hZ
-            omega
-      -- By `extremal_is_clean_P7_blowup`, `Tmax` is a clean `P₇` blow-up with all 7 parts `< n`!
+        have hdel := countT11_eq_delete_add_deg Tmax v
+        have hih := ih m (Nat.lt_succ_self m) (deleteVert Tmax v)
+        have hm_ge : 10 ≤ m := by unfold N0_flag at hn_ge; omega
+        have hC_ge : 100 ≤ 7 * FlagCert.N0_flag := by unfold N0_flag; norm_num
+        -- `(m+1)^5 + C*(m+1)^4 - (m^5 + C*m^4) > 5*(m+1)^4`!
+        have hstep : m ^ 5 + 7 * FlagCert.N0_flag * m ^ 4 + 5 * (m + 1) ^ 4 ≤
+            (m + 1) ^ 5 + 7 * FlagCert.N0_flag * (m + 1) ^ 4 := by
+          have hZ : ((m : ℤ) ^ 5 + (7 * (FlagCert.N0_flag : ℤ)) * (m : ℤ) ^ 4 + 5 * ((m : ℤ) + 1) ^ 4) ≤
+              ((m : ℤ) + 1) ^ 5 + (7 * (FlagCert.N0_flag : ℤ)) * ((m : ℤ) + 1) ^ 4 := by
+            have hmZ : (10 : ℤ) ≤ (m : ℤ) := by exact_mod_cast hm_ge
+            have hCZ : (100 : ℤ) ≤ 7 * (FlagCert.N0_flag : ℤ) := by exact_mod_cast hC_ge
+            have hdiff : ((m : ℤ) + 1) ^ 5 + (7 * (FlagCert.N0_flag : ℤ)) * ((m : ℤ) + 1) ^ 4 -
+                ((m : ℤ) ^ 5 + (7 * (FlagCert.N0_flag : ℤ)) * (m : ℤ) ^ 4 + 5 * ((m : ℤ) + 1) ^ 4) =
+                (4 * (7 * (FlagCert.N0_flag : ℤ)) - 10) * (m : ℤ) ^ 3 +
+                (6 * (7 * (FlagCert.N0_flag : ℤ)) - 20) * (m : ℤ) ^ 2 +
+                (4 * (7 * (FlagCert.N0_flag : ℤ)) - 15) * (m : ℤ) +
+                ((7 * (FlagCert.N0_flag : ℤ)) - 4) := by ring
+            nlinarith [pow_nonneg (by linarith : (0 : ℤ) ≤ (m : ℤ)) 2,
+                       pow_nonneg (by linarith : (0 : ℤ) ≤ (m : ℤ)) 3]
+          exact_mod_cast hZ
+        omega
+      -- By `extremal_is_clean_P7_blowup`, `Tmax` is a clean `P₇` blow-up with all 7 parts `< m + 1`!
       rcases extremal_is_clean_P7_blowup hn_ge Tmax hmax hgt hdeg with ⟨part, hclean, hlt_n⟩
       have hblow := countT11_clean_blowup Tmax part hclean
       let a : Fin 7 → ℕ := fun i => (partFiber part i).card
-      have hsum_a : ∑ i : Fin 7, a i = n := by
+      have hsum_a : ∑ i : Fin 7, a i = m + 1 := by
         dsimp [a, partFiber]
         rw [← Finset.card_biUnion]
-        · have huniv : Finset.univ.biUnion (fun i : Fin 7 => Finset.univ.filter (fun v : Fin n => part v = i)) =
+        · have huniv : Finset.univ.biUnion (fun i : Fin 7 => Finset.univ.filter (fun v : Fin (m + 1) => part v = i)) =
               Finset.univ := by ext v; simp
           rw [huniv, Finset.card_univ, Fintype.card_fin]
-        · intro i _ j _ hne; rw [Finset.disjoint_left]; intro v h1 h2
+        · intro i _ j _ hne; dsimp only [Function.onFun]; rw [Finset.disjoint_left]; intro v h1 h2
           exact hne ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2)
       -- Apply strong induction hypothesis to each of the 7 part fibers!
       have hfib_ub : ∀ i : Fin 7, 800 * countT11In Tmax (partFiber part i) ≤
@@ -140,9 +139,10 @@ theorem finite_upper_bound : ∀ (n : ℕ) (T : Tournament n),
       have hsimp := simplex_ineq_nat a
       have hpow4 := sum_pow4_le_pow4_sum a
       rw [hsum_a] at hsimp hpow4
-      have htot : 800 * countT11 Tmax ≤ n ^ 5 + 7 * FlagCert.N0_flag * n ^ 4 := by
-        rw [hblow, mul_add]
-        have h1 : 7 * FlagCert.N0_flag * (∑ i : Fin 7, a i ^ 4) ≤ 7 * FlagCert.N0_flag * n ^ 4 :=
+      have hblow' : countT11 Tmax = e5Fun a + ∑ i : Fin 7, countT11In Tmax (partFiber part i) := hblow
+      have htot : 800 * countT11 Tmax ≤ (m + 1) ^ 5 + 7 * FlagCert.N0_flag * (m + 1) ^ 4 := by
+        rw [hblow', mul_add]
+        have h1 : 7 * FlagCert.N0_flag * (∑ i : Fin 7, a i ^ 4) ≤ 7 * FlagCert.N0_flag * (m + 1) ^ 4 :=
           Nat.mul_le_mul_left _ hpow4
         omega
       omega
@@ -172,7 +172,7 @@ private lemma tendsto_choose5_div_pow5 :
         (n : ℝ) * ((n : ℝ) - 1) * ((n : ℝ) - 2) * ((n : ℝ) - 3) * ((n : ℝ) - 4) := by
       have h1 : (n.descFactorial 5 : ℝ) = 120 * (Nat.choose n 5 : ℝ) := by exact_mod_cast hdesc
       rw [← h1]
-      simp only [Nat.descFactorial, Nat.succ_eq_add_one]; push_cast
+      simp only [Nat.descFactorial, Nat.sub_zero]; push_cast
       rw [hsub 1 (by omega), hsub 2 (by omega), hsub 3 (by omega), hsub 4 (by omega)]; ring
     field_simp [hn0]
     linarith
@@ -209,7 +209,7 @@ theorem paley7_inducibility_exact :
       have hlb : (n : ℝ) ^ 5 ≤ 800 * (maxCountT11 n : ℝ) + 1000 * (n : ℝ) ^ 4 := by
         exact_mod_cast maxCountT11_lower_bound n
       have hmul : ((1 / 800 : ℝ) - (1000 / 800 : ℝ) / (n : ℝ)) * (n : ℝ) ^ 5 =
-          ((n : ℝ) ^ 5 - 1000 * (n : ℝ) ^ 4) / 800 := by field_simp [ne_of_gt hn_pos]; ring
+          ((n : ℝ) ^ 5 - 1000 * (n : ℝ) ^ 4) / 800 := by field_simp [ne_of_gt hn_pos]
       rw [le_div_iff₀ (pow_pos hn_pos 5), hmul]
       linarith
     · filter_upwards [eventually_ge_atTop 1] with n hn
@@ -218,7 +218,7 @@ theorem paley7_inducibility_exact :
         exact_mod_cast maxCountT11_upper_bound n
       have hmul : ((1 / 800 : ℝ) + ((7 * FlagCert.N0_flag : ℝ) / 800) / (n : ℝ)) * (n : ℝ) ^ 5 =
           ((n : ℝ) ^ 5 + (7 * FlagCert.N0_flag : ℝ) * (n : ℝ) ^ 4) / 800 := by
-        field_simp [ne_of_gt hn_pos]; ring
+        field_simp [ne_of_gt hn_pos]
       rw [div_le_iff₀ (pow_pos hn_pos 5), hmul]
       linarith
   have hdiv := hpow5.div tendsto_choose5_div_pow5 (by norm_num : (1 / 120 : ℝ) ≠ 0)
