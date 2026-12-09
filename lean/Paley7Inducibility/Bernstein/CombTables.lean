@@ -942,12 +942,13 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
       intro u v hu4 hv4 huv hne01 hmem
       have hne01' : ¬ ((⟨u.val, hu4⟩ : Fin 4) = 0 ∧ (⟨v.val, hv4⟩ : Fin 4) = 1) := by
         rintro ⟨h1, h2⟩
-        exact hne01 ⟨Fin.ext (congrArg Fin.val h1), Fin.ext (congrArg Fin.val h2)⟩
+        exact hne01 ⟨Fin.ext (congrArg (fun z : Fin 4 => z.val) h1), Fin.ext (congrArg (fun z : Fin 4 => z.val) h2)⟩
       have hc := hcross ⟨u.val, hu4⟩ ⟨v.val, hv4⟩ huv hne01'
-      dsimp only at hc
-      have hu_eq : (⟨u.val, by omega⟩ : Fin 5) = u := Fin.ext rfl
-      have hv_eq : (⟨v.val, by omega⟩ : Fin 5) = v := Fin.ext rfl
-      rw [hu_eq, hv_eq, ← hparts5_eq u hu4, ← hparts5_eq v hv4] at hc
+      change (parts ⟨u.val, hu4⟩ ≠ parts ⟨v.val, hv4⟩ →
+        adjT u v = P7.adj (parts ⟨u.val, hu4⟩) (parts ⟨v.val, hv4⟩) ∧
+        adjC u v = P7.adj (parts ⟨u.val, hu4⟩) (parts ⟨v.val, hv4⟩)) ∧
+        (parts ⟨u.val, hu4⟩ = parts ⟨v.val, hv4⟩ → adjC u v = adjT u v) at hc
+      rw [← hparts5_eq u hu4, ← hparts5_eq v hv4] at hc
       by_cases hp : parts5 u = parts5 v
       · have hbeq : (parts5 u == parts5 v) = true := beq_iff_eq.mpr hp
         have hisF : isFree (u, v) = true := by

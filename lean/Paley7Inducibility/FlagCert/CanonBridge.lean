@@ -2417,7 +2417,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
           · simp only [Bool.false_eq_true, ↓reduceIte]; congr 1
             refine Finset.sum_congr rfl fun p2 _ => Finset.sum_congr rfl fun p3 _ => Finset.sum_congr rfl fun p4 _ => ?_
             dsimp only [G5]
-            have hp10 : (p1 != p0) = true := by simp at hc; exact bne_iff_ne.mpr hc.1
+            have hp10 : (p1 == p0) = false := by simp at hc; exact beq_false_of_ne hc.1
             have ha01 : (H.adj p0 p1 == sa.adj 0 1) = true := by simp at hc; exact beq_iff_eq.mpr hc.2
             have hiff :
                 (p2 == p0 || p2 == p1 || H.adj p0 p2 != sa.adj 0 2 || H.adj p1 p2 != sa.adj 1 2 ||
@@ -2429,7 +2429,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
                   H.adj p0 p1 == sa.adj 0 1 && H.adj p0 p2 == sa.adj 0 2 && H.adj p1 p2 == sa.adj 1 2 &&
                   H.adj p0 p3 == sa.adj 0 3 && H.adj p1 p3 == sa.adj 1 3 && H.adj p2 p3 == sa.adj 2 3 &&
                   H.adj p0 p4 == sa.adj 0 4 && H.adj p1 p4 == sa.adj 1 4 && H.adj p2 p4 == sa.adj 2 4 && H.adj p3 p4 == sa.adj 3 4) := by
-              simp only [hp10, ha01, Bool.true_and, Bool.and_true, bne, Bool.not_and, Bool.not_not]
+              simp only [bne, hp10, ha01, Bool.not_false, Bool.true_and, Bool.and_true, Bool.not_and, Bool.not_not, Bool.false_or, Bool.or_false]
               ac_rfl
             rw [hiff]
             cases (p1 != p0 && p2 != p0 && p2 != p1 && p3 != p0 && p3 != p1 && p3 != p2 &&
