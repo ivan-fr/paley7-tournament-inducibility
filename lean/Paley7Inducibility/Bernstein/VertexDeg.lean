@@ -2412,7 +2412,7 @@ theorem degT11_le_polyFull {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
                 (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 + maskFac4R (outFrac T P v) a b_ c d g2)) =
               24 * ((n : ℝ) ^ 4 * (wReal P a * wReal P b_ * wReal P c * wReal P d *
                 (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 + maskFac4R (outFrac T P v) a b_ c d g2))) by ring]
-          exact add_le_add hhead htl
+          exact add_le_add (le_trans hhead (le_of_eq (by ring))) htl
     have hcard_le : (Good1111.card : ℝ) ≤
         ((d4Specs.map fun s => (Qbox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card).sum : ℝ) := by
       exact_mod_cast le_trans (Finset.card_le_card hcov) (hfold_le d4Specs)
@@ -2973,7 +2973,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
               24 * ((n : ℝ) ^ 4 * (wReal P a * wReal P b_ * wReal P c * wReal P d *
                 (maskFac4R (outFrac T P v) a b_ c d g0 + maskFac4R (outFrac T P v) a b_ c d g1 +
                  maskFac4R (outFrac T P v) a b_ c d g2))) by ring]
-          exact add_le_add hhead htl
+          exact add_le_add (le_trans hhead (le_of_eq (by ring))) htl
     have hcard_le : (T0.card : ℝ) ≤
         ((d4Has0.map fun s => (Qbox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card).sum : ℝ) := by
       exact_mod_cast le_trans (Finset.card_le_card hcov) (hfold_le d4Has0)
@@ -3506,7 +3506,7 @@ lemma reorient_diff_master {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Partit
             rcases s with ⟨a, b_, c, d, g0, g1, g2⟩
             dsimp only at h1
             simp only [List.map_cons, List.sum_cons]
-            exact le_trans (Nat.add_le_add h1 h2) (by omega)
+            exact le_trans (Nat.add_le_add h1 h2) (le_of_eq (Nat.add_add_add_comm _ _ _ _))
       dsimp only [Bad4Sum]; exact hgo d4No0 (fun _ hs => hs)
     have hcast_fail :
         (d4No0.map fun s => ((FailBox s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 s.2.2.2.2.2.2).card : ℝ)).sum ≤
