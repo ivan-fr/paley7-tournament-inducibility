@@ -21,6 +21,20 @@ with `20 * countT11 T ≥ 3 * Nat.choose n 5`, there exists a 7-partition
 
 namespace Paley7Inducibility.FlagCert
 
+open scoped Classical
+
+private lemma card_filter_add_not {α : Type*} (s : Finset α) (p : α → Prop) [DecidablePred p] :
+    (s.filter p).card + (s.filter (fun x => ¬ p x)).card = s.card := by
+  have hdisj : Disjoint (s.filter p) (s.filter (fun x => ¬ p x)) := by
+    rw [Finset.disjoint_left]; intro x h1 h2
+    exact (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
+  have hunion : s.filter p ∪ s.filter (fun x => ¬ p x) = s := by
+    ext x; simp only [Finset.mem_union, Finset.mem_filter]
+    constructor
+    · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
+    · intro hx; by_cases hp : p x; exact Or.inl ⟨hx, hp⟩; exact Or.inr ⟨hx, hp⟩
+  rw [← Finset.card_union_of_disjoint hdisj, hunion]
+
 /-- Explicit finite threshold for the order-7 flag-algebra averaging lemma. -/
 def N0_flag : ℕ := 10 ^ 15
 
@@ -67,7 +81,7 @@ noncomputable def epsB {n : ℕ} {T : Tournament n} (P : PartitionStats T) : ℚ
   ((P.badSet).card : ℚ) / (n : ℚ)
 
 /-- Number of ordered bad crossing pairs `(u, v)` in `(V \ B) × (V \ B)`. -/
-def badCrossOrdered {n : ℕ} {T : Tournament n} (P : PartitionStats T) : ℕ :=
+noncomputable def badCrossOrdered {n : ℕ} {T : Tournament n} (P : PartitionStats T) : ℕ :=
   ((Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
     match P.part uv.1, P.part uv.2 with
     | some i, some j => i ≠ j ∧ T.adj uv.1 uv.2 ≠ P7.adj i j
@@ -157,13 +171,13 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
   have hcard_GoodG : ∀ φ : Fin t ↪ Fin n, (GoodG φ).card = (n - t).descFactorial s := by
     intro φ
     have hcard_rem : Fintype.card {x : Fin n // x ∉ Finset.univ.image φ} = n - t := by
-      rw [Fintype.card_subtype_compl, Fintype.card_fin, Finset.card_image_of_injective _ φ.injective, Finset.card_fin]
+      rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, Finset.card_image_of_injective _ φ.injective, Finset.card_fin]
     have heq : (GoodG φ).card = Fintype.card (Fin s ↪ {x : Fin n // x ∉ Finset.univ.image φ}) := by
       refine Finset.card_bij
         (fun g hg => ⟨fun i => ⟨g i, Finset.disjoint_right.mp (Finset.mem_filter.mp hg).2 (Finset.mem_image_of_mem g (Finset.mem_univ i))⟩,
           fun a b h => g.injective (congrArg Subtype.val h)⟩)
         (fun _ _ => Finset.mem_univ _)
-        (fun g₁ _ g₂ _ h => by ext i; exact congrArg (fun e : Fin s ↪ _ => (e i).val) h)
+        (fun g₁ _ g₂ _ h => by apply Function.Embedding.ext; intro i; exact congrArg (fun e : Fin s ↪ _ => (e i).val) h)
         (fun e _ => ⟨⟨fun i => (e i).val, fun a b h => e.injective (Subtype.ext h)⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.disjoint_right.mpr fun x hx => by
             rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩; exact (e i).property⟩,
@@ -199,7 +213,7 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
         have h1 := (Finset.mem_filter.mp hf₁).2
         have h2 := (Finset.mem_filter.mp hf₂).2
         rcases Prod.mk.inj heq with ⟨hg1, hg2⟩
-        ext i
+        apply Function.Embedding.ext; intro i
         by_cases hi1 : i.val < t
         · have := congrArg (fun e : Fin t ↪ Fin n => e ⟨i.val, hi1⟩) (h1.trans h2.symm)
           simpa [splitF] using this
@@ -221,7 +235,7 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
           intro a b hab
           by_cases ha1 : a.val < t <;> by_cases hb1 : b.val < t
           · simp only [fn, ha1, hb1, ↓reduceDIte] at hab
-            exact Fin.ext (congrArg Fin.val (φ.injective hab))
+            exact Fin.ext (congrArg (fun x : Fin t => x.val) (φ.injective hab))
           · simp only [fn, ha1, hb1, ↓reduceDIte] at hab
             split_ifs at hab with hb2
             · exact absurd (Finset.mem_image_of_mem g₁ (Finset.mem_univ _))
@@ -271,7 +285,8 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
     · simp only [hP, ↓reduceIte]
       have hsq : (∑ p ∈ GoodG φ ×ˢ GoodG φ, val φ p.1 * val φ p.2) = (∑ g ∈ GoodG φ, val φ g) ^ 2 := by
         rw [Finset.sum_product, sq, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun g₁ _ => (Finset.mul_sum _ _ _).symm
+        refine Finset.sum_congr rfl fun g₁ _ => ?_
+        simpa using (Finset.mul_sum (GoodG φ) (val φ) (val φ g₁)).symm
       have hdecomp :
           (∑ p ∈ GoodG φ ×ˢ GoodG φ, val φ p.1 * val φ p.2) =
           (∑ p ∈ DisjPairs φ, val φ p.1 * val φ p.2) +
@@ -324,7 +339,7 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
           have := congrArg Fin.val (f.injective hba); dsimp at this; omega
       · intro f₁ hf₁ f₂ hf₂ heq
         have h1 := (Finset.mem_filter.mp hf₁).2; have h2 := (Finset.mem_filter.mp hf₂).2
-        rcases Prod.mk.inj heq with ⟨hg1, hg2⟩; ext i
+        rcases Prod.mk.inj heq with ⟨hg1, hg2⟩; apply Function.Embedding.ext; intro i
         by_cases hi1 : i.val < t
         · simpa [splitF] using congrArg (fun e : Fin t ↪ Fin n => e ⟨i.val, hi1⟩) (h1.trans h2.symm)
         · by_cases hi2 : i.val < t + s
@@ -342,7 +357,7 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
         have hfn_inj : Function.Injective fn := by
           intro a b hab
           by_cases ha1 : a.val < t <;> by_cases hb1 : b.val < t
-          · simp only [fn, ha1, hb1, ↓reduceDIte] at hab; exact Fin.ext (congrArg Fin.val (φ.injective hab))
+          · simp only [fn, ha1, hb1, ↓reduceDIte] at hab; exact Fin.ext (congrArg (fun x : Fin t => x.val) (φ.injective hab))
           · simp only [fn, ha1, hb1, ↓reduceDIte] at hab; split_ifs at hab with hb2
             · exact absurd (Finset.mem_image_of_mem g₁ (Finset.mem_univ _)) (Finset.disjoint_left.mp hd1 (hab ▸ Finset.mem_image_of_mem φ (Finset.mem_univ _)))
             · exact absurd (Finset.mem_image_of_mem g₂ (Finset.mem_univ _)) (Finset.disjoint_left.mp hd2 (hab ▸ Finset.mem_image_of_mem φ (Finset.mem_univ _)))
@@ -412,7 +427,7 @@ lemma descFact_overlap_le (n t s : ℕ) (hn : 7 ≤ n)
         (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) *
         ((n : Int) - 4) * ((n : Int) - 5) * ((n : Int) - 6) =
         ((n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3)) *
-        (9 * (n : Int) ^ 2 - 51 * (n : Int) + 114) := by ring
+        (9 * (n : Int) ^ 2 - 63 * (n : Int) + 114) := by ring
     have ha : (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) ≤ (n : Int) ^ 4 := by
       calc (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3)
           ≤ (n : Int) * (n : Int) * (n : Int) * (n : Int) := by
@@ -423,8 +438,8 @@ lemma descFact_overlap_le (n t s : ℕ) (hn : 7 ≤ n)
       have : (0 : Int) ≤ (n : Int) - 2 := by omega
       have : (0 : Int) ≤ (n : Int) - 1 := by omega
       positivity
-    have hb1 : 0 ≤ 9 * (n : Int) ^ 2 - 51 * (n : Int) + 114 := by nlinarith
-    have hb2 : 9 * (n : Int) ^ 2 - 51 * (n : Int) + 114 ≤ 9 * (n : Int) ^ 2 := by nlinarith
+    have hb1 : 0 ≤ 9 * (n : Int) ^ 2 - 63 * (n : Int) + 114 := by nlinarith
+    have hb2 : 9 * (n : Int) ^ 2 - 63 * (n : Int) + 114 ≤ 9 * (n : Int) ^ 2 := by nlinarith
     rw [hfactor]
     calc _ ≤ (n : Int) ^ 4 * (9 * (n : Int) ^ 2) := mul_le_mul ha hb2 hb1 (by positivity)
       _ = 9 * (n : Int) ^ 6 := by ring
@@ -531,7 +546,7 @@ lemma sum_emb7_allSOS_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) :
         refine Finset.sum_congr rfl fun f _ => ?_
         simp only [↓reduceIte, canonBlk0Val, val, Tournament.induced]
         rfl
-      rw [heq]; nlinarith [sq_nonneg (100000000 : Int)]
+      rw [heq]; have hc : ((100000000 : ℕ) : Int) = 100000000 := rfl; rw [hc] at h1; nlinarith [sq_nonneg (100000000 : Int)]
     calc (∑ r : Fin blkVecs0.size, ∑ f : Fin 7 ↪ Fin n, canonBlk0Val (T.induced f f.injective) (blkVecs0[r]))
         ≥ ∑ _r : Fin blkVecs0.size, (-(9 : Int) * (100000000 : Int) ^ 2 * (n : Int) ^ 6) :=
             Finset.sum_le_sum fun r _ => hterm r
@@ -584,7 +599,7 @@ lemma sum_emb7_allSOS_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) :
         refine Finset.sum_congr rfl fun f _ => ?_
         simp only [isSigma3, canonBlk35Val, P, val, Tournament.induced]
         rfl
-      rw [heq]; nlinarith [sq_nonneg (100000000 : Int)]
+      rw [heq]; have hc : ((100000000 : ℕ) : Int) = 100000000 := rfl; rw [hc] at h1; nlinarith [sq_nonneg (100000000 : Int)]
     calc (∑ r : Fin vecs.size, ∑ f : Fin 7 ↪ Fin n,
             if isSigma3 (T.induced f f.injective) sigmaMask then
               canonBlk35Val (T.induced f f.injective) cls (vecs[r])
@@ -640,7 +655,7 @@ lemma sum_emb7_allSOS_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) :
         refine Finset.sum_congr rfl fun f _ => ?_
         simp only [isSigma5, canonBlk56Val, P, val, Tournament.induced]
         rfl
-      rw [heq]; nlinarith [sq_nonneg (100000000 : Int)]
+      rw [heq]; have hc : ((100000000 : ℕ) : Int) = 100000000 := rfl; rw [hc] at h1; nlinarith [sq_nonneg (100000000 : Int)]
     calc (∑ r : Fin vecs.size, ∑ f : Fin 7 ↪ Fin n,
             if isSigma5 (T.induced f f.injective) sigmaMask then
               canonBlk56Val (T.induced f f.injective) cls (vecs[r])
@@ -699,7 +714,7 @@ lemma card_t11_embs_eq_countT11 {n : ℕ} (T : Tournament n) :
   · intro y₁ hy₁ y₂ hy₂ himg
     have h1 := (Finset.mem_filter.mp hy₁).2
     have h2 := (Finset.mem_filter.mp hy₂).2
-    have hfun := emb_T11_unique T y₁ y₂ ⟨y₁.injective, fun a b => (h1 a b).symm⟩
+    have hfun := emb_T11_unique T ⟨y₁.injective, fun a b => (h1 a b).symm⟩
       ⟨y₂.injective, fun a b => (h2 a b).symm⟩ himg
     exact Function.Embedding.ext (congrFun hfun)
   · intro S hS
@@ -752,14 +767,14 @@ lemma canonPairPhi_eq_pairPhiOfPart {n : ℕ} (T : Tournament n) (f : Fin 7 ↪ 
   unfold canonPairPhi pairPhiOfPart
   rw [hpart5, hpart6]
   dsimp only [Tournament.induced]
-  set pu := sigToPart.getD
+  generalize sigToPart.getD
     (bbit (T.adj (f 5) (f 0)) + (bbit (T.adj (f 5) (f 1)) <<< 1) +
      (bbit (T.adj (f 5) (f 2)) <<< 2) + (bbit (T.adj (f 5) (f 3)) <<< 3) +
-     (bbit (T.adj (f 5) (f 4)) <<< 4)) 7
-  set pv := sigToPart.getD
+     (bbit (T.adj (f 5) (f 4)) <<< 4)) 7 = pu
+  generalize sigToPart.getD
     (bbit (T.adj (f 6) (f 0)) + (bbit (T.adj (f 6) (f 1)) <<< 1) +
      (bbit (T.adj (f 6) (f 2)) <<< 2) + (bbit (T.adj (f 6) (f 3)) <<< 3) +
-     (bbit (T.adj (f 6) (f 4)) <<< 4)) 7
+     (bbit (T.adj (f 6) (f 4)) <<< 4)) 7 = pv
   by_cases hu : pu < 7 <;> by_cases hv : pv < 7
   · simp [hu, hv, Fin.ext_iff]
   · have hne : pu ≠ pv := by omega
@@ -767,6 +782,7 @@ lemma canonPairPhi_eq_pairPhiOfPart {n : ℕ} (T : Tournament n) (f : Fin 7 ↪ 
   · simp [hu, hv]
   · simp [hu, hv]
 
+set_option maxHeartbeats 1600000 in
 /-- Exact lower bound relating the pair-sum of `pairPhiOfPart` over `u ≠ v ∉ im(y)` to
 `14 * (n - 5) * (n - 6) * (8 * P.epsB + 50 * P.epsE + 140 * P.bal) - 16240 * n`. -/
 lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 5 ↪ Fin n) :
@@ -796,7 +812,7 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
         have he1 := (Finset.mem_filter.mp hp₁).2; have he2 := (Finset.mem_filter.mp hp₂).2
         exact Prod.ext h1 (he1.symm.trans (h1.trans he2))
       · intro u hu; exact ⟨(u, u), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hu, hu⟩, rfl⟩, rfl⟩
-    have hsum := Finset.filter_card_add_filter_neg_card_eq_card (s := Rem ×ˢ Rem) (p := fun p : Fin n × Fin n => p.1 = p.2)
+    have hsum := card_filter_add_not (Rem ×ˢ Rem) (fun p : Fin n × Fin n => p.1 = p.2)
     rw [Finset.card_product, hdiag, hRemCard] at hsum
     have hDisjEq : DisjUV = (Rem ×ˢ Rem).filter (fun p : Fin n × Fin n => ¬ p.1 = p.2) := rfl
     rw [hDisjEq]
@@ -880,12 +896,12 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
       intro u; cases h : P.part u <;> simp [gInd, h]
     simp_rw [h1]
     rw [Finset.sum_boole]
-    congr 1
+    congr 2
     ext u; simp only [PartitionStats.badSet, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨fun h => h.2, fun h => ⟨hBadSubRem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩), h⟩⟩
   have hbv_eq : (∑ p ∈ DisjUV, ((1 - gInd p.1) + (1 - gInd p.2))) =
       2 * ((n - 6 : ℕ) : Int) * (P.badSet.card : Int) := by
-    rw [Finset.sum_add_distrib, hsum_fst, hsum_snd, hsum_bad_rem]; ring
+    rw [Finset.sum_add_distrib, hsum_fst (fun u => 1 - gInd u), hsum_snd (fun u => 1 - gInd u), hsum_bad_rem]; ring
   -- 2. Bound `ba` sum: `∑ baInd p ≥ P.badCrossOrdered - 10 * n`
   have hba_ge : (∑ p ∈ DisjUV, baInd p) ≥ (P.badCrossOrdered : Int) - 10 * (n : Int) := by
     let BadAll : Finset (Fin n × Fin n) := (Finset.univ : Finset (Fin n × Fin n)).filter fun uv =>
@@ -952,7 +968,7 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
       have hval : ka.val = kb.val := by
         have h1 := congrArg Fin.val (Option.some.inj hpa)
         have h2 := congrArg Fin.val (Option.some.inj hpb)
-        omega
+        dsimp at h1 h2; omega
       rw [Fin.ext hval]
     have hle : (P.goodFiber i \ (P.goodFiber i ∩ Rem)).card ≤ 1 :=
       le_trans (Finset.card_le_card hsub) hcard_le1
@@ -986,8 +1002,8 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
       · rintro (⟨_, _, hvR⟩ | hnone); exact hvR; exact hBadSubRem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnone⟩)
       · intro hvR
         cases h : P.part v with
-        | none => exact Or.inr h
-        | some i => exact Or.inl ⟨i, h, hvR⟩
+        | none => exact Or.inr rfl
+        | some i => exact Or.inl ⟨i, rfl, hvR⟩
     have hc := Finset.card_union_of_disjoint hdisjB
     rw [hunion, hRemCard, Finset.card_biUnion (fun i _ j _ hij => hdisj i j hij)] at hc
     exact hc.symm
@@ -1008,7 +1024,7 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
           · simp only [heq, ↓reduceIte]
             symm; apply Finset.sum_eq_zero; intro i _
             split_ifs with hi
-            · exact absurd (hi.1.symm.trans hi.2) heq
+            · exact absurd (Option.some.inj (hi.1.trans hi.2.symm)) heq
             · rfl
     rw [Finset.sum_congr rfl h1, Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ => ?_
@@ -1029,7 +1045,7 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
         · intro p₁ hp₁ p₂ hp₂ h1
           exact Prod.ext h1 ((Finset.mem_filter.mp hp₁).2.symm.trans (h1.trans (Finset.mem_filter.mp hp₂).2))
         · intro u hu; exact ⟨(u, u), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hu, hu⟩, rfl⟩, rfl⟩
-      have hsp := Finset.filter_card_add_filter_neg_card_eq_card (s := Ai ×ˢ Ai) (p := fun p : Fin n × Fin n => p.1 = p.2)
+      have hsp := card_filter_add_not (Ai ×ˢ Ai) (fun p : Fin n × Fin n => p.1 = p.2)
       rw [Finset.card_product, hdiag] at hsp
       have : (Ai ×ˢ Ai).filter (fun p => p.1 ≠ p.2) = (Ai ×ˢ Ai).filter (fun p => ¬ p.1 = p.2) := rfl
       rw [this]; omega
@@ -1081,7 +1097,8 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
       14 * (n : ℚ) ^ 2 * P.bal := by
     have hn0 : (n : ℚ) ≠ 0 := by positivity
     have hsum_w := P.sum_w_add_epsB (by omega)
-    unfold PartitionStats.bal PartitionStats.w PartitionStats.epsB at hsum_w ⊢
+    unfold PartitionStats.epsB at hsum_w
+    unfold PartitionStats.bal PartitionStats.w at hsum_w ⊢
     have hexp : ∑ i : Fin 7, (((gi i : ℚ) / (n : ℚ)) - 1 / 7) ^ 2 =
         (∑ i : Fin 7, ((gi i : ℚ) ^ 2 / (n : ℚ) ^ 2)) - (2 / 7) * (∑ i : Fin 7, (gi i : ℚ) / (n : ℚ)) + 1 / 7 := by
       have h1 : ∀ i : Fin 7, (((gi i : ℚ) / (n : ℚ)) - 1 / 7) ^ 2 =
@@ -1115,7 +1132,7 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
     calc 2 * ((n - 6 : ℕ) : ℚ) * (P.badSet.card : ℚ)
         = 2 * ((n - 6 : ℕ) : ℚ) * (P.badSet.card : ℚ) * 1 := by ring
       _ ≥ 2 * ((n - 6 : ℕ) : ℚ) * (P.badSet.card : ℚ) * (((n - 5 : ℕ) : ℚ) / (n : ℚ)) := by
-            nlinarith
+            gcongr
       _ = 2 * ((n - 5 : ℕ) : ℚ) * ((n - 6 : ℕ) : ℚ) * ((P.badSet.card : ℚ) / (n : ℚ)) := by ring
   have hba_q : (∑ p ∈ DisjUV, (baInd p : ℚ)) ≥
       ((n - 5 : ℕ) : ℚ) * ((n - 6 : ℕ) : ℚ) * P.epsE - 10 * (n : ℚ) := by
@@ -1144,6 +1161,7 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
   rw [hsplit_q]
   linarith
 
+set_option maxHeartbeats 1600000 in
 /-- **Main Order-7 Flag-Algebra Stability Theorem (Pure Finite Averaging)**:
 For every `n ≥ N0_flag` (`10^15`) and every tournament `T : Tournament n` with
 `20 * countT11 T ≥ 3 * Nat.choose n 5`, there exists a 7-partition `P : PartitionStats T`
@@ -1194,7 +1212,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
     Finset.univ.filter fun y : Fin 5 ↪ Fin n => ∀ a b : Fin 5, T.adj (y a) (y b) = T11.adj a b
   have hT11Card : T11Embs.card = countT11 T := card_t11_embs_eq_countT11 T
   have hisCanon_iff : ∀ f : Fin 7 ↪ Fin n, isCanonT11 (T.induced f f.injective) = true ↔ split5 f ∈ T11Embs := by
-    intro f; rw [isCanonT11_iff]; simp [T11Embs, split5, Tournament.induced]
+    intro f; rw [isCanonT11_iff]; simp [T11Embs, split5, Tournament.induced]; rfl
   -- Evaluate fiber sum for each `y : Fin 5 ↪ Fin n`
   have hfib_bij : ∀ (y : Fin 5 ↪ Fin n) (F : (Fin 7 ↪ Fin n) → Int) (G : Fin n × Fin n → Int),
       (∀ f : Fin 7 ↪ Fin n, split5 f = y → F f = G (f 5, f 6)) →
@@ -1218,7 +1236,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
     · intro f₁ hf₁ f₂ hf₂ heq
       have h1 := (Finset.mem_filter.mp hf₁).2; have h2 := (Finset.mem_filter.mp hf₂).2
       rcases Prod.mk.inj heq with ⟨h5, h6⟩
-      ext i
+      apply Function.Embedding.ext; intro i
       by_cases hi5 : i.val < 5
       · simpa [split5] using congrArg (fun e : Fin 5 ↪ Fin n => e ⟨i.val, hi5⟩) (h1.trans h2.symm)
       · by_cases hi5' : i.val = 5
@@ -1234,7 +1252,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
       have hfn_inj : Function.Injective fn := by
         intro a b hab
         by_cases ha : a.val < 5 <;> by_cases hb : b.val < 5
-        · simp only [fn, ha, hb, ↓reduceDIte] at hab; exact Fin.ext (congrArg Fin.val (y.injective hab))
+        · simp only [fn, ha, hb, ↓reduceDIte] at hab; exact Fin.ext (congrArg (fun x : Fin 5 => x.val) (y.injective hab))
         · simp only [fn, ha, hb, ↓reduceDIte] at hab; split_ifs at hab
           · exact absurd (hab ▸ Finset.mem_image_of_mem y (Finset.mem_univ _)) h1not
           · exact absurd (hab ▸ Finset.mem_image_of_mem y (Finset.mem_univ _)) h2not
@@ -1283,7 +1301,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
           refine Finset.card_bij (fun p _ => p.1) (fun p hp => (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1)
             (fun p₁ hp₁ p₂ hp₂ h1 => Prod.ext h1 ((Finset.mem_filter.mp hp₁).2.symm.trans (h1.trans (Finset.mem_filter.mp hp₂).2)))
             (fun u hu => ⟨(u, u), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hu, hu⟩, rfl⟩, rfl⟩)
-        have hsp := Finset.filter_card_add_filter_neg_card_eq_card (s := Rem ×ˢ Rem) (p := fun p : Fin n × Fin n => p.1 = p.2)
+        have hsp := card_filter_add_not (Rem ×ˢ Rem) (fun p : Fin n × Fin n => p.1 = p.2)
         rw [Finset.card_product, hdiag, hRem] at hsp
         have : (n - 5) * (n - 5) = (n - 5) + (n - 5) * (n - 6) := by
           have : n - 5 = (n - 6) + 1 := by omega
@@ -1296,7 +1314,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
   -- Term 2 (density penalty `16800 * [isCanonT11] - 21`) is `≥ 0`!
   have hterm2_nn : (∑ f : Fin 7 ↪ Fin n,
       ((if isCanonT11 (T.induced f f.injective) then 16800 * certMuNum else 0) - 21 * certMuNum)) ≥ 0 := by
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_embedding_eq, Fintype.card_fin, Fintype.card_fin]
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_embedding_eq, Fintype.card_fin, Fintype.card_fin, nsmul_eq_mul]
     have hmul : (∑ f : Fin 7 ↪ Fin n, if isCanonT11 (T.induced f f.injective) then 16800 * certMuNum else 0) =
         (16800 * certMuNum) * (∑ f : Fin 7 ↪ Fin n, if isCanonT11 (T.induced f f.injective) then (1 : Int) else 0) := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun f _ => by split_ifs <;> ring
@@ -1440,8 +1458,8 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
       rw [hsub 0 (by omega), hsub 1 (by omega), hsub 2 (by omega), hsub 3 (by omega),
           hsub 4 (by omega), hsub 5 (by omega), hsub 6 (by omega)]; ring
     rw [h7]
-    have hn_big : (10 ^ 15 : ℚ) ≤ (n : ℚ) := by
-      have hn' : (10 ^ 15 : ℕ) ≤ n := hn
+    have hn_big : (1000000000000000 : ℚ) ≤ (n : ℚ) := by
+      have hn' : (1000000000000000 : ℕ) ≤ n := by unfold N0_flag at hn; norm_num at hn; exact hn
       exact_mod_cast hn'
     have h6_ge : (n : ℚ) - 6 ≥ (9 / 10 : ℚ) * (n : ℚ) := by linarith
     have hpos : (0 : ℚ) ≤ (n : ℚ) - 6 := by linarith
@@ -1465,8 +1483,8 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
     have hn7_nn : (0 : ℚ) ≤ (n : ℚ) ^ 7 := by positivity
     nlinarith [show (n : ℚ) * ((9 / 10 : ℚ) * (n : ℚ)) ^ 6 = ((9 / 10 : ℚ) ^ 6) * (n : ℚ) ^ 7 by ring]
   -- Final contradiction!
-  have hn_big : (10 ^ 15 : ℚ) ≤ (n : ℚ) := by
-    have hn' : (10 ^ 15 : ℕ) ≤ n := hn
+  have hn_big : (1000000000000000 : ℚ) ≤ (n : ℚ) := by
+    have hn' : (1000000000000000 : ℕ) ≤ n := by unfold N0_flag at hn; norm_num at hn; exact hn
     exact_mod_cast hn'
   have hn6_nn : (0 : ℚ) ≤ (n : ℚ) ^ 6 := by positivity
   have h56_nn : (0 : ℚ) ≤ ((n - 5 : ℕ) : ℚ) * ((n - 6 : ℕ) : ℚ) := by positivity
@@ -1476,7 +1494,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
   have herr_t1 : (countT11 T : ℚ) * (16240 * (n : ℚ)) ≤ 16240 * (n : ℚ) ^ 6 := by
     have hn_nn : (0 : ℚ) ≤ (n : ℚ) := by positivity
     nlinarith [show (n : ℚ) ^ 5 * (n : ℚ) = (n : ℚ) ^ 6 by ring]
-  have hn7_ge : (10 ^ 15 : ℚ) * (n : ℚ) ^ 6 ≤ (n : ℚ) ^ 7 := by
+  have hn7_ge : (1000000000000000 : ℚ) * (n : ℚ) ^ 6 ≤ (n : ℚ) ^ 7 := by
     nlinarith [show (n : ℚ) ^ 7 = (n : ℚ) * (n : ℚ) ^ 6 by ring]
   have hscale : (certScale : ℚ) = 50000 := by unfold certScale; norm_num
   have hbnum : (certBoundNum : ℚ) = 430875968782 := by unfold certBoundNum; norm_num
