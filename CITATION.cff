@@ -10,6 +10,7 @@ authors:
 license: MIT
 date-released: "2026-12-08"
 repository-code: "https://github.com/ivan-fr/paley7-tournament-inducibility"
+doi: "10.5281/zenodo.25002157"
 keywords:
   - extremal combinatorics
   - tournament inducibility

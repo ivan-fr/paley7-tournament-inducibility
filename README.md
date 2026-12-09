@@ -1,8 +1,11 @@
 # The Inducibility of the 5-Vertex Paley Subtournament $T_{11}$ Is $3/20$
 
 [![CI](https://github.com/ivan-fr/paley7-tournament-inducibility/actions/workflows/ci.yml/badge.svg)](https://github.com/ivan-fr/paley7-tournament-inducibility/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25002157.svg)](https://doi.org/10.5281/zenodo.25002157)
+[![Preprint PDF](https://img.shields.io/badge/Preprint-PDF-blue.svg)](paper/main.pdf)
 
-**Author:** Ivan Besevic (Independent Researcher, ORCID: [0009-0004-4124-1465](https://orcid.org/0009-0004-4124-1465)), with formalization assistance from **Google Gemini Neon**.
+**Author:** Ivan Besevic (Independent Researcher, ORCID: [0009-0004-4124-1465](https://orcid.org/0009-0004-4124-1465)), with formalization assistance from **Google Gemini Neon**.  
+**Archive & Preprint:** Zenodo [`10.5281/zenodo.25002157`](https://zenodo.org/records/25002157) (Concept DOI [`10.5281/zenodo.25002156`](https://doi.org/10.5281/zenodo.25002156)) | [paper/main.pdf](paper/main.pdf)
 
 ## Main Result
 
