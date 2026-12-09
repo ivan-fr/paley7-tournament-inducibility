@@ -1668,25 +1668,6 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
 /-! ### Main Stage B Simultaneous-Flip Theorem -/
 
 set_option maxHeartbeats 1600000 in
-private theorem twoPathTotalWeight_sym_df_check :
-    (List.finRange 7).all (fun a =>
-      (List.finRange 7).all (fun b =>
-        (List.finRange 7).all (fun c =>
-          (List.finRange 7).all (fun d =>
-            (List.finRange 7).all (fun f =>
-              if d.val < f.val then twoPathTotalWeight a b c d f == twoPathTotalWeight a b c f d else true))))) = true := by
-  decide +kernel
-
-private lemma twoPathTotalWeight_sym_df (a b c d f : Fin 7) :
-    twoPathTotalWeight a b c d f = twoPathTotalWeight a b c f d := by
-  have h := twoPathTotalWeight_sym_df_check
-  simp only [List.all_eq_true, List.mem_finRange, forall_true_left] at h
-  rcases lt_trichotomy d.val f.val with hlt | heq | hgt
-  · have h1 := h a b c d f; rw [if_pos hlt, beq_iff_eq] at h1; exact h1
-  · rw [Fin.ext heq]
-  · have h1 := h a b c f d; rw [if_pos hgt, beq_iff_eq] at h1; exact h1.symm
-
-set_option maxHeartbeats 1600000 in
 /-- **Main Stage B Simultaneous-Flip Closure**:
 If a clean 7-partition `part : Fin n → Fin 7` has `E_bad > 0` bad crossing arcs and
 satisfies the strict margin inequality, then `countT11 T < countT11 (cleanBlowupOf T part)`. -/
@@ -2081,8 +2062,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
     -- Wait: to keep it symmetric in `{w1, w2}` and `{x, y}`, define `p2W (u : Fin n) (W2 : Finset (Fin n)) (S : Finset (Fin n)) : ℝ`:
     -- take the max over ordered `(w1, w2)` of `W2` and `(x, y)` of `S \ ({u} ∪ W2)` — NO, even cleaner:
     -- just sum over ALL ordered 2-paths `(u, w1, w2)` (`w1.val < w2.val`) and ALL ordered pairs `(x, y)` (`x ≠ y`, `S = {u, w1, w2, x, y}`),
-    -- dividing by `2` (since each unordered `{x, y}` has `2` ordered pairs `(x, y)` and `(y, x)`, and `twoPathTotalWeight a b c d f = twoPathTotalWeight a b c f d`!)!
-    have htw_sym := twoPathTotalWeight_sym_df
+    -- dividing by `2` (since each unordered `{x, y}` has `2` ordered pairs `(x, y)` and `(y, x)`).
     let p2W (S : Finset (Fin n)) (u w1 w2 : Fin n) : ℝ :=
       ((Finset.univ : Finset (Fin n × Fin n)).filter fun xy =>
         xy.1 ≠ xy.2 ∧ xy.1 ≠ u ∧ xy.1 ≠ w1 ∧ xy.1 ≠ w2 ∧ xy.2 ≠ u ∧ xy.2 ≠ w1 ∧ xy.2 ≠ w2 ∧
@@ -2150,7 +2130,8 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
           hsub2 (fun _ _ _ => div_nonneg (Nat.cast_nonneg _) (by norm_num))
         have hne_pair : (x, y) ≠ (y, x) := fun h => hxy (Prod.mk.inj h).1
         simp only [Finset.sum_insert, Finset.sum_singleton, Finset.mem_singleton, hne_pair, not_false_eq_true] at hge2
-        have htw1 : 1 ≤ twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) := by
+        have htw1_both : 1 ≤ twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) ∧
+            1 ≤ twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part y) (part x) := by
           have hp_dist : part t.1 ≠ part t.2.1 ∧ part t.1 ≠ part t.2.2 ∧ part t.1 ≠ part x ∧ part t.1 ≠ part y ∧
               part t.2.1 ≠ part t.2.2 ∧ part t.2.1 ≠ part x ∧ part t.2.1 ≠ part y ∧ part t.2.2 ≠ part x ∧
               part t.2.2 ≠ part y ∧ part x ≠ part y :=
@@ -2163,14 +2144,21 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
              fun h => (Finset.mem_erase.mp hx_er).1 (hrain _ hxS _ hw2S h.symm),
              fun h => (Finset.mem_erase.mp hy_er).1 (hrain _ hyS _ hw2S h.symm),
              fun h => hxy (hrain _ hxS _ hyS h)⟩
-          unfold twoPathTotalWeight
-          have hisR : (part t.1 != part t.2.1 && part t.1 != part t.2.2 && part t.1 != part x && part t.1 != part y &&
-              part t.2.1 != part t.2.2 && part t.2.1 != part x && part t.2.1 != part y && part t.2.2 != part x &&
-              part t.2.2 != part y && part x != part y) = true := by
-            simp [hp_dist]
-          simp [hisR]
-        have htw1R : (1 : ℝ) ≤ (twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) : ℝ) := by exact_mod_cast htw1
-        rw [htw_sym (part t.1) (part t.2.1) (part t.2.2) (part y) (part x)] at hge2
+          constructor
+          · unfold twoPathTotalWeight
+            have hisR : (part t.1 != part t.2.1 && part t.1 != part t.2.2 && part t.1 != part x && part t.1 != part y &&
+                part t.2.1 != part t.2.2 && part t.2.1 != part x && part t.2.1 != part y && part t.2.2 != part x &&
+                part t.2.2 != part y && part x != part y) = true := by
+              simp [hp_dist]
+            simp [hisR]
+          · unfold twoPathTotalWeight
+            have hisR : (part t.1 != part t.2.1 && part t.1 != part t.2.2 && part t.1 != part y && part t.1 != part x &&
+                part t.2.1 != part t.2.2 && part t.2.1 != part y && part t.2.1 != part x && part t.2.2 != part y &&
+                part t.2.2 != part x && part y != part x) = true := by
+              simp [hp_dist, Ne.symm hp_dist.2.2.2.2.2.2.2.2.2]
+            simp [hisR]
+        have htw1R : (1 : ℝ) ≤ (twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) : ℝ) := by exact_mod_cast htw1_both.1
+        have htw2R : (1 : ℝ) ≤ (twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part y) (part x) : ℝ) := by exact_mod_cast htw1_both.2
         dsimp only [p2W]; linarith
       -- Also: `C((badIn S).card, 2) ≤ (disjPairsIn S).card + (ordPath2 S).card`!
       have hpairs_le : Nat.choose (badIn S).card 2 ≤ (disjPairsIn S).card + (ordPath2 S).card := by
@@ -2323,44 +2311,50 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                 have hbad_eq : badIn S = {eA, eB} := Finset.eq_of_subset_of_card_le
                   (fun e he => by simp at he; rcases he with rfl | rfl; exact hmem_e _ hw1S hw1B; exact hmem_e _ hw2S hw2B)
                   (by rw [hk_eq2]; simp [heAB]) |>.symm
-                -- Show `twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) = 2`!
-                let f5 : Fin 5 → Fin n | 0 => t.1 | 1 => t.2.1 | 2 => t.2.2 | 3 => x | 4 => y
-                have hf5 : Function.Injective f5 := by
-                  intro p q hpq; fin_cases p <;> fin_cases q <;> simp [f5] at hpq ⊢ <;>
-                    first | rfl | exact absurd hpq hneu1 | exact absurd hpq.symm hneu1 | exact absurd hpq hneu2 | exact absurd hpq.symm hneu2 |
-                            exact absurd hpq hne12 | exact absurd hpq.symm hne12 | exact absurd hpq hxy | exact absurd hpq.symm hxy |
-                            exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx_er))).1 |
-                            exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx_er))).1 |
-                            exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase hx_er)).1 |
-                            exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase hx_er)).1 |
-                            exact absurd hpq (Finset.mem_erase.mp hx_er).1 | exact absurd hpq.symm (Finset.mem_erase.mp hx_er).1 |
-                            exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hy_er))).1 |
-                            exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hy_er))).1 |
-                            exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase hy_er)).1 |
-                            exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase hy_er)).1 |
-                            exact absurd hpq (Finset.mem_erase.mp hy_er).1 | exact absurd hpq.symm (Finset.mem_erase.mp hy_er).1
-                have himg : Finset.univ.image f5 = S := by
-                  apply Finset.eq_of_subset_of_card_le
-                  · intro z hz; rcases Finset.mem_image.mp hz with ⟨k, _, rfl⟩; fin_cases k <;> assumption
-                  · rw [hScard, Finset.card_image_of_injective _ hf5, Finset.card_fin]
-                have ht11 := (induces_T11_iff_isT11Fn T S f5 hf5 himg).mp hT11
-                have htw2 : twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) = 2 := by
-                  have hp_dist : part t.1 ≠ part t.2.1 ∧ part t.1 ≠ part t.2.2 ∧ part t.1 ≠ part x ∧ part t.1 ≠ part y ∧
-                      part t.2.1 ≠ part t.2.2 ∧ part t.2.1 ≠ part x ∧ part t.2.1 ≠ part y ∧ part t.2.2 ≠ part x ∧
-                      part t.2.2 ≠ part y ∧ part x ≠ part y :=
+                -- Show `twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part a) (part b) = 2` for both `(x, y)` and `(y, x)`!
+                have htw2_of : ∀ a b : Fin n,
+                    a ∈ ((S.erase t.1).erase t.2.1).erase t.2.2 →
+                    b ∈ ((S.erase t.1).erase t.2.1).erase t.2.2 → a ≠ b →
+                    twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part a) (part b) = 2 := by
+                  intro a b ha_er hb_er hab
+                  have haS : a ∈ S := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase ha_er))
+                  have hbS : b ∈ S := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hb_er))
+                  let f5 : Fin 5 → Fin n | 0 => t.1 | 1 => t.2.1 | 2 => t.2.2 | 3 => a | 4 => b
+                  have hf5 : Function.Injective f5 := by
+                    intro p q hpq; fin_cases p <;> fin_cases q <;> simp [f5] at hpq ⊢ <;>
+                      first | rfl | exact absurd hpq hneu1 | exact absurd hpq.symm hneu1 | exact absurd hpq hneu2 | exact absurd hpq.symm hneu2 |
+                              exact absurd hpq hne12 | exact absurd hpq.symm hne12 | exact absurd hpq hab | exact absurd hpq.symm hab |
+                              exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase ha_er))).1 |
+                              exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase ha_er))).1 |
+                              exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase ha_er)).1 |
+                              exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase ha_er)).1 |
+                              exact absurd hpq (Finset.mem_erase.mp ha_er).1 | exact absurd hpq.symm (Finset.mem_erase.mp ha_er).1 |
+                              exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hb_er))).1 |
+                              exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hb_er))).1 |
+                              exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase hb_er)).1 |
+                              exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase hb_er)).1 |
+                              exact absurd hpq (Finset.mem_erase.mp hb_er).1 | exact absurd hpq.symm (Finset.mem_erase.mp hb_er).1
+                  have himg : Finset.univ.image f5 = S := by
+                    apply Finset.eq_of_subset_of_card_le
+                    · intro z hz; rcases Finset.mem_image.mp hz with ⟨k, _, rfl⟩; fin_cases k <;> assumption
+                    · rw [hScard, Finset.card_image_of_injective _ hf5, Finset.card_fin]
+                  have ht11 := (induces_T11_iff_isT11Fn T S f5 hf5 himg).mp hT11
+                  have hp_dist : part t.1 ≠ part t.2.1 ∧ part t.1 ≠ part t.2.2 ∧ part t.1 ≠ part a ∧ part t.1 ≠ part b ∧
+                      part t.2.1 ≠ part t.2.2 ∧ part t.2.1 ≠ part a ∧ part t.2.1 ≠ part b ∧ part t.2.2 ≠ part a ∧
+                      part t.2.2 ≠ part b ∧ part a ≠ part b :=
                     ⟨fun h => hneu1 (hrain _ huS _ hw1S h), fun h => hneu2 (hrain _ huS _ hw2S h),
-                     fun h => (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx_er))).1 (hrain _ hxS _ huS h.symm),
-                     fun h => (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hy_er))).1 (hrain _ hyS _ huS h.symm),
+                     fun h => (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase ha_er))).1 (hrain _ haS _ huS h.symm),
+                     fun h => (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hb_er))).1 (hrain _ hbS _ huS h.symm),
                      fun h => hne12 (hrain _ hw1S _ hw2S h),
-                     fun h => (Finset.mem_erase.mp (Finset.mem_of_mem_erase hx_er)).1 (hrain _ hxS _ hw1S h.symm),
-                     fun h => (Finset.mem_erase.mp (Finset.mem_of_mem_erase hy_er)).1 (hrain _ hyS _ hw1S h.symm),
-                     fun h => (Finset.mem_erase.mp hx_er).1 (hrain _ hxS _ hw2S h.symm),
-                     fun h => (Finset.mem_erase.mp hy_er).1 (hrain _ hyS _ hw2S h.symm),
-                     fun h => hxy (hrain _ hxS _ hyS h)⟩
+                     fun h => (Finset.mem_erase.mp (Finset.mem_of_mem_erase ha_er)).1 (hrain _ haS _ hw1S h.symm),
+                     fun h => (Finset.mem_erase.mp (Finset.mem_of_mem_erase hb_er)).1 (hrain _ hbS _ hw1S h.symm),
+                     fun h => (Finset.mem_erase.mp ha_er).1 (hrain _ haS _ hw2S h.symm),
+                     fun h => (Finset.mem_erase.mp hb_er).1 (hrain _ hbS _ hw2S h.symm),
+                     fun h => hab (hrain _ haS _ hbS h)⟩
                   unfold twoPathTotalWeight
-                  have hisR : (part t.1 != part t.2.1 && part t.1 != part t.2.2 && part t.1 != part x && part t.1 != part y &&
-                      part t.2.1 != part t.2.2 && part t.2.1 != part x && part t.2.1 != part y && part t.2.2 != part x &&
-                      part t.2.2 != part y && part x != part y) = true := by simp [hp_dist]
+                  have hisR : (part t.1 != part t.2.1 && part t.1 != part t.2.2 && part t.1 != part a && part t.1 != part b &&
+                      part t.2.1 != part t.2.2 && part t.2.1 != part a && part t.2.1 != part b && part t.2.2 != part a &&
+                      part t.2.2 != part b && part a != part b) = true := by simp [hp_dist]
                   simp only [hisR, ↓reduceIte]
                   rw [if_pos (by
                     convert ht11 using 2; symm
@@ -2373,7 +2367,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                       have hne_part : part (f5 p) ≠ part (f5 q) := fun h => hne_fg (hrain _ hpS _ hqS h)
                       have hbeq : (p == q) = false := beq_false_of_ne hpq
                       simp only [Tournament.induced, hbeq, Bool.false_eq_true, ↓reduceIte]
-                      have hparts_pq : ∀ k : Fin 5, (match k with | 0 => part t.1 | 1 => part t.2.1 | 2 => part t.2.2 | 3 => part x | 4 => part y) = part (f5 k) := by
+                      have hparts_pq : ∀ k : Fin 5, (match k with | 0 => part t.1 | 1 => part t.2.1 | 2 => part t.2.2 | 3 => part a | 4 => part b) = part (f5 k) := by
                         intro k; fin_cases k <;> rfl
                       by_cases hfl : ((p == 0 && q == 1) || (p == 1 && q == 0) || (p == 0 && q == 2) || (p == 2 && q == 0)) = true
                       · rw [if_pos hfl, hparts_pq p, hparts_pq q]
@@ -2418,6 +2412,8 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                           rcases hm with h1 | h2
                           · exact hnot_pair.1 (by rw [← heA_set, Finset.pair_comm, ← h1])
                           · exact hnot_pair.2 (by rw [← heB_set, Finset.pair_comm, ← h2]))]
+                have htw2_xy := htw2_of x y hx_er hy_er hxy
+                have htw2_yx := htw2_of y x hy_er hx_er (Ne.symm hxy)
                 have hmem1 : (x, y) ∈ (Finset.univ : Finset (Fin n × Fin n)).filter fun xy =>
                     xy.1 ≠ xy.2 ∧ xy.1 ≠ t.1 ∧ xy.1 ≠ t.2.1 ∧ xy.1 ≠ t.2.2 ∧ xy.2 ≠ t.1 ∧ xy.2 ≠ t.2.1 ∧ xy.2 ≠ t.2.2 ∧
                     ({t.1, t.2.1, t.2.2, xy.1, xy.2} : Finset (Fin n)) = S :=
@@ -2441,7 +2437,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                   hsub2 (fun _ _ _ => div_nonneg (Nat.cast_nonneg _) (by norm_num))
                 have hne_pair : (x, y) ≠ (y, x) := fun h => hxy (Prod.mk.inj h).1
                 simp only [Finset.sum_insert, Finset.sum_singleton, Finset.mem_singleton, hne_pair, not_false_eq_true] at hge2
-                rw [htw_sym (part t.1) (part t.2.1) (part t.2.2) (part y) (part x), htw2] at hge2
+                rw [htw2_xy, htw2_yx] at hge2
                 dsimp only [p2W]; norm_num at hge2 ⊢; linarith
               linarith
             · rw [hk_eq2, if_neg hT11]; push_cast
@@ -2552,67 +2548,77 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                     Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨fun e he => by simp at he; rcases he with rfl | rfl <;> assumption,
                       by simp [hne0]⟩, e0, by simp, ezq, by simp, hne0, h1, h2, h3, h4⟩
                   have := Finset.card_pos.mpr ⟨_, hd_mem⟩; omega
-              -- Now invoke `twoPathCanT11_of_adj` on `f5 := ![t.1, t.2.1, t.2.2, x, y]`!
-              let f5 : Fin 5 → Fin n | 0 => t.1 | 1 => t.2.1 | 2 => t.2.2 | 3 => x | 4 => y
-              have hf5 : Function.Injective f5 := by
-                intro p q hpq; fin_cases p <;> fin_cases q <;> simp [f5] at hpq ⊢ <;>
-                  first | rfl | exact absurd hpq hneu1 | exact absurd hpq.symm hneu1 | exact absurd hpq hneu2 | exact absurd hpq.symm hneu2 |
-                          exact absurd hpq hne12 | exact absurd hpq.symm hne12 | exact absurd hpq hxy | exact absurd hpq.symm hxy |
-                          exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx_er))).1 |
-                          exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx_er))).1 |
-                          exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase hx_er)).1 |
-                          exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase hx_er)).1 |
-                          exact absurd hpq (Finset.mem_erase.mp hx_er).1 | exact absurd hpq.symm (Finset.mem_erase.mp hx_er).1 |
-                          exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hy_er))).1 |
-                          exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hy_er))).1 |
-                          exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase hy_er)).1 |
-                          exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase hy_er)).1 |
-                          exact absurd hpq (Finset.mem_erase.mp hy_er).1 | exact absurd hpq.symm (Finset.mem_erase.mp hy_er).1
-              have himg : Finset.univ.image f5 = S := by
-                apply Finset.eq_of_subset_of_card_le
-                · intro z hz; rcases Finset.mem_image.mp hz with ⟨k, _, rfl⟩; fin_cases k <;> assumption
-                · rw [hScard, Finset.card_image_of_injective _ hf5, Finset.card_fin]
-              have ht11 := (induces_T11_iff_isT11Fn T S f5 hf5 himg).mp hT11
-              have hnonRain5 : ¬ (part t.1 ≠ part t.2.1 ∧ part t.1 ≠ part t.2.2 ∧ part t.1 ≠ part x ∧ part t.1 ≠ part y ∧
-                  part t.2.1 ≠ part t.2.2 ∧ part t.2.1 ≠ part x ∧ part t.2.1 ≠ part y ∧ part t.2.2 ≠ part x ∧
-                  part t.2.2 ≠ part y ∧ part x ≠ part y) := by
-                intro hd; apply hrain; intro a ha b hb hp
-                rw [← hSxy] at ha hb; simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
-                rcases ha with rfl | rfl | rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl | rfl | rfl <;>
-                  first | rfl | exact absurd hp hd.1 | exact absurd hp.symm hd.1 | exact absurd hp hd.2.1 | exact absurd hp.symm hd.2.1
-                        | exact absurd hp hd.2.2.1 | exact absurd hp.symm hd.2.2.1 | exact absurd hp hd.2.2.2.1 | exact absurd hp.symm hd.2.2.2.1
-                        | exact absurd hp hd.2.2.2.2.1 | exact absurd hp.symm hd.2.2.2.2.1 | exact absurd hp hd.2.2.2.2.2.1 | exact absurd hp.symm hd.2.2.2.2.2.1
-                        | exact absurd hp hd.2.2.2.2.2.2.1 | exact absurd hp.symm hd.2.2.2.2.2.2.1 | exact absurd hp hd.2.2.2.2.2.2.2.1 | exact absurd hp.symm hd.2.2.2.2.2.2.2.1
-                        | exact absurd hp hd.2.2.2.2.2.2.2.2.1 | exact absurd hp.symm hd.2.2.2.2.2.2.2.2.1 | exact absurd hp hd.2.2.2.2.2.2.2.2.2 | exact absurd hp.symm hd.2.2.2.2.2.2.2.2.2
-              have hcan : twoPathCanT11 (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) = true :=
-                twoPathCanT11_of_adj (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) (T.induced f5 hf5).adj hnonRain5
-                  (fun p => (T.induced f5 hf5).irrefl p)
-                  (fun p q hpq => (T.induced f5 hf5).total q p (Ne.symm hpq))
-                  (ne_bool_eq_not (Finset.mem_filter.mp hw1B).2.2)
-                  (ne_bool_eq_not (Finset.mem_filter.mp hw2B).2.2)
-                  (by
-                    intro p q hpq h1 h2 h3 hpne
-                    have hrev : ∀ z ∈ ({x, y} : Finset (Fin n)), ∀ q' ∈ S, part q' ≠ part z → T.adj q' z = P7.adj (part q') (part z) := by
-                      intro z hz q' hq' hne'
-                      have hcl := hno_bad_xy z hz q' hq' (Ne.symm hne')
-                      have hne_v : z ≠ q' := fun h => hne' (by rw [h])
-                      rw [T.total q' z (Ne.symm hne_v), P7.total (part q') (part z) hne', hcl]
-                    fin_cases p <;> fin_cases q <;> simp [Tournament.induced, f5] at hpq h1 h2 h3 hpne ⊢
-                    all_goals first
-                      | exact hrev x (by simp) _ (by assumption) hpne
-                      | exact hrev y (by simp) _ (by assumption) hpne
-                      | exact hno_bad_xy x (by simp) _ (by assumption) hpne)
-                  ht11
-              have htw1 : twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) = 1 := by
+              -- Now invoke `twoPathCanT11_of_adj` for both `(x, y)` and `(y, x)`!
+              have htw1_of : ∀ a b : Fin n,
+                  a ∈ ((S.erase t.1).erase t.2.1).erase t.2.2 →
+                  b ∈ ((S.erase t.1).erase t.2.1).erase t.2.2 → a ≠ b →
+                  ({t.1, t.2.1, t.2.2, a, b} : Finset (Fin n)) = S →
+                  a ∈ ({x, y} : Finset (Fin n)) → b ∈ ({x, y} : Finset (Fin n)) →
+                  twoPathTotalWeight (part t.1) (part t.2.1) (part t.2.2) (part a) (part b) = 1 := by
+                intro a b ha_er hb_er hab hSab ha_xy hb_xy
+                have haS : a ∈ S := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase ha_er))
+                have hbS : b ∈ S := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hb_er))
+                let f5 : Fin 5 → Fin n | 0 => t.1 | 1 => t.2.1 | 2 => t.2.2 | 3 => a | 4 => b
+                have hf5 : Function.Injective f5 := by
+                  intro p q hpq; fin_cases p <;> fin_cases q <;> simp [f5] at hpq ⊢ <;>
+                    first | rfl | exact absurd hpq hneu1 | exact absurd hpq.symm hneu1 | exact absurd hpq hneu2 | exact absurd hpq.symm hneu2 |
+                            exact absurd hpq hne12 | exact absurd hpq.symm hne12 | exact absurd hpq hab | exact absurd hpq.symm hab |
+                            exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase ha_er))).1 |
+                            exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase ha_er))).1 |
+                            exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase ha_er)).1 |
+                            exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase ha_er)).1 |
+                            exact absurd hpq (Finset.mem_erase.mp ha_er).1 | exact absurd hpq.symm (Finset.mem_erase.mp ha_er).1 |
+                            exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hb_er))).1 |
+                            exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hb_er))).1 |
+                            exact absurd hpq (Finset.mem_erase.mp (Finset.mem_of_mem_erase hb_er)).1 |
+                            exact absurd hpq.symm (Finset.mem_erase.mp (Finset.mem_of_mem_erase hb_er)).1 |
+                            exact absurd hpq (Finset.mem_erase.mp hb_er).1 | exact absurd hpq.symm (Finset.mem_erase.mp hb_er).1
+                have himg : Finset.univ.image f5 = S := by
+                  apply Finset.eq_of_subset_of_card_le
+                  · intro z hz; rcases Finset.mem_image.mp hz with ⟨k, _, rfl⟩; fin_cases k <;> assumption
+                  · rw [hScard, Finset.card_image_of_injective _ hf5, Finset.card_fin]
+                have ht11 := (induces_T11_iff_isT11Fn T S f5 hf5 himg).mp hT11
+                have hnonRain5 : ¬ (part t.1 ≠ part t.2.1 ∧ part t.1 ≠ part t.2.2 ∧ part t.1 ≠ part a ∧ part t.1 ≠ part b ∧
+                    part t.2.1 ≠ part t.2.2 ∧ part t.2.1 ≠ part a ∧ part t.2.1 ≠ part b ∧ part t.2.2 ≠ part a ∧
+                    part t.2.2 ≠ part b ∧ part a ≠ part b) := by
+                  intro hd; apply hrain; intro v hv w hw hp
+                  rw [← hSab] at hv hw; simp only [Finset.mem_insert, Finset.mem_singleton] at hv hw
+                  rcases hv with rfl | rfl | rfl | rfl | rfl <;> rcases hw with rfl | rfl | rfl | rfl | rfl <;>
+                    first | rfl | exact absurd hp hd.1 | exact absurd hp.symm hd.1 | exact absurd hp hd.2.1 | exact absurd hp.symm hd.2.1
+                          | exact absurd hp hd.2.2.1 | exact absurd hp.symm hd.2.2.1 | exact absurd hp hd.2.2.2.1 | exact absurd hp.symm hd.2.2.2.1
+                          | exact absurd hp hd.2.2.2.2.1 | exact absurd hp.symm hd.2.2.2.2.1 | exact absurd hp hd.2.2.2.2.2.1 | exact absurd hp.symm hd.2.2.2.2.2.1
+                          | exact absurd hp hd.2.2.2.2.2.2.1 | exact absurd hp.symm hd.2.2.2.2.2.2.1 | exact absurd hp hd.2.2.2.2.2.2.2.1 | exact absurd hp.symm hd.2.2.2.2.2.2.2.1
+                          | exact absurd hp hd.2.2.2.2.2.2.2.2.1 | exact absurd hp.symm hd.2.2.2.2.2.2.2.2.1 | exact absurd hp hd.2.2.2.2.2.2.2.2.2 | exact absurd hp.symm hd.2.2.2.2.2.2.2.2.2
+                have hcan : twoPathCanT11 (part t.1) (part t.2.1) (part t.2.2) (part a) (part b) = true :=
+                  twoPathCanT11_of_adj (part t.1) (part t.2.1) (part t.2.2) (part a) (part b) (T.induced f5 hf5).adj hnonRain5
+                    (fun p => (T.induced f5 hf5).irrefl p)
+                    (fun p q hpq => (T.induced f5 hf5).total q p (Ne.symm hpq))
+                    (ne_bool_eq_not (Finset.mem_filter.mp hw1B).2.2)
+                    (ne_bool_eq_not (Finset.mem_filter.mp hw2B).2.2)
+                    (by
+                      intro p q hpq h1 h2 h3 hpne
+                      have hrev : ∀ z ∈ ({x, y} : Finset (Fin n)), ∀ q' ∈ S, part q' ≠ part z → T.adj q' z = P7.adj (part q') (part z) := by
+                        intro z hz q' hq' hne'
+                        have hcl := hno_bad_xy z hz q' hq' (Ne.symm hne')
+                        have hne_v : z ≠ q' := fun h => hne' (by rw [h])
+                        rw [T.total q' z (Ne.symm hne_v), P7.total (part q') (part z) hne', hcl]
+                      fin_cases p <;> fin_cases q <;> simp [Tournament.induced, f5] at hpq h1 h2 h3 hpne ⊢
+                      all_goals first
+                        | exact hrev a ha_xy _ (by assumption) hpne
+                        | exact hrev b hb_xy _ (by assumption) hpne
+                        | exact hno_bad_xy a ha_xy _ (by assumption) hpne)
+                    ht11
                 unfold twoPathTotalWeight
-                have hisRF : (part t.1 != part t.2.1 && part t.1 != part t.2.2 && part t.1 != part x && part t.1 != part y &&
-                    part t.2.1 != part t.2.2 && part t.2.1 != part x && part t.2.1 != part y && part t.2.2 != part x &&
-                    part t.2.2 != part y && part x != part y) = false := by
+                have hisRF : (part t.1 != part t.2.1 && part t.1 != part t.2.2 && part t.1 != part a && part t.1 != part b &&
+                    part t.2.1 != part t.2.2 && part t.2.1 != part a && part t.2.1 != part b && part t.2.2 != part a &&
+                    part t.2.2 != part b && part a != part b) = false := by
                   by_contra ht'; have htr := Bool.eq_true_of_not_eq_false ht'
                   simp only [Bool.and_eq_true, bne_iff_ne] at htr
                   exact hnonRain5 ⟨htr.1.1.1.1.1.1.1.1.1, htr.1.1.1.1.1.1.1.1.2, htr.1.1.1.1.1.1.1.2, htr.1.1.1.1.1.1.2,
                     htr.1.1.1.1.1.2, htr.1.1.1.1.2, htr.1.1.1.2, htr.1.1.2, htr.1.2, htr.2⟩
                 rw [if_neg (by simp [hisRF]), if_pos hcan]
+              have htw1_xy := htw1_of x y hx_er hy_er hxy hSxy (by simp) (by simp)
+              have htw1_yx := htw1_of y x hy_er hx_er (Ne.symm hxy) hSyx (by simp) (by simp)
               have hmem1 : (x, y) ∈ (Finset.univ : Finset (Fin n × Fin n)).filter fun xy =>
                   xy.1 ≠ xy.2 ∧ xy.1 ≠ t.1 ∧ xy.1 ≠ t.2.1 ∧ xy.1 ≠ t.2.2 ∧ xy.2 ≠ t.1 ∧ xy.2 ≠ t.2.1 ∧ xy.2 ≠ t.2.2 ∧
                   ({t.1, t.2.1, t.2.2, xy.1, xy.2} : Finset (Fin n)) = S :=
@@ -2636,7 +2642,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                 hsub2 (fun _ _ _ => div_nonneg (Nat.cast_nonneg _) (by norm_num))
               have hne_pair : (x, y) ≠ (y, x) := fun h => hxy (Prod.mk.inj h).1
               simp only [Finset.sum_insert, Finset.sum_singleton, Finset.mem_singleton, hne_pair, not_false_eq_true] at hge2
-              rw [htw_sym (part t.1) (part t.2.1) (part t.2.2) (part y) (part x), htw1] at hge2
+              rw [htw1_xy, htw1_yx] at hge2
               have hp2_ge1 : (1 : ℝ) ≤ p2W S t.1 t.2.1 t.2.2 := by dsimp only [p2W]; norm_num at hge2 ⊢; linarith
               linarith
         · rw [if_neg hT11]; linarith
