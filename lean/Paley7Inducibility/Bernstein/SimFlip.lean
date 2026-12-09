@@ -28,6 +28,8 @@ Proof ingredients (ZERO `O(1/n)` error, ZERO floats):
 
 namespace Paley7Inducibility.Bernstein
 
+open scoped Classical
+
 /-- Simultaneously flip ALL bad crossing arcs of `T` relative to `part : Fin n → Fin 7`
 to match `P₇`, while preserving all intra-part arcs verbatim. -/
 def cleanBlowupOf {n : ℕ} (T : Tournament n) (part : Fin n → Fin 7) : Tournament n where
@@ -66,15 +68,15 @@ lemma sum_card_badNeighOf_eq {n : ℕ} (T : Tournament n) (part : Fin n → Fin 
       rcases (Finset.mem_filter.mp hB).2 with ⟨hp, hadj⟩
       have hne : uv.1 ≠ uv.2 := fun h => hp (by rw [h])
       have hadj' : T.adj uv.2 uv.1 ≠ P7.adj (part uv.2) (part uv.1) := by
-        rcases T.total uv.1 uv.2 hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-          rcases P7.total (part uv.1) (part uv.2) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+        rcases T.total_cases uv.1 uv.2 hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
+          rcases P7.total_cases (part uv.1) (part uv.2) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, Ne.symm hp, hadj'⟩
     · intro p1 _ p2 _ h; rcases Prod.mk.inj h with ⟨h2, h1⟩; exact Prod.ext h1 h2
     · intro uv huv; rcases (Finset.mem_filter.mp huv).2 with ⟨hlt, hp, hadj⟩
       have hne : uv.1 ≠ uv.2 := fun h => hp (by rw [h])
       have hadj' : T.adj uv.2 uv.1 ≠ P7.adj (part uv.2) (part uv.1) := by
-        rcases T.total uv.1 uv.2 hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-          rcases P7.total (part uv.1) (part uv.2) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+        rcases T.total_cases uv.1 uv.2 hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
+          rcases P7.total_cases (part uv.1) (part uv.2) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
       exact ⟨(uv.2, uv.1), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, Ne.symm hp, hadj'⟩, hlt⟩, rfl⟩
   have hdisj : Disjoint (badEdges T part) GtBad := by
     rw [Finset.disjoint_left]; intro uv h1 h2
@@ -768,7 +770,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
     have hdisj : Disjoint A0out A0in := by
       rw [Finset.disjoint_left]; intro x h1 h2
       have hne : u ≠ x := Ne.symm (Finset.mem_erase.mp (Finset.mem_filter.mp h1).1).1
-      rcases T.total u x hne with ⟨_, f⟩ | ⟨f, _⟩
+      rcases T.total_cases u x hne with ⟨_, f⟩ | ⟨f, _⟩
       · rw [(Finset.mem_filter.mp h2).2] at f; cases f
       · rw [(Finset.mem_filter.mp h1).2] at f; cases f
     have hsum : A0out.card + A0in.card ≤ (partFiber qPart 0).card := by
@@ -780,7 +782,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
     have hdisj : Disjoint A1out A1in := by
       rw [Finset.disjoint_left]; intro x h1 h2
       have hne : w ≠ x := Ne.symm (Finset.mem_erase.mp (Finset.mem_filter.mp h1).1).1
-      rcases T.total w x hne with ⟨_, f⟩ | ⟨f, _⟩
+      rcases T.total_cases w x hne with ⟨_, f⟩ | ⟨f, _⟩
       · rw [(Finset.mem_filter.mp h2).2] at f; cases f
       · rw [(Finset.mem_filter.mp h1).2] at f; cases f
     have hsum : A1out.card + A1in.card ≤ (partFiber qPart 1).card := by
@@ -833,7 +835,7 @@ lemma simFlip_singleArc_drop {n : ℕ} (hn : 0 < n) (T : Tournament n) (part : F
         T.adj p q = P7.adj (qPart p) (qPart q) := fun p q hp hq hqp hne => by
       rw [hqAdj p q]; exact hClean p hp q hq (fun h => hqp (by dsimp [qPart]; rw [h])) hne
     have hnot_T : ∀ p q : Fin n, p ≠ q → T.adj q p = !(T.adj p q) := fun p q h => by
-      rcases T.total p q h with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;> simp [a1, a2]
+      rcases T.total_cases p q h with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;> simp [a1, a2]
     -- Helper to test `isT11Fn` on any permutation of `(u, w, a, b, c)` = `S`!
     have hmk_t11 : ∀ (a b c : Fin n), a ∈ S → b ∈ S → c ∈ S →
         a ≠ u → a ≠ w → b ≠ u → b ≠ w → c ≠ u → c ≠ w → a ≠ b → a ≠ c → b ≠ c →
@@ -1609,8 +1611,8 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
             ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, hp, Ne.symm hbad⟩, ha, hb⟩
           have := Finset.card_pos.mpr ⟨(a, b), he⟩; omega
         · have hbad' : T.adj b a ≠ P7.adj (part b) (part a) := by
-            rcases T.total a b hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-              rcases P7.total (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+            rcases T.total_cases a b hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
+              rcases P7.total_cases (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
           have he : (b, a) ∈ badIn S := Finset.mem_filter.mpr
             ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, Ne.symm hp, hbad'⟩, hb, ha⟩
           have := Finset.card_pos.mpr ⟨(b, a), he⟩; omega
@@ -1666,7 +1668,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
     -- Orient `(u, w)` so `P7.adj (part u) (part w) = true` and `T.adj w u = true`!
     have hex_uw : ∃ u w : Fin n, u ∈ S ∧ w ∈ S ∧ P7.adj (part u) (part w) = true ∧ T.adj w u = true ∧ ({u, w} : Finset (Fin n)) = {e.1, e.2} := by
       have hne12 : e.1 ≠ e.2 := fun h => hpne (by rw [h])
-      rcases P7.total (part e.1) (part e.2) hpne with ⟨p1, p2⟩ | ⟨p1, p2⟩
+      rcases P7.total_cases (part e.1) (part e.2) hpne with ⟨p1, p2⟩ | ⟨p1, p2⟩
       · have ht : T.adj e.1 e.2 = false := by cases h : T.adj e.1 e.2 <;> simp_all
         exact ⟨e.1, e.2, he1S, he2S, p1, T.adj_of_ne_false hne12 ht, rfl⟩
       · have ht : T.adj e.2 e.1 = false := by
@@ -1740,8 +1742,8 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
         rw [he_eq, Finset.mem_singleton] at hmem'
         exact hne_pair (by rw [hmem'])
       · have hbad'' : T.adj (f5 q) (f5 p) ≠ P7.adj (part (f5 q)) (part (f5 p)) := by
-          rcases T.total (f5 p) (f5 q) hne_fg with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-            rcases P7.total (part (f5 p)) (part (f5 q)) hne_part with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+          rcases T.total_cases (f5 p) (f5 q) hne_fg with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
+            rcases P7.total_cases (part (f5 p)) (part (f5 q)) hne_part with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
         have hmem' : (f5 q, f5 p) ∈ badIn S := Finset.mem_filter.mpr
           ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt', Ne.symm hne_part, hbad''⟩, hqS, hpS⟩
         rw [he_eq, Finset.mem_singleton] at hmem'
@@ -1838,8 +1840,8 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
               rw [hsing, Finset.mem_singleton] at hmem
               exact hne_pair (by rw [hmem])
             · have hbad'' : T.adj y x ≠ P7.adj (part y) (part x) := by
-                rcases T.total x y hne_xy with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-                  rcases P7.total (part x) (part y) hpxy with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+                rcases T.total_cases x y hne_xy with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
+                  rcases P7.total_cases (part x) (part y) hpxy with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
               have hmem : (y, x) ∈ Ebad.filter (fun e' => e'.1 ∈ S ∧ e'.2 ∈ S) :=
                 Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt', Ne.symm hpxy, hbad''⟩, hy, hx⟩
               rw [hsing, Finset.mem_singleton] at hmem
@@ -1896,7 +1898,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
       intro e he
       rcases (Finset.mem_filter.mp he).2 with ⟨hlt, hpne, hbad⟩
       have hne12 : e.1 ≠ e.2 := fun h => hpne (by rw [h])
-      rcases P7.total (part e.1) (part e.2) hpne with ⟨p1, p2⟩ | ⟨p1, p2⟩
+      rcases P7.total_cases (part e.1) (part e.2) hpne with ⟨p1, p2⟩ | ⟨p1, p2⟩
       · have hTwu : T.adj e.2 e.1 = true := T.adj_of_ne_false hne12 (by cases h : T.adj e.1 e.2 <;> simp_all)
         have hdrop := simFlip_singleArc_drop hn T part p1 hTwu hDA0 hbal
         linarith
@@ -2028,7 +2030,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
       have hpairs_le : Nat.choose (badIn S).card 2 ≤ (disjPairsIn S).card + (ordPath2 S).card := by
         let NonDisj := ((badIn S).powersetCard 2).filter fun P =>
           ¬ (∃ e1 ∈ P, ∃ e2 ∈ P, e1 ≠ e2 ∧ e1.1 ≠ e2.1 ∧ e1.1 ≠ e2.2 ∧ e1.2 ≠ e2.1 ∧ e1.2 ≠ e2.2)
-        have hsp := Finset.filter_card_add_filter_neg_card_eq_card
+        have hsp := card_filter_add_not
           (s := (badIn S).powersetCard 2)
           (p := fun P => ∃ e1 ∈ P, ∃ e2 ∈ P, e1 ≠ e2 ∧ e1.1 ≠ e2.1 ∧ e1.1 ≠ e2.2 ∧ e1.2 ≠ e2.1 ∧ e1.2 ≠ e2.2)
         rw [Finset.card_powersetCard] at hsp
@@ -2056,7 +2058,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
               intro a b hlt hp hb
               refine ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp, hb⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Ne.symm hp, ?_⟩⟩
               have hne : a ≠ b := fun h => by subst h; omega
-              rcases T.total a b hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+              rcases T.total_cases a b hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
             have hb1' := hmk_bad e1.1 e1.2 hlt1 hp1 hb1
             have hb2' := hmk_bad e2.1 e2.2 hlt2 hp2 hb2
             have hbuild : ∀ u a b : Fin n, u ∈ S → a ∈ S → b ∈ S → a ≠ b →
@@ -2159,7 +2161,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                   · exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, hp, hb⟩, huS, hwS⟩
                   · have hgt : w.val < t.1.val := by have : t.1.val ≠ w.val := fun h => hne (Fin.ext h); omega
                     have hb' : T.adj w t.1 ≠ P7.adj (part w) (part t.1) := by
-                      rcases T.total t.1 w hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total (part t.1) (part w) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+                      rcases T.total_cases t.1 w hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part t.1) (part w) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
                     exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, Ne.symm hp, hb'⟩, hwS, huS⟩
                 have heAB : eA ≠ eB := by
                   intro hEq; dsimp only [eA, eB] at hEq
@@ -2215,7 +2217,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                         have h2 := (Finset.mem_filter.mp hw2B).2.2
                         have hrev : ∀ a b : Fin n, a ≠ b → part a ≠ part b → T.adj a b ≠ P7.adj (part a) (part b) →
                             T.adj b a ≠ P7.adj (part b) (part a) := fun a b hab hp hb => by
-                          rcases T.total a b hab with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+                          rcases T.total_cases a b hab with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
                         fin_cases p <;> fin_cases q <;> simp at hfl
                         · exact h1
                         · exact h2
@@ -2256,8 +2258,8 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                         · exact hnot_pair.1 (by rw [← heA_set, ← h1])
                         · exact hnot_pair.2 (by rw [← heB_set, ← h2])
                       · have hbad'' : T.adj (f5 q) (f5 p) ≠ P7.adj (part (f5 q)) (part (f5 p)) := by
-                          rcases T.total (f5 p) (f5 q) hne_fg with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
-                            rcases P7.total (part (f5 p)) (part (f5 q)) hne_part with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+                          rcases T.total_cases (f5 p) (f5 q) hne_fg with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;>
+                            rcases P7.total_cases (part (f5 p)) (part (f5 q)) hne_part with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
                         have hm : (f5 q, f5 p) ∈ badIn S := Finset.mem_filter.mpr
                           ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt', Ne.symm hne_part, hbad''⟩, hqS, hpS⟩
                         rw [hbad_eq, Finset.mem_insert, Finset.mem_singleton] at hm
@@ -2369,7 +2371,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                   · exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, hp, hb⟩, haS, hbS⟩
                   · have hgt : b.val < a.val := by have : a.val ≠ b.val := fun h => hne (Fin.ext h); omega
                     have hb' : T.adj b a ≠ P7.adj (part b) (part a) := by
-                      rcases T.total a b hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+                      rcases T.total_cases a b hne with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part a) (part b) hp with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
                     exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt, Ne.symm hp, hb'⟩, hbS, haS⟩
                 have ezq_mem := hmk_e z q hzS hq hpzq hbad_zq
                 have e1_mem := hmk_e t.1 t.2.1 huS hw1S (Finset.mem_filter.mp hw1B).2.1 (Finset.mem_filter.mp hw1B).2.2
@@ -2379,7 +2381,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                 · subst hqt1
                   have hzB : z ∈ badNeighOf T part q := by
                     have hb' : T.adj q z ≠ P7.adj (part q) (part z) := by
-                      rcases T.total z q hne_zq with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total (part z) (part q) hpzq with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+                      rcases T.total_cases z q hne_zq with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part z) (part q) hpzq with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
                     exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Ne.symm hpzq, hb'⟩
                   have hst_mem : (q, ({t.2.1, t.2.2, z} : Finset (Fin n))) ∈ star3In S :=
                     Finset.mem_biUnion.mpr ⟨q, Finset.mem_univ _, Finset.mem_image.mpr ⟨{t.2.1, t.2.2, z},
@@ -2445,7 +2447,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
               have hcan : twoPathCanT11 (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) = true :=
                 twoPathCanT11_of_adj (part t.1) (part t.2.1) (part t.2.2) (part x) (part y) (T.induced f5 hf5).adj hnonRain5
                   (fun p => (T.induced f5 hf5).irrefl p)
-                  (fun p q hpq => by rcases (T.induced f5 hf5).total p q hpq with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;> simp [a1, a2])
+                  (fun p q hpq => by rcases (T.induced f5 hf5).total_cases p q hpq with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;> simp [a1, a2])
                   (by have h := (Finset.mem_filter.mp hw1B).2.2; change T.adj t.1 t.2.1 = _; cases h1 : T.adj t.1 t.2.1 <;> cases h2 : P7.adj (part t.1) (part t.2.1) <;> simp_all)
                   (by have h := (Finset.mem_filter.mp hw2B).2.2; change T.adj t.1 t.2.2 = _; cases h1 : T.adj t.1 t.2.2 <;> cases h2 : P7.adj (part t.1) (part t.2.2) <;> simp_all)
                   (by
@@ -2454,7 +2456,7 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
                       intro z hz q' hq' hne'
                       have hcl := hno_bad_xy z hz q' hq' (Ne.symm hne')
                       have hne_v : z ≠ q' := fun h => hne' (by rw [h])
-                      rcases T.total z q' hne_v with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total (part z) (part q') (Ne.symm hne') with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
+                      rcases T.total_cases z q' hne_v with ⟨t1, t2⟩ | ⟨t1, t2⟩ <;> rcases P7.total_cases (part z) (part q') (Ne.symm hne') with ⟨p1, p2⟩ | ⟨p1, p2⟩ <;> simp_all
                     fin_cases p <;> fin_cases q <;> simp [f5] at hpq h1 h2 h3 hpne ⊢
                     all_goals first
                       | exact hrev x (by simp) _ (by assumption) hpne
