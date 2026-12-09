@@ -2,10 +2,11 @@
 
 [![CI](https://github.com/ivan-fr/paley7-tournament-inducibility/actions/workflows/ci.yml/badge.svg)](https://github.com/ivan-fr/paley7-tournament-inducibility/actions/workflows/ci.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25002157.svg)](https://doi.org/10.5281/zenodo.25002157)
+[![HexagonMath](https://img.shields.io/badge/HexagonMath-2612.00910-purple.svg)](https://hexagonmath.org/2612.00910)
 [![Preprint PDF](https://img.shields.io/badge/Preprint-PDF-blue.svg)](paper/main.pdf)
 
 **Author:** Ivan Besevic (Independent Researcher, ORCID: [0009-0004-4124-1465](https://orcid.org/0009-0004-4124-1465)), with formalization assistance from **Google Gemini Neon**.  
-**Archive & Preprint:** Zenodo [`10.5281/zenodo.25002157`](https://zenodo.org/records/25002157) (Concept DOI [`10.5281/zenodo.25002156`](https://doi.org/10.5281/zenodo.25002156)) | [paper/main.pdf](paper/main.pdf)
+**Archive & Preprint:** Zenodo [`10.5281/zenodo.25002157`](https://zenodo.org/records/25002157) (Concept DOI [`10.5281/zenodo.25002156`](https://doi.org/10.5281/zenodo.25002156)) | HexagonMath [`hexagon:2612.00910`](https://hexagonmath.org/2612.00910) | [paper/main.pdf](paper/main.pdf)
 
 ## Main Result
 
