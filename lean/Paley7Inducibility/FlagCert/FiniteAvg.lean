@@ -219,10 +219,10 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
         · by_cases hi2 : i.val < t + s
           · have h : f₁ ⟨t + (i.val - t), by omega⟩ = f₂ ⟨t + (i.val - t), by omega⟩ :=
               congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - t, by omega⟩) hg1
-            rwa [show (⟨t + (i.val - t), by omega⟩ : Fin 7) = i from Fin.ext (by omega)] at h
+            rwa [show (⟨t + (i.val - t), by omega⟩ : Fin 7) = i from Fin.ext (by dsimp; omega)] at h
           · have h : f₁ ⟨t + s + (i.val - (t + s)), by omega⟩ = f₂ ⟨t + s + (i.val - (t + s)), by omega⟩ :=
               congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - (t + s), by omega⟩) hg2
-            rwa [show (⟨t + s + (i.val - (t + s)), by omega⟩ : Fin 7) = i from Fin.ext (by omega)] at h
+            rwa [show (⟨t + s + (i.val - (t + s)), by omega⟩ : Fin 7) = i from Fin.ext (by dsimp; omega)] at h
       · intro ⟨g₁, g₂⟩ hp
         simp only [DisjPairs, GoodG, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hp
         rcases hp with ⟨⟨hd1, hd2⟩, hd12⟩
@@ -344,10 +344,10 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
         · by_cases hi2 : i.val < t + s
           · have h : f₁ ⟨t + (i.val - t), by omega⟩ = f₂ ⟨t + (i.val - t), by omega⟩ :=
               congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - t, by omega⟩) hg1
-            rwa [show (⟨t + (i.val - t), by omega⟩ : Fin 7) = i from Fin.ext (by omega)] at h
+            rwa [show (⟨t + (i.val - t), by omega⟩ : Fin 7) = i from Fin.ext (by dsimp; omega)] at h
           · have h : f₁ ⟨t + s + (i.val - (t + s)), by omega⟩ = f₂ ⟨t + s + (i.val - (t + s)), by omega⟩ :=
               congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - (t + s), by omega⟩) hg2
-            rwa [show (⟨t + s + (i.val - (t + s)), by omega⟩ : Fin 7) = i from Fin.ext (by omega)] at h
+            rwa [show (⟨t + s + (i.val - (t + s)), by omega⟩ : Fin 7) = i from Fin.ext (by dsimp; omega)] at h
       · intro ⟨g₁, g₂⟩ hp
         simp only [DisjPairs, GoodG, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hp
         rcases hp with ⟨⟨hd1, hd2⟩, hd12⟩
