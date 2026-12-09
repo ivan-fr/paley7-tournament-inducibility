@@ -2645,8 +2645,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
       linarith
     have hBadV_eq : (BadV.card : ℝ) = ea * (n : ℝ) ^ 2 := by
       have hBV : P.badCrossOrdered = BadV.card := by
-        unfold PartitionStats.badCrossOrdered
-        congr 1; ext ⟨u, w⟩; rw [Finset.mem_filter, Finset.mem_filter]; rfl
+        unfold PartitionStats.badCrossOrdered; congr 1
       dsimp [ea]; unfold PartitionStats.epsE; rw [hBV]; push_cast
       field_simp [ne_of_gt hn_pos]
     have hA_eps : (A.epsE : ℝ) = (BadA.card : ℝ) / (n : ℝ) ^ 2 := by
@@ -2713,7 +2712,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
               by_cases hci : c u = i
               · simp [hci, eq_comm]
               · simp [hci]
-        rw [← hu, Finset.card_union_of_disjoint hd2, Finset.card_union_of_disjoint hd1]
+        rw [← Finset.card_union_of_disjoint hd1, ← Finset.card_union_of_disjoint hd2, hu]
       have hcardR : ((partFiber c k).card : ℝ) + ((Mset ∩ P.goodFiber k).card : ℝ) =
           ((P.goodFiber k).card : ℝ) + ((P.badSet ∩ partFiber c k).card : ℝ) + ((Mset ∩ partFiber c k).card : ℝ) := by
         exact_mod_cast (show (partFiber c k).card + (Mset ∩ P.goodFiber k).card =
@@ -3023,7 +3022,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
     have h3 : (g.denom8 : ℝ) / M = ((66 : Int) : ℝ) - ((2150 : Int) : ℝ) * DA_R := by
       have hM0 : (gridM : ℝ) ≠ 0 := by unfold gridM; norm_num
       rw [hdef]; dsimp [DA_R, M]; push_cast; field_simp [hM0]
-    linarith only [h2, h3]
+    rw [← h3]; exact h2
   have hd8_1_bound : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ ((g.d8_1 : ℝ) / M) * (n : ℝ) := by
     intro v
     have h1 := cleanA_cube_contract hn0 hmax (boxValid_of_check (b := cube8Box) (by decide)) cube8_ok hcube8_mem
@@ -3094,7 +3093,7 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
     have h3 : (g.denom10 : ℝ) / M = ((72 : Int) : ℝ) - ((2200 : Int) : ℝ) * DA_R := by
       have hM0 : (gridM : ℝ) ≠ 0 := by unfold gridM; norm_num
       rw [hdef]; dsimp [DA_R, M]; push_cast; field_simp [hM0]
-    linarith only [h2, h3]
+    rw [← h3]; exact h2
   have hd10_1_bound : ∀ v : Fin n, ((badNeighOf T c v).card : ℝ) ≤ ((g.d10_1 : ℝ) / M) * (n : ℝ) := by
     intro v
     have h1 := cleanA_cube_contract hn0 hmax (boxValid_of_check (b := cube10Box) (by decide)) cube10_ok hcube10_mem
