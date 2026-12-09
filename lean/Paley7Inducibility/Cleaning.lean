@@ -344,7 +344,8 @@ private lemma polyFull_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
         · exact hres
       rw [ha]; dsimp only [p']
       cases fl <;> cases h_adj : P7.adj r r2 <;>
-        simp only [h_adj, Bool.false_xor, Bool.true_xor, Bool.xor_false, Bool.xor_true, Bool.false_eq_true, ↓reduceIte] <;> ring
+        simp only [h_adj, Bool.false_xor, Bool.true_xor, Bool.xor_false, Bool.xor_true,
+          Bool.not_false, Bool.not_true, Bool.false_eq_true, ↓reduceIte] <;> ring
   unfold polyFull
   dsimp only [p'] at h1 h2 h3 h4 h5
   rw [h1, h2, h3, h4, h5]
@@ -418,11 +419,25 @@ private lemma polyReor_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
         have h1 := hv k
         rw [h0k, h0] at h1
         exact hall (e k) h1.symm
-    split_ifs with hL hR
-    · linarith
-    · exact absurd (hno0.mp hL) hR
-    · exact absurd (hno0.mpr hR) hL
-    · exact hbase
+    by_cases hL : a ≠ 0 ∧ b ≠ 0 ∧ c ≠ 0 ∧ d ≠ 0
+    · rw [if_pos hL, if_pos (hno0.mp hL)]
+      have h24 : 24 * w (σ a) * w (σ b) * w (σ c) * w (σ d) = 24 * w a' * w b' * w c' * w d' := by
+        calc 24 * w (σ a) * w (σ b) * w (σ c) * w (σ d)
+            = 24 * (w (σ a) * w (σ b) * w (σ c) * w (σ d)) := by ring
+          _ = 24 * (w a' * w b' * w c' * w d') := by rw [hw_eq]
+          _ = 24 * w a' * w b' * w c' * w d' := by ring
+      calc 24 * w (σ a) * w (σ b) * w (σ c) * w (σ d) *
+            ((maskFac4R p' a b c d g0 + maskFac4R p' a b c d g1 + maskFac4R p' a b c d g2) - 1)
+          = 24 * w (σ a) * w (σ b) * w (σ c) * w (σ d) *
+              (maskFac4R p' a b c d g0 + maskFac4R p' a b c d g1 + maskFac4R p' a b c d g2) -
+            24 * w (σ a) * w (σ b) * w (σ c) * w (σ d) := by ring
+        _ = 24 * w a' * w b' * w c' * w d' *
+              (maskFac4R p a' b' c' d' g0' + maskFac4R p a' b' c' d' g1' + maskFac4R p a' b' c' d' g2') -
+            24 * w a' * w b' * w c' * w d' := by rw [hbase, h24]
+        _ = 24 * w a' * w b' * w c' * w d' *
+              ((maskFac4R p a' b' c' d' g0' + maskFac4R p a' b' c' d' g1' + maskFac4R p a' b' c' d' g2') - 1) := by ring
+    · rw [if_neg hL, if_neg (fun hR => hL (hno0.mpr hR))]
+      exact hbase
   have h2 : (∑ r : Fin 7, if r = 0 then 0 else 4 * w (σ r) ^ 4 * p' r * (1 - p' r)) =
       ∑ r : Fin 7, if r = 0 then 0 else 4 * w r ^ 4 * p r * (1 - p r) := by
     refine Fintype.sum_equiv σ _ _ fun r => ?_
@@ -476,7 +491,8 @@ private lemma polyReor_symm_of_check {σ : Equiv.Perm (Fin 7)} {fl : Bool}
         · exact hres
       rw [ha]; dsimp only [p']
       cases fl <;> cases h_adj : P7.adj r r2 <;>
-        simp only [h_adj, Bool.false_xor, Bool.true_xor, Bool.xor_false, Bool.xor_true, Bool.false_eq_true, ↓reduceIte] <;> ring
+        simp only [h_adj, Bool.false_xor, Bool.true_xor, Bool.xor_false, Bool.xor_true,
+          Bool.not_false, Bool.not_true, Bool.false_eq_true, ↓reduceIte] <;> ring
   unfold polyReor
   dsimp only [p'] at h1 h2 h3 h4 h5
   rw [h1, h2, h3, h4, h5]
@@ -533,7 +549,7 @@ lemma devQ_permG0 (a : Fin 3) (fl : Bool) (p : Fin 7 → ℝ) {j : Fin 7} (hj : 
   unfold devQ
   rw [p7_adj_permG0 a fl j hj]
   cases fl <;> cases P7.adj 0 j <;>
-    simp only [Bool.xor_false, Bool.xor_true, Bool.false_eq_true, ↓reduceIte] <;> ring
+    simp only [Bool.xor_false, Bool.xor_true, Bool.not_false, Bool.not_true, Bool.false_eq_true, ↓reduceIte] <;> ring
 
 lemma bsSum_permG0 (a : Fin 3) (fl : Bool) (p : Fin 7 → ℝ) :
     bsSum (fun j => if fl then 1 - p (permG a 0 fl j) else p (permG a 0 fl j)) = bsSum p := by
@@ -592,8 +608,10 @@ lemma shift_epsB {n : ℕ} {T : Tournament n} (P : PartitionStats T) (d : Fin 7)
 lemma shift_epsE {n : ℕ} {T : Tournament n} (P : PartitionStats T) (d : Fin 7) :
     (relabelPartition P (shiftPerm d)).epsE = P.epsE := by
   have hbad_eq : (relabelPartition P (shiftPerm d)).badCrossOrdered = P.badCrossOrdered := by
+    unfold PartitionStats.badCrossOrdered
+    congr 1
     ext ⟨u, v⟩
-    simp only [PartitionStats.badCrossOrdered, Finset.mem_filter, Finset.mem_univ, true_and, relabelPartition, shiftPerm]
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, relabelPartition, shiftPerm]
     cases hu : P.part u <;> cases hv : P.part v <;> simp only [Option.map_none, Option.map_some, Equiv.addRight_apply]
     rw [p7_adj_shift]
     exact ⟨fun ⟨hne, ha⟩ => ⟨fun h => hne (by rw [h]), ha⟩, fun ⟨hne, ha⟩ => ⟨fun h => hne (add_right_cancel h), ha⟩⟩
@@ -621,7 +639,8 @@ lemma shift_badNeighV {n : ℕ} (T : Tournament n) (P : PartitionStats T) (d i :
     badNeighV T (relabelPartition P (shiftPerm d)) (i + d) v = badNeighV T P i v := by
   unfold badNeighV
   ext u
-  simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true, relabelPartition, shiftPerm]
+  rw [Finset.mem_filter, Finset.mem_filter, Finset.mem_erase, Finset.mem_erase]
+  simp only [Finset.mem_univ, and_true, relabelPartition, shiftPerm]
   refine and_congr_right fun _ => ?_
   cases hu : P.part u with
   | none => simp
@@ -759,7 +778,7 @@ private lemma pass1_box_contra {n : ℕ} (hn : 0 < n) {T : Tournament n} {P : Pa
   have hfac : 1 + (21 / 2) * D + 49 * D ^ 2 + (343 / 4) * D ^ 3 ≤ 1 + (23 / 2) * D := by
     have hD2_le : D ^ 2 ≤ (1 / 64 : ℝ) * D := by nlinarith only [hD0, hD64]
     have hD3_le : D ^ 3 ≤ (1 / 4096 : ℝ) * D := by nlinarith only [hD0, hD64, hD2_le]
-    linarith only [hD2_le, hD3_le]
+    linarith only [hD0, hD2_le, hD3_le]
   have hm1_term : ((m1Max : ℝ) / 343) * ((131 / 100 : ℝ) * D) *
       (1 + (21 / 2) * D + 49 * D ^ 2 + (343 / 4) * D ^ 3) ≤
       (219 / 343 : ℝ) * ((131 / 100 : ℝ) * D) * (1 + (23 / 2) * D) := by
@@ -829,36 +848,36 @@ private lemma exists_p7_corner_V {n : ℕ} (hn : 0 < n) {T : Tournament n} {P : 
       rw [actMask7_testBit, hmBit] at hj
       dsimp only [p']
       cases fl
-      · simp only [Bool.xor_false, decide_eq_true_eq] at hj; simp [hj]
-      · simp only [Bool.xor_true, Bool.not_eq_true', decide_eq_false_iff_not, not_le] at hj; simp; linarith
+      · simp only [Bool.xor_false, decide_eq_true_eq] at hj; simp only [Bool.false_eq_true, ↓reduceIte]; exact hj
+      · simp only [Bool.xor_true, Bool.not_eq_true', decide_eq_false_iff_not, not_le] at hj; simp only [↓reduceIte]; linarith
     have hmatch0 : ∀ j : Fin 7, (((actMask7 a sh fl mVal >>> j.val) &&& 1) != 0) = false → p' j ≤ 1 / 2 := by
       intro j hj
       rw [actMask7_testBit, hmBit] at hj
       dsimp only [p']
       cases fl
-      · simp only [Bool.xor_false, decide_eq_false_iff_not, not_le] at hj; simp; linarith
-      · simp only [Bool.xor_true, Bool.not_eq_false', decide_eq_true_eq] at hj; simp; linarith
+      · simp only [Bool.xor_false, decide_eq_false_iff_not, not_le] at hj; simp only [Bool.false_eq_true, ↓reduceIte]; linarith
+      · simp only [Bool.xor_true, Bool.not_eq_false', decide_eq_true_eq] at hj; simp only [↓reduceIte]; linarith
     simp only [nonP7Masks, List.mem_cons, List.not_mem_nil, or_false] at hmem
     rcases hmem with h0 | h1 | h3 | h7 | h13
     · exact pass1_box_contra hn hsimp hdeg (boxValid_of_check (b := nonP7_0Box) (by decide)) (by decide) nonP7_0_ok
         (by norm_num) (by norm_num) a sh fl
-        (halfCube_mem_of_mask hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
+        (halfCube_mem_of_mask (mask := 0) hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
           (fun j hj => hmatch1 j (by rw [h0]; exact hj)) (fun j hj => hmatch0 j (by rw [h0]; exact hj)))
     · exact pass1_box_contra hn hsimp hdeg (boxValid_of_check (b := nonP7_1Box) (by decide)) (by decide) nonP7_1_ok
         (by norm_num) (by norm_num) a sh fl
-        (halfCube_mem_of_mask hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
+        (halfCube_mem_of_mask (mask := 1) hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
           (fun j hj => hmatch1 j (by rw [h1]; exact hj)) (fun j hj => hmatch0 j (by rw [h1]; exact hj)))
     · exact pass1_box_contra hn hsimp hdeg (boxValid_of_check (b := nonP7_3Box) (by decide)) (by decide) nonP7_3_ok
         (by norm_num) (by norm_num) a sh fl
-        (halfCube_mem_of_mask hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
+        (halfCube_mem_of_mask (mask := 3) hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
           (fun j hj => hmatch1 j (by rw [h3]; exact hj)) (fun j hj => hmatch0 j (by rw [h3]; exact hj)))
     · exact pass1_box_contra hn hsimp hdeg (boxValid_of_check (b := nonP7_7Box) (by decide)) (by decide) nonP7_7_ok
         (by norm_num) (by norm_num) a sh fl
-        (halfCube_mem_of_mask hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
+        (halfCube_mem_of_mask (mask := 7) hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
           (fun j hj => hmatch1 j (by rw [h7]; exact hj)) (fun j hj => hmatch0 j (by rw [h7]; exact hj)))
     · exact pass1_box_contra hn hsimp hdeg (boxValid_of_check (b := nonP7_13Box) (by decide)) (by decide) nonP7_13_ok
         (by norm_num) (by norm_num) a sh fl
-        (halfCube_mem_of_mask hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
+        (halfCube_mem_of_mask (mask := 13) hp0 hp1 rfl (by intro j; fin_cases j <;> decide)
           (fun j hj => hmatch1 j (by rw [h13]; exact hj)) (fun j hj => hmatch0 j (by rw [h13]; exact hj)))
   · refine ⟨c, fun j hj => ?_⟩
     have hcj := hc j hj
@@ -1052,52 +1071,52 @@ private lemma corner0_in_cube6_V {n : ℕ} (hn : N0_flag ≤ n) {T : Tournament 
     simp only [subset6Reps, List.mem_cons, List.not_mem_nil, or_false] at hmem
     rcases hmem with h1 | h3 | h5 | h33 | h7 | h11 | h19 | h35 | h15 | h23 | h27 | h51 | h31 | h63
     · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact1_1Box) (by decide)) exact1_1_ok a fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 1) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h1]; exact hj)) (fun j hj => hle j (by rw [h1]; exact hj)))
     · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact2_12Box) (by decide)) exact2_12_ok a fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 3) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h3]; exact hj)) (fun j hj => hle j (by rw [h3]; exact hj)))
     · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact2_13Box) (by decide)) exact2_13_ok a fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 5) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h5]; exact hj)) (fun j hj => hle j (by rw [h5]; exact hj)))
     · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact2_16Box) (by decide)) exact2_16_ok a fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 33) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h33]; exact hj)) (fun j hj => hle j (by rw [h33]; exact hj)))
     · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact3_123Box) (by decide)) exact3_123_ok a fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 7) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h7]; exact hj)) (fun j hj => hle j (by rw [h7]; exact hj)))
     · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact3_124Box) (by decide)) exact3_124_ok a fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 11) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h11]; exact hj)) (fun j hj => hle j (by rw [h11]; exact hj)))
     · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact3_125Box) (by decide)) exact3_125_ok a fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 19) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h19]; exact hj)) (fun j hj => hle j (by rw [h19]; exact hj)))
     · exact shellV_box_contra hn hmax hsimp (boxValid_of_check (b := exact3_126Box) (by decide)) exact3_126_ok a fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 35) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h35]; exact hj)) (fun j hj => hle j (by rw [h35]; exact hj)))
     · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact4_1234Box) (by decide)) (by decide) exact4_1234_ok
         (by norm_num) (by norm_num) a 0 fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 15) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h15]; exact hj)) (fun j hj => hle j (by rw [h15]; exact hj)))
     · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact4_1235Box) (by decide)) (by decide) exact4_1235_ok
         (by norm_num) (by norm_num) a 0 fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 23) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h23]; exact hj)) (fun j hj => hle j (by rw [h23]; exact hj)))
     · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact4_1245Box) (by decide)) (by decide) exact4_1245_ok
         (by norm_num) (by norm_num) a 0 fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 27) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h27]; exact hj)) (fun j hj => hle j (by rw [h27]; exact hj)))
     · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact4_1256Box) (by decide)) (by decide) exact4_1256_ok
         (by norm_num) (by norm_num) a 0 fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 51) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h51]; exact hj)) (fun j hj => hle j (by rw [h51]; exact hj)))
     · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact5Box) (by decide)) (by decide) exact5_ok
         (by norm_num) (by norm_num) a 0 fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 31) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h31]; exact hj)) (fun j hj => hle j (by rw [h31]; exact hj)))
     · exact pass1_box_contra hn0 hsimp hdeg (boxValid_of_check (b := exact6Box) (by decide)) (by decide) exact6_ok
         (by norm_num) (by norm_num) a 0 fl
-        (corner4_mem_of_mask hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
+        (corner4_mem_of_mask (mask6 := 63) hp'0 hq'0 rfl ⟨rfl, rfl⟩ (by intro j; fin_cases j <;> decide)
           (fun j hj => hge j (by rw [h63]; exact hj)) (fun j hj => hle j (by rw [h63]; exact hj)))
   -- Step 2: Rule out `devQ ∈ [1/6, 1/4]` using `shell16_14VBox`
   intro j hj
