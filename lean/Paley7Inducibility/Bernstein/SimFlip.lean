@@ -1729,12 +1729,12 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
         have hm := Finset.ext_iff.mp hEq
         fin_cases p <;> fin_cases q <;> simp [f5] at hpq h01 h10 hm
         all_goals first
-          | (rcases (hm x).mp (Or.inr rfl) with h | h; · exact hxne.1 h; · exact hxne.2 h)
-          | (rcases (hm y).mp (Or.inr rfl) with h | h; · exact hyne.1 h; · exact hyne.2 h)
-          | (rcases (hm z).mp (Or.inr rfl) with h | h; · exact hzne.1 h; · exact hzne.2 h)
-          | (rcases (hm x).mp (Or.inl rfl) with h | h; · exact hxne.1 h; · exact hxne.2 h)
-          | (rcases (hm y).mp (Or.inl rfl) with h | h; · exact hyne.1 h; · exact hyne.2 h)
-          | (rcases (hm z).mp (Or.inl rfl) with h | h; · exact hzne.1 h; · exact hzne.2 h)
+          | exact Or.elim ((hm x).mp (Or.inr rfl)) hxne.1 hxne.2
+          | exact Or.elim ((hm y).mp (Or.inr rfl)) hyne.1 hyne.2
+          | exact Or.elim ((hm z).mp (Or.inr rfl)) hzne.1 hzne.2
+          | exact Or.elim ((hm x).mp (Or.inl rfl)) hxne.1 hxne.2
+          | exact Or.elim ((hm y).mp (Or.inl rfl)) hyne.1 hyne.2
+          | exact Or.elim ((hm z).mp (Or.inl rfl)) hzne.1 hzne.2
       by_contra hbad'
       rcases lt_or_gt_of_ne (fun h => hne_fg (Fin.ext h)) with hlt' | hgt'
       · have hmem' : (f5 p, f5 q) ∈ badIn S := Finset.mem_filter.mpr
