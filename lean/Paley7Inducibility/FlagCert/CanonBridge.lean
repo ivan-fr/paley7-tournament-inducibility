@@ -2417,8 +2417,8 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
           · simp only [Bool.false_eq_true, ↓reduceIte]; congr 1
             refine Finset.sum_congr rfl fun p2 _ => Finset.sum_congr rfl fun p3 _ => Finset.sum_congr rfl fun p4 _ => ?_
             dsimp only [G5]
-            have hp10 : p1 ≠ p0 := by simp at hc; exact hc.1
-            have ha01 : H.adj p0 p1 = sa.adj 0 1 := by simp at hc; exact hc.2
+            have hp10 : (p1 != p0) = true := by simp at hc; exact bne_iff_ne.mpr hc.1
+            have ha01 : (H.adj p0 p1 == sa.adj 0 1) = true := by simp at hc; exact beq_iff_eq.mpr hc.2
             have hiff :
                 (p2 == p0 || p2 == p1 || H.adj p0 p2 != sa.adj 0 2 || H.adj p1 p2 != sa.adj 1 2 ||
                  p3 == p0 || p3 == p1 || p3 == p2 || H.adj p0 p3 != sa.adj 0 3 || H.adj p1 p3 != sa.adj 1 3 || H.adj p2 p3 != sa.adj 2 3 ||
@@ -2429,11 +2429,8 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
                   H.adj p0 p1 == sa.adj 0 1 && H.adj p0 p2 == sa.adj 0 2 && H.adj p1 p2 == sa.adj 1 2 &&
                   H.adj p0 p3 == sa.adj 0 3 && H.adj p1 p3 == sa.adj 1 3 && H.adj p2 p3 == sa.adj 2 3 &&
                   H.adj p0 p4 == sa.adj 0 4 && H.adj p1 p4 == sa.adj 1 4 && H.adj p2 p4 == sa.adj 2 4 && H.adj p3 p4 == sa.adj 3 4) := by
-              apply Bool.eq_iff_iff.mpr
-              simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.and_eq_false_iff, Bool.and_eq_true,
-                beq_iff_eq, bne_iff_ne, beq_eq_false_iff_ne, bne_eq_false_iff_eq, hp10, ha01, ne_eq, not_false_eq_true,
-                false_or, or_false]
-              tauto
+              simp only [hp10, ha01, Bool.true_and, Bool.and_true, Bool.not_and, bne_eq_not_beq, Bool.not_not]
+              ac_rfl
             rw [hiff]
             cases (p1 != p0 && p2 != p0 && p2 != p1 && p3 != p0 && p3 != p1 && p3 != p2 &&
                    p4 != p0 && p4 != p1 && p4 != p2 && p4 != p3 &&
@@ -2450,9 +2447,10 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
                   H.adj p0 p3 == sa.adj 0 3 && H.adj p1 p3 == sa.adj 1 3 && H.adj p2 p3 == sa.adj 2 3 &&
                   H.adj p0 p4 == sa.adj 0 4 && H.adj p1 p4 == sa.adj 1 4 && H.adj p2 p4 == sa.adj 2 4 && H.adj p3 p4 == sa.adj 3 4) = false := by
                 apply Bool.eq_false_iff.mpr
-                simp only [Bool.and_eq_true, bne_iff_ne, beq_iff_eq]
+                intro ht
+                simp only [Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at ht
                 simp only [Bool.or_eq_true, beq_iff_eq, bne_iff_ne] at hc
-                tauto
+                rcases hc with h1 | h2 <;> simp_all only [not_true_eq_false, false_and, and_false]
               rw [hbad]; simp
             simp [hz]
         simp only [hstep1]; exact hfin7 _ acc0

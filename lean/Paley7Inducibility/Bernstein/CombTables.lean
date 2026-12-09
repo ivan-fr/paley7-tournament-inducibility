@@ -988,35 +988,35 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
     all_goals solve
       | (simp only [hT_irrefl, hC_irrefl]; cases isClean <;> rfl)
       | (simp only [h01T, h01C]; cases isClean <;> rfl)
-      | (have := hT_anti 0 1 (by decide); have := hC_anti 0 1 (by decide);
-         cases isClean <;> simp [h01T, h01C, this])
-      | (simpa [parts, h0, h1, h2, h3] using hcross_uv 0 2 (by decide) (by decide) (by decide))
-      | (simpa [parts, h0, h1, h2, h3] using hcross_uv 0 3 (by decide) (by decide) (by decide))
-      | (simpa [parts, h0, h1, h2, h3] using hcross_uv 1 2 (by decide) (by decide) (by decide))
-      | (simpa [parts, h0, h1, h2, h3] using hcross_uv 1 3 (by decide) (by decide) (by decide))
-      | (simpa [parts, h0, h1, h2, h3] using hcross_uv 2 3 (by decide) (by decide) (by decide))
-      | (simpa [parts, h0, h1, h2, h3] using hcross_vu 0 2 (by decide) (by decide) (by decide))
-      | (simpa [parts, h0, h1, h2, h3] using hcross_vu 0 3 (by decide) (by decide) (by decide))
-      | (simpa [parts, h0, h1, h2, h3] using hcross_vu 1 2 (by decide) (by decide) (by decide))
-      | (simpa [parts, h0, h1, h2, h3] using hcross_vu 1 3 (by decide) (by decide) (by decide))
-      | (simpa [parts, h0, h1, h2, h3] using hcross_vu 2 3 (by decide) (by decide) (by decide))
+      | (have hT10 := hT_anti 0 1 (by decide); have hC10 := hC_anti 0 1 (by decide);
+         cases isClean <;> simp [h01T, h01C, hT10, hC10])
+      | exact hcross_uv 0 2 (by decide) (by decide) (by dsimp only [candSlots]; decide)
+      | exact hcross_uv 0 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
+      | exact hcross_uv 1 2 (by decide) (by decide) (by dsimp only [candSlots]; decide)
+      | exact hcross_uv 1 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
+      | exact hcross_uv 2 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
+      | exact hcross_vu 0 2 (by decide) (by decide) (by dsimp only [candSlots]; decide)
+      | exact hcross_vu 0 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
+      | exact hcross_vu 1 2 (by decide) (by decide) (by dsimp only [candSlots]; decide)
+      | exact hcross_vu 1 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
+      | exact hcross_vu 2 3 (by decide) (by decide) (by dsimp only [candSlots]; decide)
       | (cases isClean <;> simp [h40T, h40C])
       | (have hT04 := hT_anti 4 0 (by decide); have hC04 := hC_anti 4 0 (by decide);
          cases isClean <;> simp [hT04, hC04, h40T, h40C])
-      | (cases bothInN <;> simp at h41 ⊢
+      | (cases bothInN <;> simp only [Bool.false_eq_true, ↓reduceIte] at h41 ⊢
          · by_cases hb : b = 0
            · have hbeq : (b == 0) = true := beq_iff_eq.mpr hb
-             have hlk := h4x_pair 1 (by decide) (by simp [isFree, hbeq])
+             have hlk := h4x_pair 1 (by dsimp only [candSlots]; decide) (by simp [isFree, hbeq])
              rw [hbeq, if_pos rfl, hlk]
              cases isClean <;> simp [h41.2 hb]
            · have hbeq : (b == 0) = false := beq_false_of_ne hb
              rw [hbeq, if_neg (by simp)]
              cases isClean <;> simp [(h41.1 hb).1, (h41.1 hb).2]
          · cases isClean <;> simp [h41.1, h41.2])
-      | (cases bothInN <;> simp at h41 ⊢
+      | (cases bothInN <;> simp only [Bool.false_eq_true, ↓reduceIte] at h41 ⊢
          · by_cases hb : b = 0
            · have hbeq : (b == 0) = true := beq_iff_eq.mpr hb
-             have hlk := h4x_pair 1 (by decide) (by simp [isFree, hbeq])
+             have hlk := h4x_pair 1 (by dsimp only [candSlots]; decide) (by simp [isFree, hbeq])
              rw [hbeq, if_pos rfl, hlk]
              have hT14 := hT_anti 4 1 (by decide); have hC14 := hC_anti 4 1 (by decide)
              cases isClean <;> simp [hT14, hC14, h41.2 hb]
