@@ -2511,7 +2511,9 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         have htrue := Bool.eq_true_of_not_eq_false ht
         apply hnot_inj; intro a b hab
         simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at htrue
-        fin_cases a <;> fin_cases b <;> solve | rfl | exact absurd hab.symm (by tauto) | exact absurd hab (by tauto)
+        rcases htrue with ⟨⟨⟨⟨⟨⟨⟨⟨⟨h10, h20⟩, h21⟩, h30⟩, h31⟩, h32⟩, h40⟩, h41⟩, h42⟩, h43⟩
+        fin_cases a <;> fin_cases b <;>
+          solve | rfl | exact absurd hab (by assumption) | exact absurd hab.symm (by assumption)
       simp [hf]
   -- Combine all 5 exact pieces!
   have hb1 := hblk35 blk1SigmaMask blk1Cls blkVecs1 (fun p0 p1 p2 u1 u2 h => (blk12Cls_swap H p0 p1 p2 u1 u2 h).1)

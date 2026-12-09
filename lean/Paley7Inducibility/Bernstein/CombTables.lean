@@ -1078,8 +1078,8 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
   let gVal : Nat := if isQ0 = true then if isT11Fn adjG = true then 1 else 0 else 0
   have hg : (if isQ0 = true then (1 : Int) - (gVal : Int) else 0) =
       (if isQ0 = true then 1 - (if isT11Fn adjG = true then (1 : Int) else 0) else 0) := by
-    change (if isQ0 = true then (1 : Int) - ((if isQ0 = true then if isT11Fn adjG = true then (1 : Nat) else 0 else 0) : Int) else 0) = _
-    cases isQ0 <;> simp
+    dsimp only [gVal]
+    cases isQ0 <;> cases isT11Fn adjG <;> simp
   let w : Int := (if isT11Fn adjT = true then 1 else 0) - (if isT11Fn adjC = true then 1 else 0) +
     (if isQ0 = true then (1 - (if isT11Fn adjG = true then 1 else 0)) else 0)
   change w ≤ ((if ((if isT11Fn (mkAdj false) = true then (1 : Int) else 0) - (if isT11Fn (mkAdj true) = true then 1 else 0) +
