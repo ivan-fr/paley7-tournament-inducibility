@@ -240,11 +240,11 @@ theorem countT11_converse {n : ℕ} (T : Tournament n) : countT11 T.converse = c
     · rw [Finset.image_comp, Finset.image_univ_of_surjective φ.surjective, hf_img]
   · rintro ⟨f, ⟨hf_inj, hf_adj⟩, hf_img⟩
     refine ⟨f ∘ φ.symm, ⟨hf_inj.comp φ.symm.injective, fun a b => ?_⟩, ?_⟩
-    · have h1 := hφ (φ.symm a) (φ.symm b)
+    · have h1 := hφ (φ.symm b) (φ.symm a)
       simp only [Equiv.apply_symm_apply] at h1
       change T11.adj a b = T.adj (f (φ.symm b)) (f (φ.symm a))
       rw [← hf_adj (φ.symm b) (φ.symm a)]
-      exact h1
+      exact h1.symm
     · rw [Finset.image_comp, Finset.image_univ_of_surjective φ.symm.surjective, hf_img]
 
 /-! ### Exact 5-Type Combinatorial Lemmas (All Proved by Pure-Kernel `decide`) -/
@@ -388,9 +388,11 @@ theorem T11_type211_iff_specs :
       t211BSpecs.any (fun s => s == (r, a, b, ba, bb)) := by decide +kernel
   intro r a b ba bb isA hra hrb hab
   cases isA
-  · dsimp only; rw [hB r a b ba bb hra hrb hab, List.any_eq_true]
+  · dsimp only; simp only [Bool.not_false, Bool.false_eq_true, ↓reduceIte]
+    rw [hB r a b ba bb hra hrb hab, List.any_eq_true]
     simp only [beq_iff_eq, exists_eq_right]
-  · dsimp only; rw [hA r a b ba bb hra hrb hab, List.any_eq_true]
+  · dsimp only; simp only [Bool.not_true, ↓reduceIte]
+    rw [hA r a b ba bb hra hrb hab, List.any_eq_true]
     simp only [beq_iff_eq, exists_eq_right]
 
 /-- Shared helper: look up the bit for `(x, y)` inside bitmask `mask` indexed by `slots`. -/
@@ -533,10 +535,40 @@ theorem simFlip_nonrainbow_2111 :
        isT11Fn adj = true →
          (((d = 3 ∧ f = 4) ∨ (d = 4 ∧ f = 3)) ∧ eBit = true) ∨
          (((d = 2 ∧ f = 4) ∨ (d = 4 ∧ f = 2) ∨ (d = 5 ∧ f = 6) ∨ (d = 6 ∧ f = 5)) ∧ eBit = false)) := by
-  intro c d f eBit hd0 hd1 hf0 hf1 hdf
-  dsimp only
-  revert d f eBit hd0 hd1 hf0 hf1 hdf
-  decide +kernel
+  intro _c d f eBit hd0 hd1 hf0 hf1 hdf
+  have h1 : (List.finRange 7).all (fun d => (List.finRange 7).all (fun f => [false, true].all (fun eBit =>
+      if d == 0 || d == 1 || f == 0 || f == 1 || d == f then true else
+        let parts : Fin 5 → Fin 7 | 0 => 0 | 1 => 1 | 2 => 0 | 3 => d | 4 => f
+        let adj : Fin 5 → Fin 5 → Bool := fun x y =>
+          if x == y then false else match x, y with
+          | 0, 1 => false | 1, 0 => true | 0, 2 => eBit | 2, 0 => !eBit | _, _ => P7.adj (parts x) (parts y)
+        (!isT11Fn adj) ||
+          (((d == 2 && f == 3) || (d == 3 && f == 2) || (d == 4 && f == 6) || (d == 6 && f == 4)) && eBit == true) ||
+          (((d == 4 && f == 5) || (d == 5 && f == 4)) && eBit == false)))) = true := by decide +kernel
+  have h2 : (List.finRange 7).all (fun d => (List.finRange 7).all (fun f => [false, true].all (fun eBit =>
+      if d == 0 || d == 1 || f == 0 || f == 1 || d == f then true else
+        let parts : Fin 5 → Fin 7 | 0 => 0 | 1 => 1 | 2 => 1 | 3 => d | 4 => f
+        let adj : Fin 5 → Fin 5 → Bool := fun x y =>
+          if x == y then false else match x, y with
+          | 0, 1 => false | 1, 0 => true | 1, 2 => eBit | 2, 1 => !eBit | _, _ => P7.adj (parts x) (parts y)
+        (!isT11Fn adj) ||
+          (((d == 3 && f == 4) || (d == 4 && f == 3)) && eBit == true) ||
+          (((d == 2 && f == 4) || (d == 4 && f == 2) || (d == 5 && f == 6) || (d == 6 && f == 5)) && eBit == false)))) = true := by decide +kernel
+  simp only [List.all_eq_true, List.mem_finRange, List.mem_cons, List.not_mem_nil, or_false, forall_true_left] at h1 h2
+  have h1' := h1 d f eBit (by cases eBit <;> simp)
+  have h2' := h2 d f eBit (by cases eBit <;> simp)
+  have hcond : (d == 0 || d == 1 || f == 0 || f == 1 || d == f) = false := by
+    simp [beq_false_of_ne hd0, beq_false_of_ne hd1, beq_false_of_ne hf0, beq_false_of_ne hf1, beq_false_of_ne hdf]
+  simp only [hcond, Bool.false_eq_true, ↓reduceIte, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h1' h2'
+  constructor
+  · intro ht; rcases h1' with (h | h) | h
+    · exact absurd ht (by simp [h])
+    · exact Or.inl (by rcases h with ⟨((h | h) | h) | h, he⟩ <;> simp [h, he])
+    · exact Or.inr (by rcases h with ⟨h | h, he⟩ <;> simp [h, he])
+  · intro ht; rcases h2' with (h | h) | h
+    · exact absurd ht (by simp [h])
+    · exact Or.inl (by rcases h with ⟨h | h, he⟩ <;> simp [h, he])
+    · exact Or.inr (by rcases h with ⟨((h | h) | h) | h, he⟩ <;> simp [h, he])
 
 theorem simFlip_nonrainbow_221 :
     ∀ (f : Fin 7) (e0 e1 : Bool),
@@ -694,7 +726,7 @@ lemma badArcWeight_sum_le {a b : Fin 7} (ha : a ≠ 0) (hba : b ≠ a) (bothInN 
   simp only [List.all_eq_true, List.mem_finRange, forall_true_left] at h
   have h1 := h a
   have ha' : (a == 0) = false := beq_false_of_ne ha
-  simp only [ha', Bool.false_eq_true, ↓reduceIte] at h1
+  simp only [ha', Bool.false_eq_true, ↓reduceIte, List.all_eq_true, List.mem_finRange, forall_true_left] at h1
   have h2 := h1 b
   have hba' : (b == a) = false := beq_false_of_ne hba
   simp only [hba', Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq] at h2
@@ -721,7 +753,7 @@ lemma twoPathCanT11_sum_le {a b c : Fin 7} (hba : b ≠ a) (hca : c ≠ a) :
   simp only [List.all_eq_true, List.mem_finRange, forall_true_left] at h
   have h1 := h a b
   have hba' : (b == a) = false := beq_false_of_ne hba
-  simp only [hba', Bool.false_eq_true, ↓reduceIte] at h1
+  simp only [hba', Bool.false_eq_true, ↓reduceIte, List.all_eq_true, List.mem_finRange, forall_true_left] at h1
   have h2 := h1 c
   have hca' : (c == a) = false := beq_false_of_ne hca
   simp only [hca', Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq] at h2
@@ -942,11 +974,13 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
         · rw [hC_anti _ _ hne_uv]; simp [h1]
     fin_cases x <;> fin_cases y
     all_goals dsimp only [parts5]
+    all_goals simp only [Fin.reduceBEq, Bool.false_eq_true, ← Fin.lt_def, Fin.reduceLT,
+      Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, Fin.val_ofNat, Nat.reduceMod,
+      Nat.reduceBEq, Bool.true_and, Bool.false_and, ↓reduceIte]
     all_goals first
-      | (simp only [Fin.reduceBEq, ↓reduceIte, hT_irrefl, hC_irrefl]; cases isClean <;> rfl)
-      | (simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte, Fin.reduceLT, h01T, h01C]; cases isClean <;> rfl)
-      | (simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte, Fin.reduceLT];
-         have := hT_anti 0 1 (by decide); have := hC_anti 0 1 (by decide);
+      | (simp only [hT_irrefl, hC_irrefl]; cases isClean <;> rfl)
+      | (simp only [h01T, h01C]; cases isClean <;> rfl)
+      | (have := hT_anti 0 1 (by decide); have := hC_anti 0 1 (by decide);
          cases isClean <;> simp [h01T, h01C, this])
       | (simpa [parts] using hcross_uv 0 2 (by decide) (by decide) (by decide))
       | (simpa [parts] using hcross_uv 0 3 (by decide) (by decide) (by decide))
@@ -958,11 +992,20 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
       | (simpa [parts] using hcross_vu 1 2 (by decide) (by decide) (by decide))
       | (simpa [parts] using hcross_vu 1 3 (by decide) (by decide) (by decide))
       | (simpa [parts] using hcross_vu 2 3 (by decide) (by decide) (by decide))
-      | (simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte, Fin.reduceLT, parts];
-         have hT04 := hT_anti 4 0 (by decide); have hC04 := hC_anti 4 0 (by decide);
+      | (cases isClean <;> simp [h40T, h40C])
+      | (have hT04 := hT_anti 4 0 (by decide); have hC04 := hC_anti 4 0 (by decide);
          cases isClean <;> simp [hT04, hC04, h40T, h40C])
-      | (simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte, Fin.reduceLT, parts];
-         cases bothInN <;> simp at h41 ⊢
+      | (cases bothInN <;> simp at h41 ⊢
+         · by_cases hb : b = 0
+           · have hbeq : (b == 0) = true := beq_iff_eq.mpr hb
+             have hlk := h4x_pair 1 (by decide) (by simp [isFree, hbeq])
+             rw [hbeq, if_pos rfl, hlk]
+             cases isClean <;> simp [h41.2 hb]
+           · have hbeq : (b == 0) = false := beq_false_of_ne hb
+             rw [hbeq, if_neg (by simp)]
+             cases isClean <;> simp [(h41.1 hb).1, (h41.1 hb).2]
+         · cases isClean <;> simp [h41.1, h41.2])
+      | (cases bothInN <;> simp at h41 ⊢
          · by_cases hb : b = 0
            · have hbeq : (b == 0) = true := beq_iff_eq.mpr hb
              have hlk := h4x_pair 1 (by decide) (by simp [isFree, hbeq])
@@ -975,8 +1018,15 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
              cases isClean <;> simp [hT14, hC14, (h41.1 hb).1, (h41.1 hb).2]
          · have hT14 := hT_anti 4 1 (by decide); have hC14 := hC_anti 4 1 (by decide)
            cases isClean <;> simp [hT14, hC14, h41.1, h41.2])
-      | (simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte, Fin.reduceLT, parts];
-         by_cases hc : c = 0
+      | (by_cases hc : c = 0
+         · have hbeq : (c == 0) = true := beq_iff_eq.mpr hc
+           have hlk := h4x_pair 2 (by decide) (by simp [isFree, hbeq])
+           rw [hbeq, if_pos rfl, hlk]
+           cases isClean <;> simp [h42.2 hc]
+         · have hbeq : (c == 0) = false := beq_false_of_ne hc
+           rw [hbeq, if_neg (by simp)]
+           cases isClean <;> simp [(h42.1 hc).1, (h42.1 hc).2])
+      | (by_cases hc : c = 0
          · have hbeq : (c == 0) = true := beq_iff_eq.mpr hc
            have hlk := h4x_pair 2 (by decide) (by simp [isFree, hbeq])
            rw [hbeq, if_pos rfl, hlk]
@@ -986,8 +1036,15 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
            rw [hbeq, if_neg (by simp)]
            have hT24 := hT_anti 4 2 (by decide); have hC24 := hC_anti 4 2 (by decide)
            cases isClean <;> simp [hT24, hC24, (h42.1 hc).1, (h42.1 hc).2])
-      | (simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte, Fin.reduceLT, parts];
-         by_cases hd : d = 0
+      | (by_cases hd : d = 0
+         · have hbeq : (d == 0) = true := beq_iff_eq.mpr hd
+           have hlk := h4x_pair 3 (by decide) (by simp [isFree, hbeq])
+           rw [hbeq, if_pos rfl, hlk]
+           cases isClean <;> simp [h43.2 hd]
+         · have hbeq : (d == 0) = false := beq_false_of_ne hd
+           rw [hbeq, if_neg (by simp)]
+           cases isClean <;> simp [(h43.1 hd).1, (h43.1 hd).2])
+      | (by_cases hd : d = 0
          · have hbeq : (d == 0) = true := beq_iff_eq.mpr hd
            have hlk := h4x_pair 3 (by decide) (by simp [isFree, hbeq])
            rw [hbeq, if_pos rfl, hlk]
@@ -1090,7 +1147,7 @@ lemma twoPathCanT11_of_adj (a b c d f : Fin 7) (adjT : Fin 5 → Fin 5 → Bool)
       hlook 1 2 (List.mem_filter.mpr ⟨by decide, by simp [isFree]⟩)
     funext x y
     fin_cases x <;> fin_cases y
-    all_goals simp only [Fin.reduceBEq, Bool.false_eq_true, ↓reduceIte, Fin.reduceLT]
+    all_goals simp only [Fin.reduceBEq, Bool.false_eq_true, ← Fin.lt_def, Fin.reduceLT, ↓reduceIte]
     all_goals first
       | (simp [hIrrefl])
       | (exact h01.symm)
@@ -1201,7 +1258,7 @@ lemma twoPathTotalWeight_sum_le {a b c : Fin 7} (hba : b ≠ a) (hca : c ≠ a) 
   simp only [List.all_eq_true, List.mem_finRange, forall_true_left] at h
   have h1 := h a b
   have hba' : (b == a) = false := beq_false_of_ne hba
-  simp only [hba', Bool.false_eq_true, ↓reduceIte] at h1
+  simp only [hba', Bool.false_eq_true, ↓reduceIte, List.all_eq_true, List.mem_finRange, forall_true_left] at h1
   have h2 := h1 c
   have hca' : (c == a) = false := beq_false_of_ne hca
   simp only [hca', Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq] at h2

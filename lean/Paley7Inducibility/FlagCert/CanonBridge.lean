@@ -679,6 +679,7 @@ private lemma t11MaskTable_sound' : ∀ m : Fin 1024,
 set_option maxHeartbeats 2400000 in
 /-- Key structural bridge: on EVERY 7-vertex tournament `H`, the `S₇`-sum of `canonTerm` equals `20 * hostCertLHS H`.
 We establish this by verifying the 4 exact fiberwise sums (`obj/phi`, `blk0`, `blk35`, `blk56`). -/
+set_option maxHeartbeats 8000000 in
 theorem sum_perm_canonTerm_eq (H : Tournament 7) :
     (∑ e : Equiv.Perm (Fin 7), canonTerm (H.induced e e.injective)) = 20 * hostCertLHS H := by
   -- Expand `canonTerm` into its 5 linear pieces across `S₇`:
@@ -1132,9 +1133,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         have e1 := huniq uv1 ⟨List.mem_toFinset.mp huv1, h1⟩
         have e2 := huniq uv2 ⟨List.mem_toFinset.mp huv2, h2⟩
         exact hne (e1.trans e2.symm)
-    -- Match `hostObjPhi H` with `hfold_pair` and `hfib`!
-    unfold hostObjPhi
-    dsimp only
+    -- Match `hostObjPhi H` with `hfold_pair` and `hfib` without unfolding `pairs21`!
     let g1 : Fin 7 × Fin 7 → Int := fun uv =>
       let u := uv.1; let v := uv.2
       let s5 := ((List.finRange 7).filter (fun w => w != u && w != v)).toArray
@@ -1167,8 +1166,25 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         let same : Int := if pu < 7 ∧ pu = pv then 1 else 0
         let bal : Int := 14 * same - 2 * (gu + gv) + 2
         56 * bv + 700 * ba + 140 * bal
-    have hfold_eq :
-        pairs21.foldl (fun (acc : Int × Int) uv =>
+    have hp7_ba : ∀ (b : Bool) (pu pv : Nat),
+        (if pu < 7 && pv < 7 && pu != pv &&
+            bbit b != (let d := (pv + 7 - pu) % 7; if d == 1 || d == 2 || d == 4 then 1 else 0) then (1 : Int) else 0) =
+        (if hp : pu < 7 ∧ pv < 7 then if pu ≠ pv ∧ b ≠ P7.adj ⟨pu, hp.1⟩ ⟨pv, hp.2⟩ then 1 else 0 else 0) := by
+      intro b pu pv
+      by_cases hpu : pu < 7
+      · by_cases hpv : pv < 7
+        · simp only [hpu, hpv, and_self, ↓reduceDIte, decide_true, Bool.true_and]
+          change (if (pu != pv && (bbit b != (if (((pv + 7 - pu) % 7 == 1 || (pv + 7 - pu) % 7 == 2 || (pv + 7 - pu) % 7 == 4) = true) then 1 else 0))) = true then (1 : Int) else 0) =
+            (if pu ≠ pv ∧ b ≠ ((pv + 7 - pu) % 7 == 1 || (pv + 7 - pu) % 7 == 2 || (pv + 7 - pu) % 7 == 4) then 1 else 0)
+          cases b <;> cases ((pv + 7 - pu) % 7 == 1 || (pv + 7 - pu) % 7 == 2 || (pv + 7 - pu) % 7 == 4) <;>
+            by_cases hne : pu = pv <;> simp [bbit, hne]
+        · simp [hpv]
+      · simp [hpu]
+    have hsame_eq : ∀ (pu pv : Nat),
+        (if pu < 7 && pu == pv then (1 : Int) else 0) = (if pu < 7 ∧ pu = pv then 1 else 0) := by
+      intro pu pv; by_cases h1 : pu < 7 <;> by_cases h2 : pu = pv <;> simp [h1, h2]
+    have hhost_fold : hostObjPhi H =
+        pairs21.foldl (fun (acc : Int × Int) (uv : Fin 7 × Fin 7) =>
           let u := uv.1; let v := uv.2
           let s5 := ((List.finRange 7).filter (fun w => w != u && w != v)).toArray
           let a0 := s5.getD 0 0; let a1 := s5.getD 1 0; let a2 := s5.getD 2 0
@@ -1178,23 +1194,61 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
             (bbit (H.adj a1 a2) <<< 4) + (bbit (H.adj a1 a3) <<< 5) + (bbit (H.adj a1 a4) <<< 6) +
             (bbit (H.adj a2 a3) <<< 7) + (bbit (H.adj a2 a4) <<< 8) + (bbit (H.adj a3 a4) <<< 9)
           let ent := t11MaskTable.getD m10 0
-          if ent == 0 then acc else (acc.1 + 1, acc.2 + g2 uv)) (0, 0) =
-        ((pairs21.map g1).sum, (pairs21.map g2).sum) := by
-      have hstep : ∀ (acc : Int × Int) (uv : Fin 7 × Fin 7),
-          (let u := uv.1; let v := uv.2
-           let s5 := ((List.finRange 7).filter (fun w => w != u && w != v)).toArray
-           let a0 := s5.getD 0 0; let a1 := s5.getD 1 0; let a2 := s5.getD 2 0
-           let a3 := s5.getD 3 0; let a4 := s5.getD 4 0
-           let m10 : Nat :=
-             bbit (H.adj a0 a1) + (bbit (H.adj a0 a2) <<< 1) + (bbit (H.adj a0 a3) <<< 2) + (bbit (H.adj a0 a4) <<< 3) +
-             (bbit (H.adj a1 a2) <<< 4) + (bbit (H.adj a1 a3) <<< 5) + (bbit (H.adj a1 a4) <<< 6) +
-             (bbit (H.adj a2 a3) <<< 7) + (bbit (H.adj a2 a4) <<< 8) + (bbit (H.adj a3 a4) <<< 9)
-           let ent := t11MaskTable.getD m10 0
-           if ent == 0 then acc else (acc.1 + 1, acc.2 + g2 uv)) =
-          (acc.1 + g1 uv, acc.2 + g2 uv) := by
-        intro acc uv; dsimp only [g1, g2]; split_ifs <;> simp
-      simp only [hstep]
-      rw [hfold_pair, zero_add, zero_add]
+          if ent == 0 then acc
+          else
+            let pp := ent - 1
+            let y0 := s5.getD (pp &&& 7) 0
+            let y1 := s5.getD ((pp >>> 3) &&& 7) 0
+            let y2 := s5.getD ((pp >>> 6) &&& 7) 0
+            let y3 := s5.getD ((pp >>> 9) &&& 7) 0
+            let y4 := s5.getD ((pp >>> 12) &&& 7) 0
+            let su := bbit (H.adj u y0) + (bbit (H.adj u y1) <<< 1) + (bbit (H.adj u y2) <<< 2) + (bbit (H.adj u y3) <<< 3) + (bbit (H.adj u y4) <<< 4)
+            let sv := bbit (H.adj v y0) + (bbit (H.adj v y1) <<< 1) + (bbit (H.adj v y2) <<< 2) + (bbit (H.adj v y3) <<< 3) + (bbit (H.adj v y4) <<< 4)
+            let pu := sigToPart.getD su 7
+            let pv := sigToPart.getD sv 7
+            let gu : Int := if pu < 7 then 1 else 0
+            let gv : Int := if pv < 7 then 1 else 0
+            let bv : Int := (1 - gu) + (1 - gv)
+            let ba : Int := if pu < 7 && pv < 7 && pu != pv && bbit (H.adj u v) != (let d := (pv + 7 - pu) % 7; if d == 1 || d == 2 || d == 4 then 1 else 0) then 1 else 0
+            let same : Int := if pu < 7 && pu == pv then 1 else 0
+            let bal : Int := 14 * same - 2 * (gu + gv) + 2
+            (acc.1 + 1, acc.2 + (56 * bv + 700 * ba + 140 * bal))) (0, 0) := rfl
+    have hstep_host : ∀ (acc : Int × Int) (uv : Fin 7 × Fin 7),
+        (let u := uv.1; let v := uv.2
+         let s5 := ((List.finRange 7).filter (fun w => w != u && w != v)).toArray
+         let a0 := s5.getD 0 0; let a1 := s5.getD 1 0; let a2 := s5.getD 2 0
+         let a3 := s5.getD 3 0; let a4 := s5.getD 4 0
+         let m10 : Nat :=
+           bbit (H.adj a0 a1) + (bbit (H.adj a0 a2) <<< 1) + (bbit (H.adj a0 a3) <<< 2) + (bbit (H.adj a0 a4) <<< 3) +
+           (bbit (H.adj a1 a2) <<< 4) + (bbit (H.adj a1 a3) <<< 5) + (bbit (H.adj a1 a4) <<< 6) +
+           (bbit (H.adj a2 a3) <<< 7) + (bbit (H.adj a2 a4) <<< 8) + (bbit (H.adj a3 a4) <<< 9)
+         let ent := t11MaskTable.getD m10 0
+         if ent == 0 then acc
+         else
+           let pp := ent - 1
+           let y0 := s5.getD (pp &&& 7) 0
+           let y1 := s5.getD ((pp >>> 3) &&& 7) 0
+           let y2 := s5.getD ((pp >>> 6) &&& 7) 0
+           let y3 := s5.getD ((pp >>> 9) &&& 7) 0
+           let y4 := s5.getD ((pp >>> 12) &&& 7) 0
+           let su := bbit (H.adj u y0) + (bbit (H.adj u y1) <<< 1) + (bbit (H.adj u y2) <<< 2) + (bbit (H.adj u y3) <<< 3) + (bbit (H.adj u y4) <<< 4)
+           let sv := bbit (H.adj v y0) + (bbit (H.adj v y1) <<< 1) + (bbit (H.adj v y2) <<< 2) + (bbit (H.adj v y3) <<< 3) + (bbit (H.adj v y4) <<< 4)
+           let pu := sigToPart.getD su 7
+           let pv := sigToPart.getD sv 7
+           let gu : Int := if pu < 7 then 1 else 0
+           let gv : Int := if pv < 7 then 1 else 0
+           let bv : Int := (1 - gu) + (1 - gv)
+           let ba : Int := if pu < 7 && pv < 7 && pu != pv && bbit (H.adj u v) != (let d := (pv + 7 - pu) % 7; if d == 1 || d == 2 || d == 4 then 1 else 0) then 1 else 0
+           let same : Int := if pu < 7 && pu == pv then 1 else 0
+           let bal : Int := 14 * same - 2 * (gu + gv) + 2
+           (acc.1 + 1, acc.2 + (56 * bv + 700 * ba + 140 * bal))) =
+        (acc.1 + g1 uv, acc.2 + g2 uv) := by
+      intro acc uv; dsimp only [g1, g2]
+      split_ifs with h
+      · simp
+      · simp only [hp7_ba, hsame_eq]
+    have hhost_eq : hostObjPhi H = ((pairs21.map g1).sum, (pairs21.map g2).sum) := by
+      rw [hhost_fold]; simp only [hstep_host]; rw [hfold_pair, zero_add, zero_add]
     have hlist_toFinset : ∀ (f : Fin 7 × Fin 7 → Int), (pairs21.map f).sum = ∑ uv ∈ pairs21.toFinset, f uv := fun f => by
       rw [← List.sum_toFinset _ hpairs_nodup]
     constructor
@@ -1207,20 +1261,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         have hf := (hfib uv.1 uv.2 hlt).1
         rw [hf]; dsimp only [g1]; split_ifs <;> ring
       rw [Finset.sum_congr rfl h1, ← Finset.mul_sum, ← hlist_toFinset]
-      refine congrArg (2 * ·) ?_
-      have hba_eq : (pairs21.foldl (fun (acc : Int × Int) (uv : Fin 7 × Fin 7) =>
-        let u := uv.1; let v := uv.2
-        let s5 := ((List.finRange 7).filter (fun w => w != u && w != v)).toArray
-        let a0 := s5.getD 0 0; let a1 := s5.getD 1 0; let a2 := s5.getD 2 0
-        let a3 := s5.getD 3 0; let a4 := s5.getD 4 0
-        let m10 : Nat :=
-          (if H.adj a0 a1 then 1 else 0) + ((if H.adj a0 a2 then 1 else 0) <<< 1) + ((if H.adj a0 a3 then 1 else 0) <<< 2) + ((if H.adj a0 a4 then 1 else 0) <<< 3) +
-          ((if H.adj a1 a2 then 1 else 0) <<< 4) + ((if H.adj a1 a3 then 1 else 0) <<< 5) + ((if H.adj a1 a4 then 1 else 0) <<< 6) +
-          ((if H.adj a2 a3 then 1 else 0) <<< 7) + ((if H.adj a2 a4 then 1 else 0) <<< 8) + ((if H.adj a3 a4 then 1 else 0) <<< 9)
-        let ent := t11MaskTable.getD m10 0
-        if ent == 0 then acc else (acc.1 + 1, acc.2 + g2 uv)) (0, 0)).1 = (pairs21.map g1).sum := by
-        simpa [bbit] using congrArg Prod.fst hfold_eq
-      exact hba_eq.symm
+      exact congrArg (2 * ·) (congrArg Prod.fst hhost_eq).symm
     · rw [hsum_biUnion]
       have h2 : ∀ uv ∈ pairs21.toFinset,
           (∑ e ∈ Finset.univ.filter (fun e : Equiv.Perm (Fin 7) => ({e 5, e 6} : Finset (Fin 7)) = {uv.1, uv.2}),
@@ -1230,11 +1271,7 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         have hf := (hfib uv.1 uv.2 hlt).2
         rw [hf]; dsimp only [g2]; split_ifs <;> ring
       rw [Finset.sum_congr rfl h2, ← Finset.mul_sum, ← hlist_toFinset]
-      refine congrArg (2 * ·) ?_
-      have hba_eq := congrArg Prod.snd hfold_eq
-      -- Note `bbit` and `p7Bit` match `P7.adj` identically!
-      have hp7_bit_eq : ∀ (a b : Fin 7), (if H.adj a b then 1 else 0) = bbit (H.adj a b) := fun _ _ => rfl
-      simpa [g2, bbit, P7, isQR7] using hba_eq.symm
+      exact congrArg (2 * ·) (congrArg Prod.snd hhost_eq).symm
   -- Piece 2: block 0 (`∑ e, canonBlk0 (H|_e) = 36 * block0Dot H`)
   have hblk0 : (∑ e : Equiv.Perm (Fin 7), canonBlk0 (H.induced e e.injective)) = 36 * block0Dot H := by
     -- Partition `Perm (Fin 7)` by `(p0 = e 0, unordered 3+3 split of Fin 7 \ {p0})`, i.e., `Fin 7 × splits3List` (70 fibers of size 72!)
@@ -1446,15 +1483,50 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
         rw [blk0Cls_perm_inv H x.1 (e 4) (e 5) (e 6) _ _ _ he'.2.2 (e.injective.ne (by decide)) (e.injective.ne (by decide)) (e.injective.ne (by decide)) ha12 ha13 ha23]
         ring
       rw [Finset.sum_congr rfl hconst1, Finset.sum_congr rfl hconst2, Finset.sum_const, Finset.sum_const, hcardF1, hcardF2]
-      norm_num; ring
+      simp only [nsmul_eq_mul]; push_cast; ring
     rw [Finset.sum_congr rfl hfib_eval, ← Finset.mul_sum, List.sum_toFinset _ h70_nodup]
     congr 1
     -- Match `block0Dot H` foldl with `(pairs70.map ...).sum`
-    unfold block0Dot
-    rw [list_foldl_add]
-    simp only [zero_add, pairs70, List.map_flatMap, List.sum_flatten, List.map_map]
-    congr 1; apply List.map_congr_left; intro p0 _
-    rw [list_foldl_add, zero_add]; rfl
+    let splits3 : List ((Nat × Nat × Nat) × (Nat × Nat × Nat)) := [
+      ((0,1,2), (3,4,5)), ((0,1,3), (2,4,5)), ((0,1,4), (2,3,5)), ((0,1,5), (2,3,4)),
+      ((0,2,3), (1,4,5)), ((0,2,4), (1,3,5)), ((0,2,5), (1,3,4)),
+      ((0,3,4), (1,2,5)), ((0,3,5), (1,2,4)), ((0,4,5), (1,2,3))]
+    have houter0 : block0Dot H =
+        (List.finRange 7).foldl (fun acc p0 =>
+          let rem := rem6 p0
+          splits3.foldl (fun acc2 sp =>
+            let a1 := rem.getD sp.1.1 0; let a2 := rem.getD sp.1.2.1 0; let a3 := rem.getD sp.1.2.2 0
+            let b1 := rem.getD sp.2.1 0; let b2 := rem.getD sp.2.2.1 0; let b3 := rem.getD sp.2.2.2 0
+            let m1 := bbit (H.adj p0 a1) + (bbit (H.adj p0 a2) <<< 1) + (bbit (H.adj p0 a3) <<< 2) +
+                      (bbit (H.adj a1 a2) <<< 3) + (bbit (H.adj a1 a3) <<< 4) + (bbit (H.adj a2 a3) <<< 5)
+            let m2 := bbit (H.adj p0 b1) + (bbit (H.adj p0 b2) <<< 1) + (bbit (H.adj p0 b3) <<< 2) +
+                      (bbit (H.adj b1 b2) <<< 3) + (bbit (H.adj b1 b3) <<< 4) + (bbit (H.adj b2 b3) <<< 5)
+            acc2 + blkVecs0.foldl (fun (s : Int) v => s + 2 * (v.getD (blk0Cls.getD m1 0) 0) * (v.getD (blk0Cls.getD m2 0) 0)) 0) acc) 0 := rfl
+    rw [houter0]
+    have hinner0 : ∀ (acc : Int) (p0 : Fin 7),
+        (let rem := rem6 p0
+         splits3.foldl (fun acc2 sp =>
+           let a1 := rem.getD sp.1.1 0; let a2 := rem.getD sp.1.2.1 0; let a3 := rem.getD sp.1.2.2 0
+           let b1 := rem.getD sp.2.1 0; let b2 := rem.getD sp.2.2.1 0; let b3 := rem.getD sp.2.2.2 0
+           let m1 := bbit (H.adj p0 a1) + (bbit (H.adj p0 a2) <<< 1) + (bbit (H.adj p0 a3) <<< 2) +
+                     (bbit (H.adj a1 a2) <<< 3) + (bbit (H.adj a1 a3) <<< 4) + (bbit (H.adj a2 a3) <<< 5)
+           let m2 := bbit (H.adj p0 b1) + (bbit (H.adj p0 b2) <<< 1) + (bbit (H.adj p0 b3) <<< 2) +
+                     (bbit (H.adj b1 b2) <<< 3) + (bbit (H.adj b1 b3) <<< 4) + (bbit (H.adj b2 b3) <<< 5)
+           acc2 + blkVecs0.foldl (fun (s : Int) v => s + 2 * (v.getD (blk0Cls.getD m1 0) 0) * (v.getD (blk0Cls.getD m2 0) 0)) 0) acc) =
+        acc + (splits3.map fun sp =>
+           let rem := rem6 p0
+           let a1 := rem.getD sp.1.1 0; let a2 := rem.getD sp.1.2.1 0; let a3 := rem.getD sp.1.2.2 0
+           let b1 := rem.getD sp.2.1 0; let b2 := rem.getD sp.2.2.1 0; let b3 := rem.getD sp.2.2.2 0
+           let m1 := bbit (H.adj p0 a1) + (bbit (H.adj p0 a2) <<< 1) + (bbit (H.adj p0 a3) <<< 2) +
+                     (bbit (H.adj a1 a2) <<< 3) + (bbit (H.adj a1 a3) <<< 4) + (bbit (H.adj a2 a3) <<< 5)
+           let m2 := bbit (H.adj p0 b1) + (bbit (H.adj p0 b2) <<< 1) + (bbit (H.adj p0 b3) <<< 2) +
+                     (bbit (H.adj b1 b2) <<< 3) + (bbit (H.adj b1 b3) <<< 4) + (bbit (H.adj b2 b3) <<< 5)
+           blkVecs0.foldl (fun (s : Int) v => s + 2 * (v.getD (blk0Cls.getD m1 0) 0) * (v.getD (blk0Cls.getD m2 0) 0)) 0).sum :=
+      fun acc p0 => list_foldl_add splits3 _ acc
+    simp only [hinner0]
+    rw [list_foldl_add, zero_add]
+    simp only [pairs70, List.map_flatMap, List.sum_flatten, List.map_map]
+    rfl
   -- Piece 3 & Piece 4: exact same clean fiberwise decomposition for `blk35` (size 4+4=8) and `blk56` (size 1+1=2)!
   -- Notice: BOTH `blk35` and `blk56` are completely analogous; we write one clean helper for each!
   have hblk35 : ∀ (sm : Nat) (cls : Array Nat) (vecs : Array (Array Int)),
