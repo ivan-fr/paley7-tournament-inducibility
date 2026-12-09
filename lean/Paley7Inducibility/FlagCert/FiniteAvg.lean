@@ -289,7 +289,7 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
                 rw [Finset.sum_const, nsmul_eq_mul]
       have hcard_sdiff : (((GoodG φ ×ˢ GoodG φ) \ DisjPairs φ).card : Int) =
           ((GoodG φ).card : Int) ^ 2 - ((DisjPairs φ).card : Int) := by
-        rw [Finset.card_sdiff_of_subset hsub, Finset.card_product, ← sq, Nat.cast_sub hcard_le, Nat.cast_pow]
+        rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hsub, Finset.card_product, ← sq, Nat.cast_sub hcard_le, Nat.cast_pow]
       have hsq0 : 0 ≤ (∑ g ∈ GoodG φ, val φ g) ^ 2 := sq_nonneg _
       nlinarith
     · simp only [hP, Bool.false_eq_true, ↓reduceIte]
@@ -394,7 +394,26 @@ lemma descFact_overlap_le (n t s : ℕ) (hn : 7 ≤ n)
           hsub 4 (by omega), hsub 5 (by omega), hsub 6 (by omega)]; ring
     rw [h1, h2, h7]
     have hn' : (7 : Int) ≤ (n : Int) := by exact_mod_cast hn
-    nlinarith [sq_nonneg ((n : Int) - 7), sq_nonneg (((n : Int) - 7) ^ 2)]
+    have hfactor : (n : Int) * (((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3)) ^ 2 -
+        (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) *
+        ((n : Int) - 4) * ((n : Int) - 5) * ((n : Int) - 6) =
+        ((n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3)) *
+        (9 * (n : Int) ^ 2 - 51 * (n : Int) + 114) := by ring
+    have ha : (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) ≤ (n : Int) ^ 4 := by
+      calc (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3)
+          ≤ (n : Int) * (n : Int) * (n : Int) * (n : Int) := by
+              gcongr <;> omega
+        _ = (n : Int) ^ 4 := by ring
+    have hnn : 0 ≤ (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) := by
+      have : (0 : Int) ≤ (n : Int) - 3 := by omega
+      have : (0 : Int) ≤ (n : Int) - 2 := by omega
+      have : (0 : Int) ≤ (n : Int) - 1 := by omega
+      positivity
+    have hb1 : 0 ≤ 9 * (n : Int) ^ 2 - 51 * (n : Int) + 114 := by nlinarith
+    have hb2 : 9 * (n : Int) ^ 2 - 51 * (n : Int) + 114 ≤ 9 * (n : Int) ^ 2 := by nlinarith
+    rw [hfactor]
+    calc _ ≤ (n : Int) ^ 4 * (9 * (n : Int) ^ 2) := mul_le_mul ha hb2 hb1 (by positivity)
+      _ = 9 * (n : Int) ^ 6 := by ring
   · have h3 : (n.descFactorial 3 : Int) = (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) := by
       simp only [Nat.descFactorial, Nat.succ_eq_add_one]; push_cast
       rw [hsub 1 (by omega), hsub 2 (by omega)]; ring
@@ -409,7 +428,17 @@ lemma descFact_overlap_le (n t s : ℕ) (hn : 7 ≤ n)
           hsub 4 (by omega), hsub 5 (by omega), hsub 6 (by omega)]; ring
     rw [h3, h2, h7]
     have hn' : (7 : Int) ≤ (n : Int) := by exact_mod_cast hn
-    nlinarith [sq_nonneg ((n : Int) - 7), sq_nonneg (((n : Int) - 7) ^ 2)]
+    have hfactor : (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * (((n : Int) - 3) * ((n : Int) - 4)) ^ 2 -
+        (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) *
+        ((n : Int) - 4) * ((n : Int) - 5) * ((n : Int) - 6) =
+        ((n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) * ((n : Int) - 4)) *
+        (4 * (n : Int) - 18) := by ring
+    have ha : (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) * ((n : Int) - 4) ≤ (n : Int) ^ 5 := by
+      calc _ ≤ (n : Int) * (n : Int) * (n : Int) * (n : Int) * (n : Int) := by gcongr <;> omega
+        _ = (n : Int) ^ 5 := by ring
+    rw [hfactor]
+    calc _ ≤ (n : Int) ^ 5 * (9 * (n : Int)) := mul_le_mul ha (by omega) (by omega) (by positivity)
+      _ = 9 * (n : Int) ^ 6 := by ring
   · have h5 : (n.descFactorial 5 : Int) =
         (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) * ((n : Int) - 4) := by
       simp only [Nat.descFactorial, Nat.succ_eq_add_one]; push_cast
@@ -424,7 +453,14 @@ lemma descFact_overlap_le (n t s : ℕ) (hn : 7 ≤ n)
           hsub 4 (by omega), hsub 5 (by omega), hsub 6 (by omega)]; ring
     rw [h5, h1, h7]
     have hn' : (7 : Int) ≤ (n : Int) := by exact_mod_cast hn
-    nlinarith [sq_nonneg ((n : Int) - 7), sq_nonneg (((n : Int) - 7) ^ 2)]
+    have hfactor : (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) * ((n : Int) - 4) * ((n : Int) - 5) ^ 2 -
+        (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) *
+        ((n : Int) - 4) * ((n : Int) - 5) * ((n : Int) - 6) =
+        (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) * ((n : Int) - 4) * ((n : Int) - 5) := by ring
+    have ha : (n : Int) * ((n : Int) - 1) * ((n : Int) - 2) * ((n : Int) - 3) * ((n : Int) - 4) * ((n : Int) - 5) ≤ (n : Int) ^ 6 := by
+      calc _ ≤ (n : Int) * (n : Int) * (n : Int) * (n : Int) * (n : Int) * (n : Int) := by gcongr <;> omega
+        _ = (n : Int) ^ 6 := by ring
+    rw [hfactor]; nlinarith [show (0 : Int) ≤ (n : Int) ^ 6 by positivity]
 
 /-- Extracting entry magnitude bound `|v.getD idx 0| ≤ 10^8` from `allVecsBounded_ok`. -/
 lemma array_getD_bound (v : Array Int)
@@ -884,10 +920,7 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
       have hpb := (Finset.mem_filter.mp hb).2
       have hpart_y : ∀ k : Fin 5, P.part (y k) = some ⟨k.val, by omega⟩ := by
         intro k
-        have hinj := y.injective
-        fin_cases k <;> simp [P, seedPartition] <;>
-          first | rfl | (split_ifs with h1 h2 h3 h4 <;>
-            first | rfl | (exfalso; have := congrArg Fin.val (hinj (by assumption)); omega))
+        fin_cases k <;> simp [P, seedPartition, y.injective.ne]
       rw [hpart_y ka] at hpa; rw [hpart_y kb] at hpb
       have hval : ka.val = kb.val := by
         have h1 := congrArg Fin.val (Option.some.inj hpa)
@@ -1383,10 +1416,13 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
       have ha4 : (9 / 10 : ℚ) * (n : ℚ) ≤ (n : ℚ) - 4 := by linarith
       have ha5 : (9 / 10 : ℚ) * (n : ℚ) ≤ (n : ℚ) - 5 := by linarith
       have h0 : (0 : ℚ) ≤ (9 / 10 : ℚ) * (n : ℚ) := by linarith
-      nlinarith [mul_le_mul ha1 ha2 h0 (by linarith),
-                 mul_le_mul ha3 ha4 h0 (by linarith),
-                 mul_le_mul ha5 h6_ge h0 (by linarith),
-                 sq_nonneg ((n : ℚ) ^ 3)]
+      calc (n : ℚ) * ((n : ℚ) - 1) * ((n : ℚ) - 2) * ((n : ℚ) - 3) *
+            ((n : ℚ) - 4) * ((n : ℚ) - 5) * ((n : ℚ) - 6)
+          ≥ (n : ℚ) * ((9 / 10 : ℚ) * (n : ℚ)) * ((9 / 10 : ℚ) * (n : ℚ)) *
+            ((9 / 10 : ℚ) * (n : ℚ)) * ((9 / 10 : ℚ) * (n : ℚ)) *
+            ((9 / 10 : ℚ) * (n : ℚ)) * ((9 / 10 : ℚ) * (n : ℚ)) := by
+              gcongr
+        _ = (n : ℚ) * ((9 / 10 : ℚ) * (n : ℚ)) ^ 6 := by ring
     have h96 : ((9 / 10 : ℚ) ^ 6) ≥ 1 / 2 := by norm_num
     have hn7_nn : (0 : ℚ) ≤ (n : ℚ) ^ 7 := by positivity
     nlinarith [show (n : ℚ) * ((9 / 10 : ℚ) * (n : ℚ)) ^ 6 = ((9 / 10 : ℚ) ^ 6) * (n : ℚ) ^ 7 by ring]

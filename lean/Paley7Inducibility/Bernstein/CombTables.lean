@@ -973,11 +973,11 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
         cases isClean
         · rw [hT_anti _ _ hne_uv]; simp [h1]
         · rw [hC_anti _ _ hne_uv]; simp [h1]
+    have hfin5_beq : ∀ u v : Fin 5, (u == v) = (u.val == v.val) := by decide
     fin_cases x <;> fin_cases y
     all_goals dsimp only [parts5]
-    all_goals simp only [Fin.beq_iff_eq, Fin.mk.injEq, Nat.reduceEqDiff, Nat.reduceLT,
-      Fin.reduceBEq, Bool.false_eq_true, eq_self, Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two,
-      Fin.val_ofNat, Nat.reduceMod, Nat.reduceBEq, Bool.true_and, Bool.false_and, ↓reduceIte]
+    all_goals simp only [hfin5_beq, Nat.reduceBEq, Nat.reduceLT, Bool.false_eq_true,
+      Bool.true_and, Bool.false_and, ↓reduceIte]
     all_goals solve
       | (simp only [hT_irrefl, hC_irrefl]; cases isClean <;> rfl)
       | (simp only [h01T, h01C]; cases isClean <;> rfl)

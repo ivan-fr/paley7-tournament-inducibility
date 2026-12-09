@@ -2007,8 +2007,10 @@ theorem sum_perm_canonTerm_eq (H : Tournament 7) :
             induction (List.finRange 7) with
             | nil => simp
             | cons a t ih =>
-                simp only [List.filterMap_cons]
-                cases hpa : (a != p0 && a != p1) <;> simp [ih, h01]
+                cases hpa : (a != p0 && a != p1)
+                · simp only [List.filterMap_cons, hpa, Bool.false_eq_true, ↓reduceIte, ih]
+                · simp only [List.filterMap_cons, hpa, ↓reduceIte, List.map_cons, Function.comp_def,
+                    h01, bne_self_eq_false, Bool.false_or, ih]
           · simp only [beq_false_of_ne hp1, bne_iff_ne.mpr h01, Bool.or_true, ↓reduceIte]
             have hzero_list : ∀ (l : List ((Fin 7 × Fin 7 × Fin 7) × ((Nat × Nat) × (Nat × Nat)))),
                 (∀ x ∈ l, x.1.1 = p0 ∧ x.1.2.1 = p1) →
