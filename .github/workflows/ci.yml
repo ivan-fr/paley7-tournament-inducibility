@@ -242,7 +242,7 @@ jobs:
 
   lean4-comb-tables:
     name: Lean 4.36.0 Combinatorial Tables
-    needs: [lean4-core]
+    needs: [lean4-core, lean4-shards]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -251,7 +251,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/shard-build
-          key: lean-comb-tables-v1-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json', 'lean/Paley7Inducibility/Defs.lean', 'lean/Paley7Inducibility/Bernstein/Engine.lean', 'lean/Paley7Inducibility/Bernstein/CombTables.lean') }}
+          key: lean-comb-tables-v1-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.lean', 'lean/lake-manifest.json', 'lean/Paley7Inducibility/Defs.lean', 'lean/Paley7Inducibility/Bernstein/Engine.lean', 'lean/Paley7Inducibility/Bernstein/Soundness.lean', 'lean/Paley7Inducibility/Bernstein/CombTables.lean') }}
       - name: Install elan
         if: steps.cache-comb-tables.outputs.cache-hit != 'true'
         run: |
@@ -261,12 +261,13 @@ jobs:
         if: steps.cache-comb-tables.outputs.cache-hit != 'true'
         working-directory: lean
         run: lake exe cache get
-      - name: Download core build artifacts
+      - name: Download core and soundness build artifacts
         if: steps.cache-comb-tables.outputs.cache-hit != 'true'
         uses: actions/download-artifact@v4
         with:
-          name: lean-build-core
+          pattern: lean-build-*
           path: lean/.lake/build
+          merge-multiple: true
       - name: Build CombTables
         if: steps.cache-comb-tables.outputs.cache-hit != 'true'
         working-directory: lean

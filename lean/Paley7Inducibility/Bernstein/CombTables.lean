@@ -43,8 +43,8 @@ def isT11Adj (adj : Fin 5 → Fin 5 → Bool) : Bool :=
 Let us verify `T11`'s exact out-degree vector first! -/
 def t11OutDeg (i : Fin 5) : Nat := (List.finRange 5).countP fun j => T11.adj i j
 
-/-- Universal fast `isT11Adj` using `T11`'s exact out-degree vector `(t11OutDeg 0, ..., t11OutDeg 4)`. -/
-def isT11Fn (adj : Fin 5 → Fin 5 → Bool) : Bool :=
+/-- Universal permutation-based `isT11Slow` using `T11`'s exact out-degree vector `(t11OutDeg 0, ..., t11OutDeg 4)`. -/
+def isT11Slow (adj : Fin 5 → Fin 5 → Bool) : Bool :=
   let s (i : Fin 5) : Nat := (List.finRange 5).countP fun j => adj i j
   let d0 := t11OutDeg 0; let d1 := t11OutDeg 1; let d2 := t11OutDeg 2; let d3 := t11OutDeg 3; let d4 := t11OutDeg 4
   let checkPerm (p0 p1 p2 p3 p4 : Fin 5) : Bool :=
@@ -62,9 +62,22 @@ def isT11Fn (adj : Fin 5 → Fin 5 → Bool) : Bool :=
             if p4 == p0 || p4 == p1 || p4 == p2 || p4 == p3 || s p4 != d4 then false else
             checkPerm p0 p1 p2 p3 p4
 
-/-- Soundness & completeness of `isT11Fn` for any `H : Tournament 5`. -/
-lemma isT11Fn_iff (H : Tournament 5) : isT11Fn H.adj = true ↔ T11.IsIso H := by
-  unfold isT11Fn Tournament.IsIso
+/-- Exact 1024-bit lookup bitmask of all 120 labeled 5-vertex tournaments isomorphic to `T₁₁`. -/
+def t11MaskBits : Nat :=
+  66421565811212285931609268851655977987315824516687181608241349522863556093111306014801790057229973128360313533977620765500289214682877968549773571184433851952588609335731032773385507024802692619561955218561372424647205645893696536700773914163887812539964615174202721128216886287752259264527204352
+
+/-- O(1) bitmask `isT11Fn` (reads the 10 upper-triangle arcs and tests one bit of `t11MaskBits`). -/
+def isT11Fn (adj : Fin 5 → Fin 5 → Bool) : Bool :=
+  let b (x : Bool) : Nat := if x then 1 else 0
+  let m : Nat :=
+    b (adj 0 1) + (b (adj 0 2) <<< 1) + (b (adj 0 3) <<< 2) + (b (adj 0 4) <<< 3) +
+    (b (adj 1 2) <<< 4) + (b (adj 1 3) <<< 5) + (b (adj 1 4) <<< 6) +
+    (b (adj 2 3) <<< 7) + (b (adj 2 4) <<< 8) + (b (adj 3 4) <<< 9)
+  ((t11MaskBits >>> m) &&& 1) == 1
+
+/-- Soundness & completeness of `isT11Slow` for any `H : Tournament 5`. -/
+lemma isT11Slow_iff (H : Tournament 5) : isT11Slow H.adj = true ↔ T11.IsIso H := by
+  unfold isT11Slow Tournament.IsIso
   constructor
   · intro h
     simp only [List.any_eq_true, List.mem_finRange, true_and] at h
@@ -140,14 +153,67 @@ lemma isT11Fn_iff (H : Tournament 5) : isT11Fn H.adj = true ↔ T11.IsIso H := b
     intro a b
     fin_cases a <;> fin_cases b <;> exact (hf _ _).symm
 
+set_option maxHeartbeats 800000 in
+private lemma isT11Fn_eq_isT11Slow_mask :
+    ∀ m : Fin 1024, isT11Fn (Tournament.ofBitmask 5 m.val).adj = isT11Slow (Tournament.ofBitmask 5 m.val).adj := by
+  decide +kernel
+
+/-- Exact equivalence between O(1) bitmask `isT11Fn` and `isT11Slow` on every 5-vertex tournament. -/
+lemma isT11Fn_eq_isT11Slow (H : Tournament 5) : isT11Fn H.adj = isT11Slow H.adj := by
+  let b (x : Bool) : Nat := if x then 1 else 0
+  let m : Nat :=
+    b (H.adj 0 1) + (b (H.adj 0 2) <<< 1) + (b (H.adj 0 3) <<< 2) + (b (H.adj 0 4) <<< 3) +
+    (b (H.adj 1 2) <<< 4) + (b (H.adj 1 3) <<< 5) + (b (H.adj 1 4) <<< 6) +
+    (b (H.adj 2 3) <<< 7) + (b (H.adj 2 4) <<< 8) + (b (H.adj 3 4) <<< 9)
+  have hm : m < 1024 := by
+    have hb : ∀ x : Bool, b x ≤ 1 := fun x => by cases x <;> decide
+    have := hb (H.adj 0 1); have := hb (H.adj 0 2); have := hb (H.adj 0 3); have := hb (H.adj 0 4)
+    have := hb (H.adj 1 2); have := hb (H.adj 1 3); have := hb (H.adj 1 4)
+    have := hb (H.adj 2 3); have := hb (H.adj 2 4); have := hb (H.adj 3 4)
+    omega
+  have hpair : ∀ (b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 : Bool),
+      let m' := b b0 + (b b1 <<< 1) + (b b2 <<< 2) + (b b3 <<< 3) +
+                (b b4 <<< 4) + (b b5 <<< 5) + (b b6 <<< 6) +
+                (b b7 <<< 7) + (b b8 <<< 8) + (b b9 <<< 9)
+      (Tournament.ofBitmask 5 m').adj 0 1 = b0 ∧ (Tournament.ofBitmask 5 m').adj 0 2 = b1 ∧
+      (Tournament.ofBitmask 5 m').adj 0 3 = b2 ∧ (Tournament.ofBitmask 5 m').adj 0 4 = b3 ∧
+      (Tournament.ofBitmask 5 m').adj 1 2 = b4 ∧ (Tournament.ofBitmask 5 m').adj 1 3 = b5 ∧
+      (Tournament.ofBitmask 5 m').adj 1 4 = b6 ∧ (Tournament.ofBitmask 5 m').adj 2 3 = b7 ∧
+      (Tournament.ofBitmask 5 m').adj 2 4 = b8 ∧ (Tournament.ofBitmask 5 m').adj 3 4 = b9 := by
+    decide +kernel
+  have hp := hpair (H.adj 0 1) (H.adj 0 2) (H.adj 0 3) (H.adj 0 4)
+    (H.adj 1 2) (H.adj 1 3) (H.adj 1 4) (H.adj 2 3) (H.adj 2 4) (H.adj 3 4)
+  have hlt : ∀ i j : Fin 5, i.val < j.val → (Tournament.ofBitmask 5 m).adj i j = H.adj i j := by
+    intro i j hij; fin_cases i <;> fin_cases j <;> simp at hij
+    · exact hp.1
+    · exact hp.2.1
+    · exact hp.2.2.1
+    · exact hp.2.2.2.1
+    · exact hp.2.2.2.2.1
+    · exact hp.2.2.2.2.2.1
+    · exact hp.2.2.2.2.2.2.1
+    · exact hp.2.2.2.2.2.2.2.1
+    · exact hp.2.2.2.2.2.2.2.2.1
+    · exact hp.2.2.2.2.2.2.2.2.2
+  have hadj : (Tournament.ofBitmask 5 m).adj = H.adj := by
+    funext i j
+    rcases Nat.lt_trichotomy i.val j.val with h | h | h
+    · exact hlt i j h
+    · have hij : i = j := Fin.ext h; subst hij; exact ((Tournament.ofBitmask 5 m).irrefl i).trans (H.irrefl i).symm
+    · have hne : i ≠ j := fun heq => by subst heq; omega
+      rw [(Tournament.ofBitmask 5 m).total i j hne, H.total i j hne, hlt j i h]
+  rw [← hadj]
+  exact isT11Fn_eq_isT11Slow_mask ⟨m, hm⟩
+
+/-- Soundness & completeness of `isT11Fn` for any `H : Tournament 5`. -/
+lemma isT11Fn_iff (H : Tournament 5) : isT11Fn H.adj = true ↔ T11.IsIso H := by
+  rw [isT11Fn_eq_isT11Slow, isT11Slow_iff]
+
 /-- Converse (arc-reversal) of a tournament `T`. -/
 def Tournament.converse {n : ℕ} (T : Tournament n) : Tournament n where
   adj u v := T.adj v u
   irrefl u := T.irrefl u
-  total u v h := by
-    rcases T.total u v h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact Or.inr ⟨h2, h1⟩
-    · exact Or.inl ⟨h2, h1⟩
+  total u v h := T.total v u (Ne.symm h)
 
 /-- `T₁₁` is self-converse (`T11 ≅ T11^{op}`). -/
 theorem T11_self_converse : T11.IsIso T11.converse := by
@@ -741,8 +807,8 @@ lemma badArcWeightAt_ge (a b c d : Fin 7) (bothInN : Bool)
   have hmask_mem : mask ∈ List.range (1 <<< freeSlots.length) := List.mem_range.mpr hmask_lt
   have hlook : ∀ x y : Fin 5, (x, y) ∈ freeSlots → lookupSlotBit freeSlots mask x y = adjT x y :=
     fun x y hm => packSlotMask_lookup adjT freeSlots hnodup x y hm
-  have hp7_anti : ∀ i j : Fin 7, i ≠ j → P7.adj j i = !(P7.adj i j) := fun i j hij => by
-    rcases P7.total i j hij with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [h1, h2]
+  have hp7_anti : ∀ i j : Fin 7, i ≠ j → P7.adj j i = !(P7.adj i j) := fun i j hij =>
+    P7.total j i (Ne.symm hij)
   have hmk_eq : ∀ (isClean : Bool) (x y : Fin 5),
       (if x == y then false
        else if x.val < y.val then
@@ -917,8 +983,8 @@ lemma twoPathCanT11_of_adj (a b c d f : Fin 7) (adjT : Fin 5 → Fin 5 → Bool)
   refine ⟨mask, List.mem_range.mpr (packSlotMask_lt adjT freeSlots), ?_⟩
   have hlook : ∀ x y : Fin 5, (x, y) ∈ freeSlots → lookupSlotBit freeSlots mask x y = adjT x y :=
     fun x y hm => packSlotMask_lookup adjT freeSlots hnodup x y hm
-  have hp7_anti : ∀ i j : Fin 7, i ≠ j → P7.adj j i = !(P7.adj i j) := fun i j hij => by
-    rcases P7.total i j hij with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [h1, h2]
+  have hp7_anti : ∀ i j : Fin 7, i ≠ j → P7.adj j i = !(P7.adj i j) := fun i j hij =>
+    P7.total j i (Ne.symm hij)
   have hadj_eq : (fun x y : Fin 5 =>
       if x == y then false
       else if x.val < y.val then
