@@ -215,15 +215,14 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
         rcases Prod.mk.inj heq with ⟨hg1, hg2⟩
         apply Function.Embedding.ext; intro i
         by_cases hi1 : i.val < t
-        · have := congrArg (fun e : Fin t ↪ Fin n => e ⟨i.val, hi1⟩) (h1.trans h2.symm)
-          simpa [splitF, Function.Embedding.coeFn_mk] using this
+        · exact congrArg (fun e : Fin t ↪ Fin n => e ⟨i.val, hi1⟩) (h1.trans h2.symm)
         · by_cases hi2 : i.val < t + s
-          · have := congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - t, by omega⟩) hg1
-            have hadd : t + (i.val - t) = i.val := by omega
-            simpa [splitF, Function.Embedding.coeFn_mk, hadd] using this
-          · have := congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - (t + s), by omega⟩) hg2
-            have hadd : t + s + (i.val - (t + s)) = i.val := by omega
-            simpa [splitF, Function.Embedding.coeFn_mk, hadd] using this
+          · have h : f₁ ⟨t + (i.val - t), by omega⟩ = f₂ ⟨t + (i.val - t), by omega⟩ :=
+              congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - t, by omega⟩) hg1
+            rwa [show (⟨t + (i.val - t), by omega⟩ : Fin 7) = i from Fin.ext (by omega)] at h
+          · have h : f₁ ⟨t + s + (i.val - (t + s)), by omega⟩ = f₂ ⟨t + s + (i.val - (t + s)), by omega⟩ :=
+              congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - (t + s), by omega⟩) hg2
+            rwa [show (⟨t + s + (i.val - (t + s)), by omega⟩ : Fin 7) = i from Fin.ext (by omega)] at h
       · intro ⟨g₁, g₂⟩ hp
         simp only [DisjPairs, GoodG, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hp
         rcases hp with ⟨⟨hd1, hd2⟩, hd12⟩
@@ -341,12 +340,14 @@ lemma sum_emb7_sos_ge {n t s : ℕ} (hts : t + 2 * s = 7) (M : ℕ)
         have h1 := (Finset.mem_filter.mp hf₁).2; have h2 := (Finset.mem_filter.mp hf₂).2
         rcases Prod.mk.inj heq with ⟨hg1, hg2⟩; apply Function.Embedding.ext; intro i
         by_cases hi1 : i.val < t
-        · simpa [splitF, Function.Embedding.coeFn_mk] using congrArg (fun e : Fin t ↪ Fin n => e ⟨i.val, hi1⟩) (h1.trans h2.symm)
+        · exact congrArg (fun e : Fin t ↪ Fin n => e ⟨i.val, hi1⟩) (h1.trans h2.symm)
         · by_cases hi2 : i.val < t + s
-          · have hadd : t + (i.val - t) = i.val := by omega
-            simpa [splitF, Function.Embedding.coeFn_mk, hadd] using congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - t, by omega⟩) hg1
-          · have hadd : t + s + (i.val - (t + s)) = i.val := by omega
-            simpa [splitF, Function.Embedding.coeFn_mk, hadd] using congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - (t + s), by omega⟩) hg2
+          · have h : f₁ ⟨t + (i.val - t), by omega⟩ = f₂ ⟨t + (i.val - t), by omega⟩ :=
+              congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - t, by omega⟩) hg1
+            rwa [show (⟨t + (i.val - t), by omega⟩ : Fin 7) = i from Fin.ext (by omega)] at h
+          · have h : f₁ ⟨t + s + (i.val - (t + s)), by omega⟩ = f₂ ⟨t + s + (i.val - (t + s)), by omega⟩ :=
+              congrArg (fun e : Fin s ↪ Fin n => e ⟨i.val - (t + s), by omega⟩) hg2
+            rwa [show (⟨t + s + (i.val - (t + s)), by omega⟩ : Fin 7) = i from Fin.ext (by omega)] at h
       · intro ⟨g₁, g₂⟩ hp
         simp only [DisjPairs, GoodG, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hp
         rcases hp with ⟨⟨hd1, hd2⟩, hd12⟩
@@ -1257,7 +1258,7 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
       rcases Prod.mk.inj heq with ⟨h5, h6⟩
       apply Function.Embedding.ext; intro i
       by_cases hi5 : i.val < 5
-      · simpa [split5, Function.Embedding.coeFn_mk] using congrArg (fun e : Fin 5 ↪ Fin n => e ⟨i.val, hi5⟩) (h1.trans h2.symm)
+      · exact congrArg (fun e : Fin 5 ↪ Fin n => e ⟨i.val, hi5⟩) (h1.trans h2.symm)
       · by_cases hi5' : i.val = 5
         · have : i = 5 := Fin.ext hi5'; subst this; exact h5
         · have : i = 6 := Fin.ext (by omega); subst this; exact h6
@@ -1497,12 +1498,17 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
       have ha4 : (9 / 10 : ℚ) * (n : ℚ) ≤ (n : ℚ) - 4 := by linarith
       have ha5 : (9 / 10 : ℚ) * (n : ℚ) ≤ (n : ℚ) - 5 := by linarith
       have h0 : (0 : ℚ) ≤ (9 / 10 : ℚ) * (n : ℚ) := by linarith
+      have hp1 : (0 : ℚ) ≤ (n : ℚ) - 1 := by linarith
+      have hp2 : (0 : ℚ) ≤ (n : ℚ) - 2 := by linarith
+      have hp3 : (0 : ℚ) ≤ (n : ℚ) - 3 := by linarith
+      have hp4 : (0 : ℚ) ≤ (n : ℚ) - 4 := by linarith
+      have hp5 : (0 : ℚ) ≤ (n : ℚ) - 5 := by linarith
       calc (n : ℚ) * ((n : ℚ) - 1) * ((n : ℚ) - 2) * ((n : ℚ) - 3) *
             ((n : ℚ) - 4) * ((n : ℚ) - 5) * ((n : ℚ) - 6)
           ≥ (n : ℚ) * ((9 / 10 : ℚ) * (n : ℚ)) * ((9 / 10 : ℚ) * (n : ℚ)) *
             ((9 / 10 : ℚ) * (n : ℚ)) * ((9 / 10 : ℚ) * (n : ℚ)) *
             ((9 / 10 : ℚ) * (n : ℚ)) * ((9 / 10 : ℚ) * (n : ℚ)) := by
-              gcongr <;> linarith
+              gcongr <;> solve | positivity | linarith
         _ = (n : ℚ) * ((9 / 10 : ℚ) * (n : ℚ)) ^ 6 := by ring
     have h96 : ((9 / 10 : ℚ) ^ 6) ≥ 1 / 2 := by norm_num
     have hn7_nn : (0 : ℚ) ≤ (n : ℚ) ^ 7 := by positivity
