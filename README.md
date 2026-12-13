@@ -55,6 +55,10 @@ The formal proof completely avoids Szemeredi's Regularity Lemma, graphons, and c
 ```bash
 sha256sum -c certs/SHA256SUMS
 python3 verifier/verify_cert.py
+# All certificate checks remain active under optimization.
+python3 -O verifier/verify_cert.py
+# Test rejection of altered certificates in both modes.
+python3 verifier/test_certificate.py
 ```
 
 ### Lean 4.36.0 Kernel Verification

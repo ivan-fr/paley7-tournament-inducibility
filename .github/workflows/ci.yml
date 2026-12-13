@@ -435,6 +435,8 @@ jobs:
         run: |
           sha256sum -c certs/SHA256SUMS
           python3 verifier/verify_cert.py
+          python3 -O verifier/verify_cert.py
+          python3 verifier/test_certificate.py
 
   latex-paper:
     name: Pure 7-bit ASCII Check & Tectonic PDF Build

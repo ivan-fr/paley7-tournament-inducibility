@@ -13,6 +13,7 @@ Independently verifies:
   5. The exact 5-orbit non-P_7 degree-2 Bernstein bounds on [0, 1]^7 (including 1-1-1-1, 2-1-1, 2-2=0, 3-1, 4-0).
 """
 import json
+from math import comb, perm
 import os
 import sys
 import time
@@ -68,12 +69,24 @@ def canon_typed(n, adj, t):
     return best
 
 
+def reject_noninteger(token):
+    raise ValueError(f"Expected an integer, got {token}")
+
+
+def unique_fields(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate certificate field")
+    return obj
+
+
 def main():
     t0 = time.time()
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     cert_path = os.path.join(repo_root, "certs", "t11_stability_cert.json")
     with open(cert_path, "r", encoding="utf-8") as f:
-        cert = json.load(f)
+        cert = json.load(f, parse_float=reject_noninteger, parse_constant=reject_noninteger,
+                         object_pairs_hook=unique_fields)
 
     scale = cert["scale"]
     lcm_den = cert["lcm_den"]
@@ -82,18 +95,29 @@ def main():
     bound_num = cert["bound_num"]
     bound_den = cert["bound_den"]
 
-    assert (wv, wa, wb) == (8, 50, 140)
-    assert lcm_den == 35280
-    assert bound_den == lcm_den * scale * scale
-    assert mu_num >= 0
+    if (wv, wa, wb) != (8, 50, 140):
+        raise ValueError('Check failed: (wv, wa, wb) == (8, 50, 140)')
+    if lcm_den != 35280:
+        raise ValueError('Check failed: lcm_den == 35280')
+    if bound_den != lcm_den * scale * scale:
+        raise ValueError('Check failed: bound_den == lcm_den * scale * scale')
+    if type(mu_num) is not int or mu_num < 0:
+        raise ValueError("mu_num must be a nonnegative integer")
+    if scale <= 0:
+        raise ValueError("scale must be positive")
     exact_frac = Fraction(bound_num, bound_den)
+    if exact_frac != Fraction(4396693559, 900000000000):
+        raise ValueError("Published stability bound mismatch")
     cond_frac = exact_frac / Fraction(3, 20)
-    assert cond_frac < Fraction(1, 30), f"Conditional bound {cond_frac} >= 1/30"
+    if cond_frac >= Fraction(1, 30):
+        raise ValueError(f"Conditional bound {cond_frac} >= 1/30")
 
     # 1. Verify all 456 unlabeled 7-vertex tournaments are distinct
     hosts_adj = [decode_adj(7, m) for m in cert["hosts_bitmask"]]
-    assert len(hosts_adj) == 456
-    assert len(set(canon_typed(7, a, 0) for a in hosts_adj)) == 456
+    if len(hosts_adj) != 456:
+        raise ValueError('Check failed: len(hosts_adj) == 456')
+    if len(set((canon_typed(7, a, 0) for a in hosts_adj))) != 456:
+        raise ValueError('Check failed: len(set(canon_typed(7, a, 0) for a in hosts_adj)) == 456')
     print(f"[PASS 1/5] Verified 456 distinct unlabeled 7-vertex tournaments ({time.time() - t0:.2f}s)")
 
     # 2. Verify P_7, T_11 properties, |Aut(T_11)| = 1, and primeness
@@ -105,7 +129,8 @@ def main():
         for p in perms5
         if all(ref_t11[p[a]][p[b]] == ref_t11[a][b] for a in range(5) for b in range(5))
     )
-    assert auts == 1
+    if auts != 1:
+        raise ValueError('Check failed: auts == 1')
     for sz in (2, 3, 4):
         for mod in combinations(range(5), sz):
             mod_set = set(mod)
@@ -114,7 +139,8 @@ def main():
                 for v in range(5)
                 if v not in mod_set
             )
-            assert not is_mod, f"Non-trivial module {mod} found!"
+            if is_mod:
+                raise ValueError(f"Non-trivial module {mod} found!")
 
     def is_t11_5(adj):
         for p in perms5:
@@ -127,7 +153,8 @@ def main():
         for sub in combinations(range(7), 5)
         if is_t11_5([[p7[sub[a]][sub[b]] for b in range(5)] for a in range(5)])
     )
-    assert p7_t11_count == 21
+    if p7_t11_count != 21:
+        raise ValueError('Check failed: p7_t11_count == 21')
     print(f"[PASS 2/5] Verified |Aut(T_11)| = 1, T_11 prime, #(T_11, P_7) = 21 ({time.time() - t0:.2f}s)")
 
     # 3. Independently compute obj_num & phi_num on all 456 hosts and verify exact PSD SOS certificate
@@ -135,11 +162,13 @@ def main():
     for i in range(5):
         for bit_i in (0, 1):
             sig = sum(((bit_i if j == i else p7[i][j]) << j) for j in range(5))
-            assert sig_to_part[sig] is None
+            if sig_to_part[sig] is not None:
+                raise ValueError('Check failed: sig_to_part[sig] is None')
             sig_to_part[sig] = i
     for i in (5, 6):
         sig = sum((p7[i][j] << j) for j in range(5))
-        assert sig_to_part[sig] is None
+        if sig_to_part[sig] is not None:
+            raise ValueError('Check failed: sig_to_part[sig] is None')
         sig_to_part[sig] = i
 
     obj_num = []
@@ -170,12 +199,18 @@ def main():
         phi_num.append(7 * wv * bv + 14 * wa * ba + wb * bal)
 
     blocks = cert["blocks"]
-    assert len(blocks) == 15
+    if len(blocks) != 15:
+        raise ValueError('Check failed: len(blocks) == 15')
     block_grams = []
     block_fmaps = []
     block_sigmas = []
     for blk in blocks:
         t, m = blk["t"], blk["m"]
+        if (t, m) not in {(1, 4), (3, 5), (5, 6)}:
+            raise ValueError("Unexpected flag dimensions")
+        # Choose the ordered type vertices, then one half of the remainder.
+        if blk["denom"] != perm(7, t) * comb(7 - t, m - t):
+            raise ValueError("Invalid flag sampling denominator")
         d = len(blk["flag_masks"])
         sa = decode_adj(t, blk["sigma_mask"])
         fmap = {}
@@ -183,13 +218,16 @@ def main():
             fa = decode_adj(m, fm)
             for i in range(t):
                 for j in range(t):
-                    assert fa[i][j] == sa[i][j]
+                    if fa[i][j] != sa[i][j]:
+                        raise ValueError('Check failed: fa[i][j] == sa[i][j]')
             fc = canon_typed(m, fa, t)
-            assert fc not in fmap
+            if fc in fmap:
+                raise ValueError('Check failed: fc not in fmap')
             fmap[fc] = fi
         G = [[0] * d for _ in range(d)]
         for vec in blk["vecs"]:
-            assert len(vec) == d
+            if len(vec) != d:
+                raise ValueError('Check failed: len(vec) == d')
             for i in range(d):
                 vi = vec[i]
                 if vi != 0:
@@ -209,7 +247,8 @@ def main():
             G = block_grams[bi]
             s = m - t
             mult = lcm_den // denom
-            assert mult * denom == lcm_den
+            if mult * denom != lcm_den:
+                raise ValueError('Check failed: mult * denom == lcm_den')
             dot = [0]
 
             def enum_phi(phi, um):
@@ -245,11 +284,13 @@ def main():
 
             enum_phi([], 0)
             acc += mult * dot[0]
-        assert acc <= bound_num, f"Host {hi} failed: {acc} > {bound_num}"
+        if acc > bound_num:
+            raise ValueError(f"Host {hi} failed: {acc} > {bound_num}")
         if max_acc is None or acc > max_acc:
             max_acc = acc
 
-    assert max_acc == bound_num
+    if max_acc != bound_num:
+        raise ValueError('Check failed: max_acc == bound_num')
     print(
         f"[PASS 3/5] Verified all 456 hosts in exact integer arithmetic: "
         f"bound = {exact_frac}, cond = {cond_frac} < 1/30 ({time.time() - t0:.2f}s)"
@@ -302,7 +343,8 @@ def main():
                             cnt += 1
                 if cnt > max_49:
                     max_49 = cnt
-    assert max_49 == 24
+    if max_49 != 24:
+        raise ValueError('Check failed: max_49 == 24')
     print(f"[PASS 4/5] Verified exact 24/49 pair-counting bound (max = {max_49}/49) ({time.time() - t0:.2f}s)")
 
     # 5. Verify exact 5-orbit non-P_7 degree-2 Bernstein bounds (all 5 partition types!)
@@ -432,7 +474,8 @@ def main():
             D4[i] + F40[i] + sum(max_quad_01(Ar[r][i], Br[r][i], Cr[r][i]) for r in range(7))
             for i in range(3 ** 7)
         )
-        assert mx < Fraction(309, 1), f"Non-P7 orbit {rep} exceeded 309: {mx}"
+        if mx >= Fraction(309, 1):
+            raise ValueError(f"Non-P7 orbit {rep} exceeded 309: {mx}")
 
     print(f"[PASS 5/5] Verified all 5 non-P_7 Bernstein orbits strictly below 309/2401 ({time.time() - t0:.2f}s)")
     print("\nALL CHECKS PASSED (100% EXACT RATIONAL ARITHMETIC, ZERO FLOATS).")
