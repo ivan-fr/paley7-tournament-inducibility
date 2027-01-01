@@ -4411,7 +4411,6 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
             | _, _ => false := by
           ext w
           simp only [BadOf, BadPairs, Finset.mem_filter, Finset.mem_univ, true_and]
-          cases P.part u <;> cases P.part w <;> simp
         rw [hset]; exact hbadDeg u
       calc (∑ u : Fin n, ((BadOf u).card : ℝ) ^ 2)
           ≤ ∑ u : Fin n, (d0 * (n : ℝ)) * ((BadOf u).card : ℝ) := Finset.sum_le_sum fun u _ => by
