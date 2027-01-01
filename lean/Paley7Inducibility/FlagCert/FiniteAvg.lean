@@ -48,7 +48,36 @@ def allVecsBounded : Bool :=
   let chkBlk (b : Array (Array Int)) : Bool := b.all chkVec
   chkBlk blkVecs0 && chkBlk blkVecs1 && chkBlk blkVecs2 && blk56Vecs.all chkBlk
 
-lemma allVecsBounded_ok : allVecsBounded = true := by decide +kernel
+private lemma array_all_of_toList {α : Type*} {a : Array α} {p : α → Bool}
+    (h : a.toList.all p = true) : a.all p = true := by
+  rw [Array.all_eq_true]
+  intro i hi
+  rw [List.all_eq_true] at h
+  exact h a[i] (Array.getElem_mem_toList hi)
+
+lemma allVecsBounded_ok : allVecsBounded = true := by
+  unfold allVecsBounded
+  have hvec : ∀ (v : Array Int),
+      (v.toList.all fun x => decide (-100000000 ≤ x ∧ x ≤ 100000000)) = true →
+      (v.all fun x => decide (-100000000 ≤ x ∧ x ≤ 100000000)) = true :=
+    fun _ h => array_all_of_toList h
+  have hblk : ∀ (b : Array (Array Int)),
+      (b.toList.all fun v => v.toList.all fun x => decide (-100000000 ≤ x ∧ x ≤ 100000000)) = true →
+      (b.all fun v => v.all fun x => decide (-100000000 ≤ x ∧ x ≤ 100000000)) = true := by
+    intro b hb
+    rw [Array.all_eq_true]
+    intro i hi
+    rw [List.all_eq_true] at hb
+    exact hvec _ (hb b[i] (Array.getElem_mem_toList hi))
+  simp only [Bool.and_eq_true]
+  refine ⟨⟨⟨hblk blkVecs0 (by decide +kernel), hblk blkVecs1 (by decide +kernel)⟩,
+           hblk blkVecs2 (by decide +kernel)⟩, ?_⟩
+  have h56 : (blk56Vecs.toList.all fun b => b.toList.all fun v => v.toList.all fun x => decide (-100000000 ≤ x ∧ x ≤ 100000000)) = true := by
+    decide +kernel
+  rw [Array.all_eq_true]
+  intro i hi
+  rw [List.all_eq_true] at h56
+  exact hblk _ (h56 blk56Vecs[i] (Array.getElem_mem_toList hi))
 
 /-- Total number of SOS vectors across all 15 blocks is 65 (`≤ 65`). -/
 lemma total_rank_eq :
@@ -911,7 +940,11 @@ lemma sum_pairPhiOfPart_ge {n : ℕ} (hn : 7 ≤ n) (T : Tournament n) (y : Fin 
       56 * (∑ p ∈ DisjUV, ((1 - gInd p.1) + (1 - gInd p.2))) +
       700 * (∑ p ∈ DisjUV, baInd p) +
       140 * (14 * (∑ p ∈ DisjUV, sameInd p) - 2 * (∑ p ∈ DisjUV, (gInd p.1 + gInd p.2)) + 2 * (DisjUV.card : Int)) := by
-    unfold pairPhiOfPart
+    have hpt : ∀ p ∈ DisjUV, pairPhiOfPart T P p.1 p.2 =
+        56 * ((1 - gInd p.1) + (1 - gInd p.2)) +
+        700 * baInd p +
+        140 * (14 * sameInd p - 2 * (gInd p.1 + gInd p.2) + 2) := fun _ _ => rfl
+    rw [Finset.sum_congr rfl hpt]
     simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]
     ring
   -- 1. Evaluate `bv` sum: `∑ (1 - gInd p.1) + (1 - gInd p.2) = 2 * (n - 6) * |P.badSet|`
