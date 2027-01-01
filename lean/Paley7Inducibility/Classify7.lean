@@ -1,4 +1,8 @@
-import Paley7Inducibility.Defs
+module
+
+public import Paley7Inducibility.Defs
+
+@[expose] public section
 
 /-!
 # Complete Inductive Classification of All 7-Vertex Tournaments
@@ -858,3 +862,5 @@ theorem exists_iso_host7 (T : Tournament 7) : ∃ idx : Fin 456, T.IsIso (host7 
   exact ⟨idx, hext.trans hidx⟩
 
 end Paley7Inducibility
+
+end

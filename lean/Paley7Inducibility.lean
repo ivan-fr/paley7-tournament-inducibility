@@ -1,1 +1,3 @@
-import Paley7Inducibility.Main
+module
+
+public import Paley7Inducibility.Main

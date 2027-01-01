@@ -1,19 +1,23 @@
-import Paley7Inducibility.Defs
-import Paley7Inducibility.Classify7
-import Paley7Inducibility.FlagCert.Params
-import Paley7Inducibility.FlagCert.Shard01
-import Paley7Inducibility.FlagCert.Shard02
-import Paley7Inducibility.FlagCert.Shard03
-import Paley7Inducibility.FlagCert.Shard04
-import Paley7Inducibility.FlagCert.Shard05
-import Paley7Inducibility.FlagCert.Shard06
-import Paley7Inducibility.FlagCert.Shard07
-import Paley7Inducibility.FlagCert.Shard08
-import Paley7Inducibility.FlagCert.Shard09
-import Paley7Inducibility.FlagCert.Shard10
-import Paley7Inducibility.FlagCert.Shard11
-import Paley7Inducibility.FlagCert.Shard12
-import Mathlib.Tactic
+module
+
+public import Paley7Inducibility.Defs
+public import Paley7Inducibility.Classify7
+public import Paley7Inducibility.FlagCert.Params
+public import Paley7Inducibility.FlagCert.Shard01
+public import Paley7Inducibility.FlagCert.Shard02
+public import Paley7Inducibility.FlagCert.Shard03
+public import Paley7Inducibility.FlagCert.Shard04
+public import Paley7Inducibility.FlagCert.Shard05
+public import Paley7Inducibility.FlagCert.Shard06
+public import Paley7Inducibility.FlagCert.Shard07
+public import Paley7Inducibility.FlagCert.Shard08
+public import Paley7Inducibility.FlagCert.Shard09
+public import Paley7Inducibility.FlagCert.Shard10
+public import Paley7Inducibility.FlagCert.Shard11
+public import Paley7Inducibility.FlagCert.Shard12
+public import Mathlib.Tactic
+
+@[expose] public section
 
 /-!
 # Canonical Position Bridge (`Perm (Fin 7)` Averaging)
@@ -2549,3 +2553,5 @@ theorem all_tourn7_canon_bound (H : Tournament 7) :
 end Paley7Inducibility.FlagCert
 
 
+
+end

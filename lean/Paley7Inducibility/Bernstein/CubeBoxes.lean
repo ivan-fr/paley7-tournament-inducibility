@@ -1,4 +1,8 @@
-import Paley7Inducibility.Bernstein.Engine
+module
+
+public import Paley7Inducibility.Bernstein.Engine
+
+@[expose] public section
 
 /-! # Contraction Cubes: [0, 1/6]^6 and [0, 1/8]^6 (2 Boxes) -/
 
@@ -14,3 +18,5 @@ def cube10Box : BoxSpec := { K := 10, A0 := 0, B0 := 10, A1 := 9, B1 := 10, A2 :
 theorem cube10_ok : checkCubeBox cube10Box 72 2200 500 = true := by decide +kernel
 
 end Paley7Inducibility.Bernstein
+
+end

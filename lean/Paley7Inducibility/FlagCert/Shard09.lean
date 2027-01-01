@@ -1,4 +1,8 @@
-import Paley7Inducibility.FlagCert.Params
+module
+
+public import Paley7Inducibility.FlagCert.Params
+
+@[expose] public section
 
 namespace Paley7Inducibility.FlagCert
 
@@ -86,3 +90,5 @@ theorem shard09_ok : checkHostRange 304 38 = true := by
   · exact h_341
 
 end Paley7Inducibility.FlagCert
+
+end

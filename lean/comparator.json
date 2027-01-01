@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Paley7Inducibility.Spec.paley7_inducibility_exact",
+    "Paley7Inducibility.Spec.finite_upper_bound",
+    "Paley7Inducibility.Spec.maxCountT11_upper_bound",
+    "Paley7Inducibility.Spec.maxCountT11_lower_bound",
+    "Paley7Inducibility.Spec.countT11_P7",
+    "Paley7Inducibility.Spec.aut_T11_trivial",
+    "Paley7Inducibility.Spec.T11_prime"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

@@ -1,5 +1,9 @@
-import Paley7Inducibility.Bernstein.Engine
-import Mathlib.Tactic
+module
+
+public import Paley7Inducibility.Bernstein.Engine
+public import Mathlib.Tactic
+
+@[expose] public section
 
 /-!
 # Soundness Bridge for Pure-Integer 7D Bernstein Checkers
@@ -3882,3 +3886,5 @@ theorem checkCubeBox_sound {b : BoxSpec} (hv : b.valid) {s0 sD sE : Int}
   nlinarith only [hsum_all, hS_pos]
 
 end Paley7Inducibility.Bernstein
+
+end

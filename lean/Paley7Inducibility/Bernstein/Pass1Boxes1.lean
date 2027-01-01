@@ -1,4 +1,8 @@
-import Paley7Inducibility.Bernstein.Engine
+module
+
+public import Paley7Inducibility.Bernstein.Engine
+
+@[expose] public section
 
 /-! # Pass-1 Non-P7 Half-Cube Orbits (5 Boxes) -/
 
@@ -20,3 +24,5 @@ def nonP7_13Box : BoxSpec := { K := 2, A0 := 1, B0 := 2, A1 := 0, B1 := 1, A2 :=
 theorem nonP7_13_ok : checkPass1Box nonP7_13Box 309 1 214 = true := by decide +kernel
 
 end Paley7Inducibility.Bernstein
+
+end

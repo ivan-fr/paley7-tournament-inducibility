@@ -1,8 +1,12 @@
-import Paley7Inducibility.Defs
-import Paley7Inducibility.FlagCert.FiniteAvg
-import Paley7Inducibility.Bernstein.Soundness
-import Paley7Inducibility.Bernstein.CombTables
-import Mathlib.Tactic
+module
+
+public import Paley7Inducibility.Defs
+public import Paley7Inducibility.FlagCert.FiniteAvg
+public import Paley7Inducibility.Bernstein.Soundness
+public import Paley7Inducibility.Bernstein.CombTables
+public import Mathlib.Tactic
+
+@[expose] public section
 
 /-!
 # Finite-Tournament 5-Type Vertex-Degree & Single-Vertex Reorientation Bounds
@@ -5106,3 +5110,5 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
 
 end Paley7Inducibility.Bernstein
 
+
+end

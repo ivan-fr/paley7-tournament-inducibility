@@ -1,6 +1,10 @@
-import Paley7Inducibility.Defs
-import Paley7Inducibility.Bernstein.Soundness
-import Mathlib.Tactic
+module
+
+public import Paley7Inducibility.Defs
+public import Paley7Inducibility.Bernstein.Soundness
+public import Mathlib.Tactic
+
+@[expose] public section
 
 /-!
 # Pure-Kernel Finite Combinatorial Tables for `T₁₁` and `P₇`
@@ -1298,3 +1302,5 @@ lemma twoPathTotalWeight_sum_le {a b c : Fin 7} (hba : b ≠ a) (hca : c ≠ a) 
   rw [← houter]; exact h2
 
 end Paley7Inducibility.Bernstein
+
+end

@@ -1,4 +1,8 @@
-import Paley7Inducibility.Bernstein.Engine
+module
+
+public import Paley7Inducibility.Bernstein.Engine
+
+@[expose] public section
 
 /-! # Inner Shells: [1/6, 1/4] on V and [1/8, 1/4] on A (2 Boxes) -/
 
@@ -14,3 +18,5 @@ def shell110_18ABox : BoxSpec := { K := 40, A0 := 0, B0 := 40, A1 := 35, B1 := 3
 theorem shell110_18A_ok : checkShellA10Box shell110_18ABox = true := by decide +kernel
 
 end Paley7Inducibility.Bernstein
+
+end

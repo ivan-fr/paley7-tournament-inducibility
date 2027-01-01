@@ -1,16 +1,20 @@
-import Paley7Inducibility.Defs
-import Paley7Inducibility.LowerBound
-import Paley7Inducibility.FlagCert.FiniteAvg
-import Paley7Inducibility.Bernstein.Soundness
-import Paley7Inducibility.Bernstein.VertexDeg
-import Paley7Inducibility.Bernstein.SimFlip
-import Paley7Inducibility.Bernstein.Pass1Boxes1
-import Paley7Inducibility.Bernstein.Pass1Boxes2
-import Paley7Inducibility.Bernstein.ShellBoxes1
-import Paley7Inducibility.Bernstein.ShellBoxes2
-import Paley7Inducibility.Bernstein.ShellBoxes3
-import Paley7Inducibility.Bernstein.CubeBoxes
-import Mathlib.Tactic
+module
+
+public import Paley7Inducibility.Defs
+public import Paley7Inducibility.LowerBound
+public import Paley7Inducibility.FlagCert.FiniteAvg
+public import Paley7Inducibility.Bernstein.Soundness
+public import Paley7Inducibility.Bernstein.VertexDeg
+public import Paley7Inducibility.Bernstein.SimFlip
+public import Paley7Inducibility.Bernstein.Pass1Boxes1
+public import Paley7Inducibility.Bernstein.Pass1Boxes2
+public import Paley7Inducibility.Bernstein.ShellBoxes1
+public import Paley7Inducibility.Bernstein.ShellBoxes2
+public import Paley7Inducibility.Bernstein.ShellBoxes3
+public import Paley7Inducibility.Bernstein.CubeBoxes
+public import Mathlib.Tactic
+
+@[expose] public section
 
 /-!
 # Quantitative Stability-to-Exact Cleaning (`extremal_is_clean_P7_blowup`)
@@ -3218,3 +3222,5 @@ theorem extremal_is_clean_P7_blowup {n : ℕ} (hn : FlagCert.N0_flag ≤ n)
 
 end Paley7Inducibility
 
+
+end

@@ -1,5 +1,9 @@
-import Paley7Inducibility.Defs
-import Paley7Inducibility.Classify7
+module
+
+public import Paley7Inducibility.Defs
+public import Paley7Inducibility.Classify7
+
+@[expose] public section
 
 /-!
 # Order-7 Flag-Algebra Stability Certificate Parameters & Lookup Tables
@@ -446,3 +450,5 @@ theorem blk12_swap_inv : ∀ e : Fin 128,
   decide +kernel
 
 end Paley7Inducibility.FlagCert
+
+end

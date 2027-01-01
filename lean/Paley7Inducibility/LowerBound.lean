@@ -1,8 +1,12 @@
-import Paley7Inducibility.Defs
-import Paley7Inducibility.SimplexIneq
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Topology.Algebra.Order.LiminfLimsup
-import Mathlib.Tactic
+module
+
+public import Paley7Inducibility.Defs
+public import Paley7Inducibility.SimplexIneq
+public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Topology.Algebra.Order.LiminfLimsup
+public import Mathlib.Tactic
+
+@[expose] public section
 
 /-!
 # Exact Blow-Up Counting and Lower Bound `I(T₁₁) ≥ 3/20`
@@ -811,3 +815,5 @@ theorem maxCountT11_lower_bound (n : ℕ) :
   omega
 
 end Paley7Inducibility
+
+end

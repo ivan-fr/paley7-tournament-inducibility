@@ -1,6 +1,10 @@
-import Paley7Inducibility.Defs
-import Mathlib.Data.Real.Sqrt
-import Mathlib.Tactic
+module
+
+public import Paley7Inducibility.Defs
+public import Mathlib.Data.Real.Sqrt
+public import Mathlib.Tactic
+
+@[expose] public section
 
 /-!
 # Pure-Integer 7D Degree-2 Bernstein Verification Engine
@@ -1066,3 +1070,5 @@ def checkCubeBox (b : BoxSpec) (s0 sD sE : Int) : Bool :=
       (uPQ2 b.K b.A4 b.B4 k4) (uPQ2 b.K b.A5 b.B5 k5) (uPQ2 b.K b.A6 b.B6 k6))
 
 end Paley7Inducibility.Bernstein
+
+end

@@ -1,4 +1,8 @@
-import Paley7Inducibility.Bernstein.Engine
+module
+
+public import Paley7Inducibility.Bernstein.Engine
+
+@[expose] public section
 
 /-! # Pass-1 High-Deviation P7-Corner Boxes (6 Boxes) -/
 
@@ -23,3 +27,5 @@ def exact6Box : BoxSpec := { K := 4, A0 := 0, B0 := 4, A1 := 2, B1 := 3, A2 := 2
 theorem exact6_ok : checkPass1Box exact6Box 1249 4 219 = true := by decide +kernel
 
 end Paley7Inducibility.Bernstein
+
+end

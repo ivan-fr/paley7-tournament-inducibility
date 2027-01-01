@@ -1,8 +1,12 @@
-import Paley7Inducibility.Defs
-import Paley7Inducibility.LowerBound
-import Paley7Inducibility.Bernstein.CombTables
-import Paley7Inducibility.Bernstein.VertexDeg
-import Mathlib.Tactic
+module
+
+public import Paley7Inducibility.Defs
+public import Paley7Inducibility.LowerBound
+public import Paley7Inducibility.Bernstein.CombTables
+public import Paley7Inducibility.Bernstein.VertexDeg
+public import Mathlib.Tactic
+
+@[expose] public section
 
 /-!
 # Stage B Simultaneous-Flip Closure on a Clean 7-Partition `A`
@@ -2965,3 +2969,5 @@ theorem simFlip_countT11_strict_increase {n : ℕ} (hn : 0 < n)
   exact_mod_cast hlt_R
 
 end Paley7Inducibility.Bernstein
+
+end

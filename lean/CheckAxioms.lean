@@ -1,4 +1,6 @@
-import Paley7Inducibility.Main
+module
+
+public import Paley7Inducibility.Main
 
 #print axioms Paley7Inducibility.finite_upper_bound
 #print axioms Paley7Inducibility.maxCountT11_upper_bound

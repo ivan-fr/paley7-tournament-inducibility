@@ -1,7 +1,11 @@
-import Mathlib.Data.Fin.Basic
-import Mathlib.Data.Finset.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Tactic
+module
+
+public import Mathlib.Data.Fin.Basic
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Tactic
+
+@[expose] public section
 
 /-!
 # Exact 6-Simplex Inequality for `P₇` Blow-Ups
@@ -234,3 +238,5 @@ theorem simplex_ineq_nat (a : Fin 7 → ℕ) :
   exact_mod_cast hcast
 
 end Paley7Inducibility
+
+end

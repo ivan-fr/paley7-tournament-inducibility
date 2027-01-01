@@ -1,10 +1,14 @@
-import Paley7Inducibility.Defs
-import Paley7Inducibility.SimplexIneq
-import Paley7Inducibility.LowerBound
-import Paley7Inducibility.Cleaning
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Topology.Algebra.Order.LiminfLimsup
-import Mathlib.Tactic
+module
+
+public import Paley7Inducibility.Defs
+public import Paley7Inducibility.SimplexIneq
+public import Paley7Inducibility.LowerBound
+public import Paley7Inducibility.Cleaning
+public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Topology.Algebra.Order.LiminfLimsup
+public import Mathlib.Tactic
+
+@[expose] public section
 
 /-!
 # Definitive Closure of the Last Open 5-Vertex Strongly Connected Tournament Inducibility Conjecture
@@ -233,3 +237,5 @@ theorem paley7_inducibility_exact :
   exact hdiv.congr' heq
 
 end Paley7Inducibility
+
+end

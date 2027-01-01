@@ -1,10 +1,14 @@
-import Paley7Inducibility.Defs
-import Paley7Inducibility.Classify7
-import Paley7Inducibility.FlagCert.Params
-import Paley7Inducibility.FlagCert.CanonBridge
-import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Data.Fintype.CardEmbedding
-import Mathlib.Tactic
+module
+
+public import Paley7Inducibility.Defs
+public import Paley7Inducibility.Classify7
+public import Paley7Inducibility.FlagCert.Params
+public import Paley7Inducibility.FlagCert.CanonBridge
+public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Data.Fintype.CardEmbedding
+public import Mathlib.Tactic
+
+@[expose] public section
 
 /-!
 # Finite-`n` Averaging of the Order-7 Flag-Algebra Stability Certificate
@@ -1535,3 +1539,5 @@ theorem exists_stable_T11_seed {n : ℕ} (hn : N0_flag ≤ n) (T : Tournament n)
   linarith
 
 end Paley7Inducibility.FlagCert
+
+end

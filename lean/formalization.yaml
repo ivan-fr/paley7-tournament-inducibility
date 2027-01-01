@@ -1,0 +1,151 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "The Inducibility of the 5-Vertex Paley Subtournament T_11 Is 3/20"
+  description: >-
+    Unconditional pure-kernel Lean 4.36.0 + Mathlib formalization proving that the
+    inducibility of the 5-vertex strongly connected prime tournament T_11 (the unique
+    5-vertex subtournament of the 7-vertex Paley tournament P_7) is exactly 3/20,
+    resolving the last open 5-vertex strongly connected tournament inducibility
+    conjecture of Coregliano, Parente, and Sato (2019). Combines an exact integer
+    rank-65 PSD order-7 flag-algebra stability certificate over all 456 unlabeled
+    7-vertex tournaments, a pure-kernel Bernstein-box contraction proof for cleaning
+    extremal blow-ups, a symmetric simplex inequality, and the iterated P_7 blow-up
+    lower bound, establishing both the finite-order upper bound
+    800 * countT11 T <= n^5 + 7 * 10^15 * n^4 for all n and all tournaments T and
+    the exact limit lim_{n -> inf} maxCountT11(n) / C(n, 5) = 3/20.
+  authors:
+    - "Ivan Bešević"
+  license: "MIT"
+  responsible_maintainers:
+    - "Ivan Bešević"
+
+classification:
+  arxiv:
+    - "math.CO"
+  msc2020:
+    - "05C20"
+    - "05C35"
+    - "68V20"
+
+sources:
+  - title: "The Inducibility of the 5-Vertex Paley Subtournament T_11 Is 3/20: A Machine-Checked Proof in Lean 4"
+    authors:
+      - "Ivan Bešević"
+    id: "doi:10.5281/zenodo.25002157"
+    type: "paper"
+    location: "https://doi.org/10.5281/zenodo.25002157"
+    relationship: "formalizes"
+    note: >-
+      Companion manuscript archived on Zenodo (doi:10.5281/zenodo.25002157), HexagonMath
+      (https://hexagonmath.org/2612.00910), and pinned in paper/main.tex and paper/main.pdf.
+      The entire proof from tournament definitions through flag-algebra stability, Bernstein
+      cleaning, blow-up induction, and asymptotic limit is formalized end-to-end in Lean 4.
+    author_endorsement: "participated"
+  - title: "On the Maximum Density of Fixed Strongly Connected Subtournaments"
+    authors:
+      - "Leonardo Nagami Coregliano"
+      - "Roberto Freitas Parente"
+      - "Cristiane Maria Sato"
+    id: "arXiv:1505.05200"
+    type: "paper"
+    location: "https://arxiv.org/abs/1505.05200"
+    relationship: "background"
+    note: "Electron. J. Combin. 26(1) P1.44 (2019); posed the conjecture I(T_11) = 3/20 resolved here."
+
+related_formalizations: []
+
+status:
+  scope: >-
+    100% end-to-end unconditional proof in Lean 4.36.0 + Mathlib with zero sorry, zero
+    native_decide, and strictly standard axioms [propext, Quot.sound, Classical.choice].
+    All 7 headline theorems in Challenge.lean—including the exact asymptotic limit
+    I(T_11) = 3/20, the universal finite-order upper and lower bounds for all n, the
+    P_7 copy count (= 21), trivial automorphism group, and primality of T_11—are proved
+    completely from first principles inside the Lean kernel without external oracle calls.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Quot.sound"
+    - "Classical.choice"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Antigravity"
+      tool_setup: >-
+        AI-assisted Lean 4 formalization of the order-7 flag-algebra stability certificate,
+        Bernstein box-contraction cleaning proofs, and finite-to-asymptotic blow-up
+        induction with human mathematical design and review, independently cross-checked
+        by a stdlib-only exact rational Python verifier.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "local machine"
+      prompting_notes: >-
+        Pure-kernel Lean 4 formalization (zero native_decide) across 12 host-verification
+        shards, 7 Bernstein contraction box modules, and exact real-analysis limit closure.
+  spend_usd: "not tracked"
+  notes: >-
+    Authored by Ivan Bešević with AI-assisted Lean 4 formalization verified via Lean
+    4.36.0, lake comparator, CheckAxioms.lean, and standalone exact rational verification.
+
+fidelity:
+  divergences: >-
+    None. The formalization proves the exact finite-order upper and lower bounds and the
+    exact inducibility limit I(T_11) = 3/20 directly as stated in the companion manuscript.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Ivan Bešević"
+  notes: >-
+    Author-verified against paper/main.tex and mechanically checked with Lean 4.36.0,
+    lake comparator, CheckAxioms.lean, and standalone stdlib-only Python verification
+    (including -O optimization mode and negative tamper tests).
+
+alignment:
+  namespace: "Paley7Inducibility.Spec"
+  statements:
+    - source: "Main Theorem (Exact inducibility I(T_11) = 3/20)"
+      lean: "Paley7Inducibility.Spec.paley7_inducibility_exact"
+      module: "Solution"
+      status: "proved"
+      note: "Unconditional proof that maxCountT11(n) / C(n, 5) -> 3/20 as n -> infinity."
+    - source: "Quantitative Finite-Order Upper Bound"
+      lean: "Paley7Inducibility.Spec.finite_upper_bound"
+      module: "Solution"
+      status: "proved"
+      note: "For all n and all tournaments T on n vertices, 800 * countT11 T <= n^5 + 7 * 10^15 * n^4."
+    - source: "Universal Extremal Upper Bound"
+      lean: "Paley7Inducibility.Spec.maxCountT11_upper_bound"
+      module: "Solution"
+      status: "proved"
+      note: "For all n, 800 * maxCountT11 n <= n^5 + 7 * 10^15 * n^4."
+    - source: "Universal Iterated P_7 Blow-Up Lower Bound"
+      lean: "Paley7Inducibility.Spec.maxCountT11_lower_bound"
+      module: "Solution"
+      status: "proved"
+      note: "For all n, n^5 <= 800 * maxCountT11 n + 1000 * n^4."
+    - source: "Paley(7) Copy Count"
+      lean: "Paley7Inducibility.Spec.countT11_P7"
+      module: "Solution"
+      status: "proved"
+      note: "Every 5-subset of P_7 induces T_11, giving countT11 P7 = 21."
+    - source: "Trivial Automorphism Group of T_11"
+      lean: "Paley7Inducibility.Spec.aut_T11_trivial"
+      module: "Solution"
+      status: "proved"
+      note: "Every automorphism of T_11 is the identity."
+    - source: "Primality of T_11"
+      lean: "Paley7Inducibility.Spec.T11_prime"
+      module: "Solution"
+      status: "proved"
+      note: "T_11 has no non-trivial modules (only sizes 0, 1, or 5)."
+
+acknowledgements: >-
+  Built on Lean 4.36.0 and Mathlib4.

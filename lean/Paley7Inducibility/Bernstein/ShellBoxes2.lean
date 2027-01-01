@@ -1,4 +1,8 @@
-import Paley7Inducibility.Bernstein.Engine
+module
+
+public import Paley7Inducibility.Bernstein.Engine
+
+@[expose] public section
 
 /-! # P7-Corner Shell Boxes on V: Exact 3 (4 Boxes) -/
 
@@ -17,3 +21,5 @@ def exact3_126Box : BoxSpec := { K := 4, A0 := 0, B0 := 4, A1 := 2, B1 := 3, A2 
 theorem exact3_126_ok : checkShellVBox exact3_126Box = true := by decide +kernel
 
 end Paley7Inducibility.Bernstein
+
+end
