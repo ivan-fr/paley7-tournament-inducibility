@@ -1200,7 +1200,7 @@ private lemma cdiv_ge_div {a b : Int} (hb : 0 < b) :
 private lemma cdiv_nonneg {a b : Int} (ha : 0 ≤ a) (hb : 0 < b) : 0 ≤ cdiv a b := by
   unfold cdiv; exact Int.ediv_nonneg (by omega) (le_of_lt hb)
 
-private structure GridParams where
+structure GridParams where
   D : Int
   eb : Int
   ea : Int
