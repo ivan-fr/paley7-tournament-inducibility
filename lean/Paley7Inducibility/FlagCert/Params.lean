@@ -244,10 +244,10 @@ def blk56Vecs : Array (Array (Array Int)) := #[
   blkVecs3, blkVecs4, blkVecs5, blkVecs6, blkVecs7, blkVecs8, blkVecs9, blkVecs10, blkVecs11, blkVecs12, blkVecs13, blkVecs14
 ]
 
-private def adjBit (H : Tournament 7) (u v : Fin 7) : Nat :=
+def adjBit (H : Tournament 7) (u v : Fin 7) : Nat :=
   if H.adj u v then 1 else 0
 
-private def p7Bit (i j : Nat) : Nat :=
+def p7Bit (i j : Nat) : Nat :=
   let d := (j + 7 - i) % 7
   if d == 1 || d == 2 || d == 4 then 1 else 0
 
@@ -287,14 +287,14 @@ def hostObjPhi (H : Tournament 7) : Int × Int :=
       (acc.1 + 1, acc.2 + (56 * bv + 700 * ba + 140 * bal))
   ) (0, 0)
 
-private def dotVecs (vecs : Array (Array Int)) (i1 i2 : Nat) : Int :=
+def dotVecs (vecs : Array (Array Int)) (i1 i2 : Nat) : Int :=
   vecs.foldl (fun s v => s + 2 * (v.getD i1 0) * (v.getD i2 0)) 0
 
-private def splits3List : List ((Nat × Nat × Nat) × (Nat × Nat × Nat)) := [
+def splits3List : List ((Nat × Nat × Nat) × (Nat × Nat × Nat)) := [
   ((0,1,2), (3,4,5)), ((0,1,3), (2,4,5)), ((0,1,4), (2,3,5)), ((0,1,5), (2,3,4)), ((0,2,3), (1,4,5)), ((0,2,4), (1,3,5)), ((0,2,5), (1,3,4)), ((0,3,4), (1,2,5)), ((0,3,5), (1,2,4)), ((0,4,5), (1,2,3))
 ]
 
-private def splits2List : List ((Nat × Nat) × (Nat × Nat)) := [((0,1),(2,3)), ((0,2),(1,3)), ((0,3),(1,2))]
+def splits2List : List ((Nat × Nat) × (Nat × Nat)) := [((0,1),(2,3)), ((0,2),(1,3)), ((0,3),(1,2))]
 
 def block0Dot (H : Tournament 7) : Int :=
   (List.finRange 7).foldl (fun acc p0 =>
@@ -396,7 +396,7 @@ lemma checkHostRange_of_ones (start len : Nat)
   exact h off
 
 /-- Verify soundness of `t11MaskTable`: every nonzero entry yields a true embedding `T₁₁ → ofBitmask 5 m`. -/
-private def checkT11TableSound : Bool :=
+def checkT11TableSound : Bool :=
   (List.finRange 1024).all fun m =>
     let ent := t11MaskTable.getD m.val 0
     if ent == 0 then true else checkPackedIso 5 T11 (Tournament.ofBitmask 5 m.val) (ent - 1)
@@ -404,7 +404,7 @@ private def checkT11TableSound : Bool :=
 theorem t11MaskTable_sound : checkT11TableSound = true := by decide +kernel
 
 /-- Verify completeness of `t11MaskTable`: all 120 permutations of `T₁₁` are nonzero in `t11MaskTable`. -/
-private def encodeT11Perm (e : Equiv.Perm (Fin 5)) : Nat :=
+def encodeT11Perm (e : Equiv.Perm (Fin 5)) : Nat :=
   let T := T11.induced e e.injective
   (if T.adj 0 1 then 1 else 0) + (if T.adj 0 2 then 2 else 0) + (if T.adj 0 3 then 4 else 0) + (if T.adj 0 4 then 8 else 0) +
   (if T.adj 1 2 then 16 else 0) + (if T.adj 1 3 then 32 else 0) + (if T.adj 1 4 then 64 else 0) +
@@ -414,7 +414,7 @@ theorem t11MaskTable_complete : ∀ e : Equiv.Perm (Fin 5), t11MaskTable.getD (e
   decide +kernel
 
 /-- Verify block-0 (`t=1, m=4`) classifier is sound and permutation-invariant on unpinned vertices `{1,2,3}`. -/
-private def checkBlk0Sound : Bool :=
+def checkBlk0Sound : Bool :=
   (List.finRange 64).all fun m =>
     let fi := blk0Cls.getD m.val 99
     let p := blk0Perm.getD m.val 0
@@ -424,7 +424,7 @@ private def checkBlk0Sound : Bool :=
 theorem blk0_sound : checkBlk0Sound = true := by decide +kernel
 
 /-- Verify block-0 classifier is invariant under all 6 permutations of `{1,2,3}` (fixing `0`). -/
-private def permuteMask4 (m : Nat) (q1 q2 q3 : Nat) : Nat :=
+def permuteMask4 (m : Nat) (q1 q2 q3 : Nat) : Nat :=
   let T := Tournament.ofBitmask 4 m
   let f : Fin 4 → Fin 4 := fun i => match i with
     | ⟨0, _⟩ => 0 | ⟨1, _⟩ => ⟨q1 % 4, Nat.mod_lt _ (by decide)⟩
@@ -438,7 +438,7 @@ theorem blk0_unpinned_inv : ∀ m : Fin 64,
   decide +kernel
 
 /-- Verify blocks 1 & 2 (`t=3, m=5`) classifiers are swap(3,4)-invariant. -/
-private def swap34Ext7 (e : Nat) : Nat :=
+def swap34Ext7 (e : Nat) : Nat :=
   let b0 := (e >>> 0) &&& 1; let b1 := (e >>> 1) &&& 1; let b2 := (e >>> 2) &&& 1
   let b3 := (e >>> 3) &&& 1; let b4 := (e >>> 4) &&& 1; let b5 := (e >>> 5) &&& 1
   let b6 := (e >>> 6) &&& 1

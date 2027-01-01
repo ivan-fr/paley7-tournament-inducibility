@@ -54,7 +54,7 @@ private lemma list_map_sum_eq_fin_sum {α : Type*} (l : List α) (f : α → ℝ
       rw [ih]
       rfl
 
-private def bitFacBool (p : Fin 7 → ℝ) (fl : Bool) (j : Fin 7) (b : Bool) : ℝ :=
+def bitFacBool (p : Fin 7 → ℝ) (fl : Bool) (j : Fin 7) (b : Bool) : ℝ :=
   bitFacR (fun k => if fl then 1 - p k else p k) j b
 
 private lemma bitFacR_flip (p : Fin 7 → ℝ) (σ : Fin 7 → Fin 7) (fl : Bool) (j : Fin 7) (b : Bool) :
@@ -62,13 +62,13 @@ private lemma bitFacR_flip (p : Fin 7 → ℝ) (σ : Fin 7 → Fin 7) (fl : Bool
       bitFacR p (σ j) (xor b fl) := by
   cases fl <;> cases b <;> simp [bitFacR]
 
-private def vec4 (a b c d : Fin 7) : Fin 4 → Fin 7
+def vec4 (a b c d : Fin 7) : Fin 4 → Fin 7
   | ⟨0, _⟩ => a
   | ⟨1, _⟩ => b
   | ⟨2, _⟩ => c
   | ⟨3, _⟩ => d
 
-private def maskFac4Prod (p : Fin 7 → ℝ) (v : Fin 4 → Fin 7) (m : Nat) : ℝ :=
+def maskFac4Prod (p : Fin 7 → ℝ) (v : Fin 4 → Fin 7) (m : Nat) : ℝ :=
   ∏ k : Fin 4, bitFacR p (v k) (((m >>> k.val) &&& 1) != 0)
 
 private lemma maskFac4R_eq_prod (p : Fin 7 → ℝ) (a b c d : Fin 7) (m : Nat) :
@@ -78,7 +78,7 @@ private lemma maskFac4R_eq_prod (p : Fin 7 → ℝ) (a b c d : Fin 7) (m : Nat) 
   simp only [Nat.shiftRight_zero, Fin.val_zero, Fin.val_one, Fin.val_two]
   rfl
 
-private def permMask4 (invP : Fin 4 → Fin 4) (fl : Bool) (m : Nat) : Nat :=
+def permMask4 (invP : Fin 4 → Fin 4) (fl : Bool) (m : Nat) : Nat :=
   let bit (k : Fin 4) : Nat :=
     let b := (((m >>> (invP k).val) &&& 1) != 0)
     if xor b fl then 1 else 0
@@ -121,7 +121,7 @@ private lemma permMask4_testBit (invP : Fin 4 → Fin 4) (fl : Bool) (m : Nat) (
   rw [bit4_extract (hb 0) (hb 1) (hb 2) (hb 3) k]
   fin_cases k <;> exact ite_one_zero_bne_zero _
 
-private def tripleEq3 (x0 x1 x2 y0 y1 y2 : Nat) : Bool :=
+def tripleEq3 (x0 x1 x2 y0 y1 y2 : Nat) : Bool :=
   (x0 == y0 && x1 == y1 && x2 == y2) ||
   (x0 == y0 && x1 == y2 && x2 == y1) ||
   (x0 == y1 && x1 == y0 && x2 == y2) ||
@@ -137,13 +137,13 @@ private lemma tripleEq3_sum {f : Nat → ℝ} {x0 x1 x2 y0 y1 y2 : Nat}
   rcases h with (((((⟨⟨rfl, rfl⟩, rfl⟩ | ⟨⟨rfl, rfl⟩, rfl⟩) | ⟨⟨rfl, rfl⟩, rfl⟩) |
     ⟨⟨rfl, rfl⟩, rfl⟩) | ⟨⟨rfl, rfl⟩, rfl⟩) | ⟨⟨rfl, rfl⟩, rfl⟩) <;> ring
 
-private def findPos4 (v : Fin 4 → Fin 7) (x : Fin 7) : Fin 4 :=
+def findPos4 (v : Fin 4 → Fin 7) (x : Fin 7) : Fin 4 :=
   if v 0 == x then 0
   else if v 1 == x then 1
   else if v 2 == x then 2
   else 3
 
-private def d4EntryMatches (σ : Fin 7 → Fin 7) (fl : Bool)
+def d4EntryMatches (σ : Fin 7 → Fin 7) (fl : Bool)
     (s1 s2 : Fin 7 × Fin 7 × Fin 7 × Fin 7 × Nat × Nat × Nat) : Bool :=
   let (a, b, c, d, g0, g1, g2) := s1
   let (a', b', c', d', g0', g1', g2') := s2
@@ -207,7 +207,7 @@ private lemma d4EntryMatches_sound {σ : Fin 7 → Fin 7} {fl : Bool}
       _ = 24 * w a' * w b' * w c' * w d' := by ring
   rw [h24]
 
-private def findD4Idx (σ : Fin 7 → Fin 7) (i : Fin d4Specs.length) : Fin d4Specs.length :=
+def findD4Idx (σ : Fin 7 → Fin 7) (i : Fin d4Specs.length) : Fin d4Specs.length :=
   let (a, b, c, d, _, _, _) := d4Specs.get i
   let sa := σ a; let sb := σ b; let sc := σ c; let sd := σ d
   let has4 (s : Fin 7 × Fin 7 × Fin 7 × Fin 7 × Nat × Nat × Nat) : Bool :=
@@ -218,7 +218,7 @@ private def findD4Idx (σ : Fin 7 → Fin 7) (i : Fin d4Specs.length) : Fin d4Sp
   | some j => j
   | none => i
 
-private def t211EntryMatches (σ : Fin 7 → Fin 7) (fl : Bool)
+def t211EntryMatches (σ : Fin 7 → Fin 7) (fl : Bool)
     (s1 s2 : Fin 7 × Fin 7 × Fin 7 × Bool × Bool) : Bool :=
   let (r, a, b, ba, bb) := s1
   let (r', a', b', ba', bb') := s2
@@ -250,13 +250,13 @@ private lemma t211EntryMatches_sound {σ : Fin 7 → Fin 7} {fl : Bool}
     rw [bitFacR_flip, bitFacR_flip, ha, hb, hba, hbb, hpq, hr]
     ring
 
-private def findT211Idx (l : List (Fin 7 × Fin 7 × Fin 7 × Bool × Bool))
+def findT211Idx (l : List (Fin 7 × Fin 7 × Fin 7 × Bool × Bool))
     (σ : Fin 7 → Fin 7) (fl : Bool) (i : Fin l.length) : Fin l.length :=
   match (List.finRange l.length).find? (fun j => t211EntryMatches σ fl (l.get i) (l.get j)) with
   | some j => j
   | none => i
 
-private def checkPermSymm (σ : Fin 7 → Fin 7) (fl : Bool) : Bool :=
+def checkPermSymm (σ : Fin 7 → Fin 7) (fl : Bool) : Bool :=
   let d4Perm := findD4Idx σ
   let tAPerm := findT211Idx t211ASpecs σ fl
   let tBPerm := findT211Idx t211BSpecs σ fl
@@ -662,7 +662,7 @@ end RelabelShift
 
 section Pass1AndShellV
 
-private def checkBoxValid (b : BoxSpec) : Bool :=
+def checkBoxValid (b : BoxSpec) : Bool :=
   decide (0 < b.K) && (List.finRange 7).all (fun j => decide (0 ≤ b.A j ∧ b.A j ≤ b.B j ∧ b.B j ≤ b.K))
 
 private lemma boxValid_of_check {b : BoxSpec} (h : checkBoxValid b = true) : b.valid := by
@@ -670,7 +670,7 @@ private lemma boxValid_of_check {b : BoxSpec} (h : checkBoxValid b = true) : b.v
   simp only [Bool.and_eq_true, List.all_eq_true, List.mem_finRange, true_implies, decide_eq_true_eq] at h
   exact h
 
-private def actMask7 (a : Fin 3) (b : Fin 7) (fl : Bool) (mask : Nat) : Nat :=
+def actMask7 (a : Fin 3) (b : Fin 7) (fl : Bool) (mask : Nat) : Nat :=
   let bit (j : Fin 7) : Nat :=
     let src := permG a b fl j
     let b0 := ((mask >>> src.val) &&& 1) != 0
@@ -687,7 +687,7 @@ private lemma actMask7_testBit (a : Fin 3) (b : Fin 7) (fl : Bool) (mask : Nat) 
   rw [bit7_extract (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5) (hb 6) j]
   fin_cases j <;> exact ite_one_zero_bne_zero _
 
-private def nonP7Masks : List Nat := [0, 1, 3, 7, 13]
+def nonP7Masks : List Nat := [0, 1, 3, 7, 13]
 
 set_option maxHeartbeats 800000 in
 private lemma halfCube_orbit_cover :
@@ -696,7 +696,7 @@ private lemma halfCube_orbit_cover :
       (∃ c : Fin 7, ∀ j : Fin 7, j ≠ c → (((m.val >>> j.val) &&& 1) != 0) = P7.adj c j) := by
   decide +kernel
 
-private def actMask6 (a : Fin 3) (fl : Bool) (mask6 : Nat) : Nat :=
+def actMask6 (a : Fin 3) (fl : Bool) (mask6 : Nat) : Nat :=
   let bit (j : Fin 6) : Nat :=
     let j7 : Fin 7 := ⟨j.val + 1, by omega⟩
     let src := permG a 0 fl j7
@@ -713,7 +713,7 @@ private lemma actMask6_testBit (a : Fin 3) (fl : Bool) (mask6 : Nat) (j : Fin 6)
   rw [bit6_extract (hb 0) (hb 1) (hb 2) (hb 3) (hb 4) (hb 5) j]
   fin_cases j <;> exact ite_one_zero_bne_zero _
 
-private def subset6Reps : List Nat := [1, 3, 5, 33, 7, 11, 19, 35, 15, 23, 27, 51, 31, 63]
+def subset6Reps : List Nat := [1, 3, 5, 33, 7, 11, 19, 35, 15, 23, 27, 51, 31, 63]
 
 private lemma subset6_orbit_cover :
     ∀ m : Fin 64, m.val ≠ 0 →
@@ -1185,7 +1185,7 @@ end Pass1AndShellV
 
 section CleaningGrid
 
-private def cdiv (a b : Int) : Int := (a + b - 1) / b
+def cdiv (a b : Int) : Int := (a + b - 1) / b
 
 private lemma cdiv_ge_div {a b : Int} (hb : 0 < b) :
     (a : ℝ) / (b : ℝ) ≤ (cdiv a b : ℝ) := by
@@ -1232,13 +1232,13 @@ private structure GridParams where
   bs10_2 : Int
   d10_2 : Int
 
-private def gridM : Int := 1000000
-private def gridL : Int := 47185920 -- 45 * 1048576
+def gridM : Int := 1000000
+def gridL : Int := 47185920 -- 45 * 1048576
 
-private def cellRemNum (i j : Int) : Int :=
+def cellRemNum (i j : Int) : Int :=
   1572864 - 65536 * j - 1575 * i * i
 
-private def computeGridParams (i j : Int) : GridParams :=
+def computeGridParams (i j : Int) : GridParams :=
   let M := gridM
   let L := gridL
   let rem := cellRemNum i j
@@ -1277,7 +1277,7 @@ private def computeGridParams (i j : Int) : GridParams :=
     e0, denom8, bs8_1, d8_1, e8_1, bs8_2, d8_2, e8_2,
     denom10, bs10_1, d10_1, e10_1, bs10_2, d10_2 }
 
-private def checkCleaningCell (i j : Int) : Bool :=
+def checkCleaningCell (i j : Int) : Bool :=
   if cellRemNum i j < 0 then true
   else
     let g := computeGridParams i j
@@ -1304,7 +1304,7 @@ private def checkCleaningCell (i j : Int) : Bool :=
     decide (0 ≤ g.e0) && decide (0 ≤ g.d8_1) && decide (0 ≤ g.d8_2) &&
     decide (0 ≤ g.d10_1) && decide (0 ≤ g.d10_2)
 
-private def checkCleaningGrid : Bool :=
+def checkCleaningGrid : Bool :=
   (List.finRange 32).all fun i =>
     (List.finRange 24).all fun j =>
       checkCleaningCell i.val j.val

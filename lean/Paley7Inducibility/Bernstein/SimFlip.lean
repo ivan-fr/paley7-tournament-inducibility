@@ -104,21 +104,21 @@ lemma sum_card_badNeighOf_eq {n : ℕ} (T : Tournament n) (part : Fin n → Fin 
 
 /-! ### Pure-Kernel `24 × 24` Interval Proof of Projected Gradient Norm `≤ 121 / 100` -/
 
-private def ivAdd (a b : Int × Int) : Int × Int := (a.1 + b.1, a.2 + b.2)
-private def ivSub (a b : Int × Int) : Int × Int := (a.1 - b.2, a.2 - b.1)
-private def ivScale (c : Int) (a : Int × Int) : Int × Int :=
+def ivAdd (a b : Int × Int) : Int × Int := (a.1 + b.1, a.2 + b.2)
+def ivSub (a b : Int × Int) : Int × Int := (a.1 - b.2, a.2 - b.1)
+def ivScale (c : Int) (a : Int × Int) : Int × Int :=
   if 0 ≤ c then (c * a.1, c * a.2) else (c * a.2, c * a.1)
-private def ivMul (a b : Int × Int) : Int × Int :=
+def ivMul (a b : Int × Int) : Int × Int :=
   let p1 := a.1 * b.1; let p2 := a.1 * b.2; let p3 := a.2 * b.1; let p4 := a.2 * b.2
   (min (min p1 p2) (min p3 p4), max (max p1 p2) (max p3 p4))
-private def ivSqMax (a : Int × Int) : Int :=
+def ivSqMax (a : Int × Int) : Int :=
   max (a.1 * a.1) (a.2 * a.2)
 
 /-- Pure-Int check on `24 × 24` grid (scale `M = 24`, cubic scale `S3 = 13824`):
 for every cell `(i, j) ∈ Fin 24 × Fin 24`, picking `c14 = (sum of midpoints of g0..g6)` in scale `14 * S3`,
 `∑_{r=0..6} (14 * g_r - c14)^2 ≤ 196 * (49 * 121 / 100)^2 * S3^2`!
 (Multiply by `10000`: `10000 * ∑ (14*g_r - c14)^2 ≤ 196 * 5929^2 * 13824^2`!) -/
-private def checkGradCell (i j : Nat) : Bool :=
+def checkGradCell (i j : Nat) : Bool :=
   let M : Int := 24
   let M2 : Int := 576
   let M3 : Int := 13824

@@ -26,7 +26,7 @@ namespace Paley7Inducibility.Bernstein
 
 open Paley7Inducibility.FlagCert
 
-private def nodupBool {α : Type} [BEq α] : List α → Bool
+def nodupBool {α : Type} [BEq α] : List α → Bool
   | [] => true
   | x :: xs => !(xs.any (· == x)) && nodupBool xs
 

@@ -671,7 +671,7 @@ lemma canonPairPhi_swap56 (H : Tournament 7) :
   rw [hba, hsame]
   ring
 
-private def encodeT11Perm' (e : Equiv.Perm (Fin 5)) : Nat :=
+def encodeT11Perm' (e : Equiv.Perm (Fin 5)) : Nat :=
   let T := T11.induced e e.injective
   (if T.adj 0 1 then 1 else 0) + ((if T.adj 0 2 then 1 else 0) <<< 1) + ((if T.adj 0 3 then 1 else 0) <<< 2) + ((if T.adj 0 4 then 1 else 0) <<< 3) +
   ((if T.adj 1 2 then 1 else 0) <<< 4) + ((if T.adj 1 3 then 1 else 0) <<< 5) + ((if T.adj 1 4 then 1 else 0) <<< 6) +
