@@ -106,7 +106,6 @@ private lemma countT11_eq_orig {n : ℕ} (T : Tournament n) :
   congr 1
   ext S
   simp only [Finset.mem_filter]
-  exact and_congr_right fun _ => Iff.rfl
 
 private lemma maxCountT11_eq_orig (n : ℕ) :
     maxCountT11 n = Paley7Inducibility.maxCountT11 n := by
