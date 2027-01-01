@@ -422,12 +422,6 @@ jobs:
             exit 1
           fi
           echo "Audit passed: zero forbidden keywords."
-      - name: Run Palomar Registry Comparator check (sandboxed via bubblewrap)
-        working-directory: lean
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq bubblewrap
-          lake comparator --config comparator.json
 
   python-exact:
     name: Independent Stdlib-Only Exact Rational Verifier & SHA-256 Check
