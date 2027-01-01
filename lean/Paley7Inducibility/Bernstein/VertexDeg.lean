@@ -1873,8 +1873,8 @@ lemma card_good4_T11_decomp {n : ℕ} (hn : 0 < n) (T : Tournament n) (P : Parti
               omega
     exact_mod_cast hnat
   -- Collapse the triple sum of `t211ASpecs`/`t211BSpecs` indicators back to `List.sum`!
-  have ht211_ordA : ∀ s ∈ t211ASpecs, let (r, a, b_, _, _) := s; r ≠ a ∧ r ≠ b_ ∧ a < b_ := by decide
-  have ht211_ordB : ∀ s ∈ t211BSpecs, let (r, a, b_, _, _) := s; r ≠ a ∧ r ≠ b_ ∧ a < b_ := by decide
+  have ht211_ordA : ∀ s ∈ t211ASpecs, let (r, a, b_, _, _) := s; r ≠ a ∧ r ≠ b_ ∧ a < b_ := by decide +kernel
+  have ht211_ordB : ∀ s ∈ t211BSpecs, let (r, a, b_, _, _) := s; r ≠ a ∧ r ≠ b_ ∧ a < b_ := by decide +kernel
   have hcollapse : ∀ (L : List (Fin 7 × Fin 7 × Fin 7 × Bool × Bool)),
       (∀ s ∈ L, let (r, a, b_, _, _) := s; r ≠ a ∧ r ≠ b_ ∧ a < b_) →
       ∀ (G : Fin 7 × Fin 7 × Fin 7 × Bool × Bool → ℝ),
@@ -4405,7 +4405,14 @@ theorem reorient_diff_le_polyReor_A {n : ℕ} (hn : 0 < n) (T : Tournament n) (P
       simp [Finset.card_filter]
     have hsum_sq : (∑ u : Fin n, ((BadOf u).card : ℝ) ^ 2) ≤ d0 * (n : ℝ) * (P.badCrossOrdered : ℝ) := by
       have hdeg_le : ∀ u : Fin n, ((BadOf u).card : ℝ) ≤ d0 * (n : ℝ) := fun u => by
-        simpa [BadOf, BadPairs] using hbadDeg u
+        have hset : BadOf u = (Finset.univ : Finset (Fin n)).filter fun w =>
+            match P.part u, P.part w with
+            | some i, some j => i ≠ j ∧ T.adj u w ≠ P7.adj i j
+            | _, _ => false := by
+          ext w
+          simp only [BadOf, BadPairs, Finset.mem_filter, Finset.mem_univ, true_and]
+          cases P.part u <;> cases P.part w <;> simp
+        rw [hset]; exact hbadDeg u
       calc (∑ u : Fin n, ((BadOf u).card : ℝ) ^ 2)
           ≤ ∑ u : Fin n, (d0 * (n : ℝ)) * ((BadOf u).card : ℝ) := Finset.sum_le_sum fun u _ => by
               have hnn : (0 : ℝ) ≤ ((BadOf u).card : ℝ) := Nat.cast_nonneg _
