@@ -104,8 +104,6 @@ private lemma countT11_eq_orig {n : ℕ} (T : Tournament n) :
     countT11 T = Paley7Inducibility.countT11 (toOrig T) := by
   unfold countT11 Paley7Inducibility.countT11 Tournament.countCopy Paley7Inducibility.Tournament.countCopy
   congr 1
-  ext S
-  simp only [Finset.mem_filter]
 
 private lemma maxCountT11_eq_orig (n : ℕ) :
     maxCountT11 n = Paley7Inducibility.maxCountT11 n := by
