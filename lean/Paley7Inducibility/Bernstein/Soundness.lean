@@ -199,19 +199,17 @@ lemma d4Specs_distinct :
       a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d := by
   decide
 
-set_option maxRecDepth 4096 in
 lemma t211ASpecs_distinct :
     ∀ s ∈ t211ASpecs,
       let (r, a, b, _, _) := s
       r ≠ a ∧ r ≠ b ∧ a ≠ b := by
-  decide
+  decide +kernel
 
-set_option maxRecDepth 4096 in
 lemma t211BSpecs_distinct :
     ∀ s ∈ t211BSpecs,
       let (r, a, b, _, _) := s
       r ≠ a ∧ r ≠ b ∧ a ≠ b := by
-  decide
+  decide +kernel
 
 /-- Fast concrete evaluation table for `P7.adj i j` on `Fin 7`. -/
 lemma p7_adj_table :
